@@ -160,7 +160,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const currentItem = navItems.find((n) => n.key === activeNav) || navItems[0];
 
   return (
-    <div className="h-screen w-full flex bg-[#F8FAFC] text-slate-800 font-['Arial',sans-serif] antialiased select-none overflow-hidden">
+    <div className="h-screen w-full flex bg-[#F5F7FB] text-slate-800 font-['Arial',sans-serif] antialiased select-none overflow-hidden">
       
       {/* ==================== LEFT DARK FOREST GREEN SIDEBAR (ADMIN EXCLUSIVE) ==================== */}
       <aside 
@@ -262,7 +262,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
       </aside>
 
       {/* ==================== RIGHT MAIN DASHBOARD CONTENT ==================== */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-hidden bg-white">
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-hidden bg-[#F5F7FB]">
         {/* Top Bar Header */}
         <header className="bg-white border-b border-slate-100 sticky top-0 z-30 shrink-0 px-6 sm:px-10 h-16 flex items-center justify-between">
           {/* Breadcrumb with Back button */}
@@ -332,7 +332,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         </header>
 
         {/* Dynamic View Content Slot */}
-        <main className="flex-1 p-6 sm:p-10">
+        <main className="flex-1 p-6 sm:p-10 bg-[#F5F7FB]">
           {activeNav === 'overview' && <OverviewView onNavigateTab={setActiveNav} networkSettings={networkSettings} />}
           {activeNav === 'studios' && <StudiosView networkSettings={networkSettings} />}
           {activeNav === 'orders' && <OrdersView networkSettings={networkSettings} />}
@@ -346,7 +346,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         </main>
 
         {/* Bottom Footer */}
-        <footer className="px-6 sm:px-10 py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 shrink-0">
+        <footer className="px-6 sm:px-10 py-4 border-t border-slate-200/60 bg-[#F5F7FB] flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 shrink-0">
           <span className="font-medium text-slate-500">
             Alteration Connect
           </span>
