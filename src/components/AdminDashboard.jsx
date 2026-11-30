@@ -493,6 +493,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         <OrderRequestDetailsModal
           order={{ 
             id: 'AC-1041', 
+
             requestNote: 'Keep the original hem on my straight-leg jeans.',
             measurementNote: 'No measurements shared with this order.',
             service: 'Original denim hem',
