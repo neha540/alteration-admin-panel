@@ -127,28 +127,19 @@ export default function NetworkSettingsView() {
             />
           </div>
 
-          {/* Default discovery radius (km) */}
+          {/* Default discovery radius (miles) */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-slate-800 block">
-                Default discovery radius (km)
-              </label>
-              <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded">
-                Website & Map Limit
-              </span>
-            </div>
+            <label className="text-xs font-semibold text-slate-800 block mb-2">
+              Default discovery radius (miles)
+            </label>
             <input
               type="number"
               value={discoveryRadius}
               onChange={(e) => setDiscoveryRadius(e.target.value)}
               required
               disabled={isSaving}
-              placeholder="e.g. 15, 25, 50"
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
-            <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
-              Studios will only be visible on the website (home, search) and live map if they are within this distance of the customer's current location.
-            </p>
           </div>
 
           {/* Minimum studio spacing (miles) */}
@@ -182,18 +173,13 @@ export default function NetworkSettingsView() {
           </div>
         </div>
 
-        {/* Notice Card */}
-        <div className="p-4 rounded-xl bg-[#F6F8F7] border border-slate-200/80 text-xs text-slate-600 leading-relaxed space-y-1">
-          <p>
-            • <strong>Customer Discovery Limit:</strong> Studios will only appear on the customer website and map if they are within <strong>{discoveryRadius || 15} km</strong> of the user's current location.
-          </p>
-          <p>
-            • <strong>Studio Spacing:</strong> The <strong>{studioSpacing || 5}-mile</strong> studio spacing rule is active across the network. Membership price changes apply to <strong className="text-slate-800">new studio applications only</strong>. Every listing still needs admin approval.
-          </p>
+        {/* Notice Card matching Figma */}
+        <div className="p-4 rounded-xl bg-[#F4F7F2] border border-[#DFE6DC] text-xs text-slate-600 leading-relaxed">
+          The five-mile spacing rule is fixed for this demo. Membership price changes apply to <strong className="font-semibold text-slate-800">new studio applications only</strong>; existing studio plans, quotes, and payments are not changed. Every listing still needs admin approval.
         </div>
 
         {/* Action Button matching Image 19 */}
-        <div className="pt-2 flex justify-end">
+        <div className="pt-5 border-t border-slate-100 flex justify-end">
           <button
             type="submit"
             disabled={isSaving}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, X, Check } from 'lucide-react';
+import { ArrowLeft, X, Check, CheckCircle2 } from 'lucide-react';
 
 export default function SupportTicketModal({ 
   ticket, 
@@ -136,8 +136,8 @@ export default function SupportTicketModal({
           </div>
         </div>
 
-        {/* Action Buttons: If Resolved show Close only, if Open show Keep open & Resolve */}
-        <div className="px-6 sm:px-8 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
+        {/* Action Buttons: If Resolved show Close only, if Open show equal-size Keep open & Resolve */}
+        <div className="px-6 sm:px-8 py-4 bg-white border-t border-slate-100 flex items-center justify-between">
           {isResolved ? (
             <>
               <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
@@ -153,11 +153,11 @@ export default function SupportTicketModal({
               </button>
             </>
           ) : (
-            <>
+            <div className="grid grid-cols-2 gap-3 w-full">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-lg transition shadow-2xs cursor-pointer"
+                className="w-full py-2.5 px-4 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-lg transition shadow-2xs cursor-pointer inline-flex items-center justify-center"
               >
                 Keep open
               </button>
@@ -165,12 +165,12 @@ export default function SupportTicketModal({
               <button
                 type="button"
                 onClick={handleResolve}
-                className="px-5 py-2.5 bg-[#2361E9] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                className="w-full py-2.5 px-4 bg-[#2361E9] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
-                <Check className="w-4 h-4 stroke-[2.5]" />
+                <CheckCircle2 className="w-4 h-4 stroke-[2]" />
                 <span>Resolve request</span>
               </button>
-            </>
+            </div>
           )}
         </div>
 

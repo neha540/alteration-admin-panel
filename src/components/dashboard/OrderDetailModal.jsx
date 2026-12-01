@@ -137,44 +137,6 @@ export default function OrderDetailModal({
             </span>
           </div>
 
-          {/* Customer Details Box */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-full bg-[#F5EFE6] text-[#78593C] font-bold text-xs flex items-center justify-center shrink-0">
-                {(currentOrder.customer || currentOrder.customerName || 'Customer')
-                  .split(' ')
-                  .map(n => n[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-xs sm:text-sm text-slate-900 block truncate">
-                    {currentOrder.customer || currentOrder.customerName || 'Verified Customer'}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">
-                    Customer
-                  </span>
-                </div>
-                <span className="text-[11.5px] text-slate-500 block truncate mt-0.5">
-                  {currentOrder.customerEmail || 'No email provided'}
-                  {currentOrder.customerPhone ? ` · 📞 ${currentOrder.customerPhone}` : ''}
-                </span>
-              </div>
-            </div>
-
-            {onViewCustomer && (
-              <button
-                type="button"
-                onClick={() => onViewCustomer(currentOrder)}
-                className="shrink-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-800 transition cursor-pointer shadow-2xs"
-              >
-                View profile
-              </button>
-            )}
-          </div>
-
           {/* Callout Card matching Image 25 */}
           <div className="p-5 rounded-2xl bg-[#F0F5FA] border border-slate-200/80 space-y-1">
             <h4 className="font-bold text-xs sm:text-sm text-slate-900">

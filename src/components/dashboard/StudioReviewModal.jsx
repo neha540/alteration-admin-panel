@@ -1,31 +1,32 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  ArrowLeft, 
-  X, 
-  Check, 
-  CheckCircle2, 
+import {
+  ArrowLeft,
+  X,
+  Check,
+  CheckCircle2,
   CreditCard,
   Eye,
-  ShieldAlert, 
-  ShieldCheck, 
+  ShieldAlert,
+  ShieldCheck,
   AlertCircle,
   Loader2
 } from 'lucide-react';
-import { 
-  getStudioCoordinates, 
+import {
+  getStudioCoordinates,
   resolveStudioCoordinates,
   calculateDistanceMiles,
   formatStudioLocation
 } from '../../utils/locationHelper';
 import { adminDataService } from '../../services/adminDataService';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
+import SuspendStudioModal from './SuspendStudioModal';
 
-export default function StudioReviewModal({ 
-  studio, 
+export default function StudioReviewModal({
+  studio,
   allStudios = [],
   networkSettings,
-  onClose, 
-  onApprove, 
+  onClose,
+  onApprove,
   onDecline,
   onSuspend,
   onGrantWaiver
@@ -36,6 +37,8 @@ export default function StudioReviewModal({
   const [isDeclining, setIsDeclining] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isGrantingWaiver, setIsGrantingWaiver] = useState(false);
+  const [isSuspending, setIsSuspending] = useState(false);
+  const [showSuspendConfirm, setShowSuspendConfirm] = useState(false);
   const [waiverActive, setWaiverActive] = useState(Boolean(studio.waiverGranted));
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -46,7 +49,7 @@ export default function StudioReviewModal({
     } else {
       adminDataService.getStudios().then(data => {
         if (Array.isArray(data)) setStudiosList(data);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [allStudios]);
 
@@ -107,19 +110,19 @@ export default function StudioReviewModal({
 
       // GUARD: If both studios share the un-geocoded default fallback center, do NOT falsely treat as 0.00
       const isBothDefault = Math.abs(studioCoords.lat - 21.8974) < 0.001 &&
-                            Math.abs(studioCoords.lng - 83.3950) < 0.001 &&
-                            Math.abs(otherCoords.lat - 21.8974) < 0.001 &&
-                            Math.abs(otherCoords.lng - 83.3950) < 0.001 &&
-                            (studio.address || studio.id) !== (other.address || other.id);
+        Math.abs(studioCoords.lng - 83.3950) < 0.001 &&
+        Math.abs(otherCoords.lat - 21.8974) < 0.001 &&
+        Math.abs(otherCoords.lng - 83.3950) < 0.001 &&
+        (studio.address || studio.id) !== (other.address || other.id);
 
       if (isBothDefault && !resolvedCoords[studio.id] && !resolvedCoords[other.id]) {
         return;
       }
 
       const dist = calculateDistanceMiles(
-        studioCoords.lat, 
-        studioCoords.lng, 
-        otherCoords.lat, 
+        studioCoords.lat,
+        studioCoords.lng,
+        otherCoords.lat,
         otherCoords.lng
       );
       if (dist !== null) {
@@ -184,8 +187,8 @@ export default function StudioReviewModal({
     city: studioCity,
     state: studioState,
     zip: studioZip,
-    specialties: Array.isArray(studio.specialties) && studio.specialties.length > 0 
-      ? studio.specialties.join(', ') 
+    specialties: Array.isArray(studio.specialties) && studio.specialties.length > 0
+      ? studio.specialties.join(', ')
       : (studio.specialties || 'Everyday'),
     image: studio.image || '',
     about: studio.about || studio.bio || 'A new neighborhood alteration studio applying to join the network.'
@@ -259,11 +262,11 @@ export default function StudioReviewModal({
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto select-none font-['Inter',Arial,sans-serif]">
-      <div 
+      <div
         className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/80 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        
+
         {/* Modal Top Header Bar matching Figma Image 21 & 22 */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3">
@@ -343,8 +346,8 @@ export default function StudioReviewModal({
           </div>
 
           {/* Two-Column Grid: Business Details & Publication Requirements */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-1 items-start">
-            
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-1 items-stretch">
+
             {/* Left Column: Business details */}
             <div className="md:col-span-6 space-y-4">
               <h4 className="text-xs font-bold text-slate-900">
@@ -394,13 +397,13 @@ export default function StudioReviewModal({
             </div>
 
             {/* Right Column: Publication Requirements Box matching Figma Image 21 & 22 */}
-            <div className="md:col-span-6">
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 space-y-4">
-                <h4 className="text-xs font-bold text-slate-500 mb-1">
+            <div className="md:col-span-6 flex">
+              <div className="w-full h-full bg-[#F7FAF9] border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+                <h4 className="text-xs font-bold text-slate-600">
                   Publication requirements
                 </h4>
 
-                <div className="space-y-4 text-xs">
+                <div className="space-y-5 text-xs flex-1 flex flex-col justify-center">
                   {/* 1. DYNAMIC TERRITORY CHECK */}
                   <div className="flex items-start gap-3">
                     {territoryInfo.hasConflict ? (
@@ -445,13 +448,12 @@ export default function StudioReviewModal({
                       <Eye className="w-5 h-5 text-[#966027] shrink-0 mt-0.5" strokeWidth={1.75} />
                     )}
                     <div>
-                      <span className={`font-semibold block leading-tight ${
-                        isApproved ? 'text-[#137333]' : isDeclined ? 'text-rose-700' : 'text-[#966027]'
-                      }`}>
-                        {isApproved 
-                          ? 'Studio approved' 
-                          : isDeclined 
-                            ? 'Studio declined' 
+                      <span className={`font-semibold block leading-tight ${isApproved ? 'text-[#137333]' : isDeclined ? 'text-rose-700' : 'text-[#966027]'
+                        }`}>
+                        {isApproved
+                          ? 'Studio approved'
+                          : isDeclined
+                            ? 'Studio declined'
                             : 'Business review required'}
                       </span>
                       <span className="text-[11.5px] text-slate-500 block mt-0.5">
@@ -499,11 +501,10 @@ export default function StudioReviewModal({
               type="button"
               disabled={isGrantingWaiver}
               onClick={handleGrantPilotWaiver}
-              className={`px-4 py-2 border text-xs font-semibold rounded-xl transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5 ${
-                waiverActive 
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800' 
+              className={`px-4 py-2 border text-xs font-semibold rounded-xl transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5 ${waiverActive
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                   : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-800'
-              }`}
+                }`}
             >
               {isGrantingWaiver ? (
                 <>
@@ -555,7 +556,7 @@ export default function StudioReviewModal({
             ) : isDeclined ? (
               <div className="flex items-center gap-3">
                 <span className="text-xs text-rose-600 font-semibold">
-                  Application declined
+                  Declined
                 </span>
                 <button
                   type="button"
@@ -571,7 +572,7 @@ export default function StudioReviewModal({
                   ) : (
                     <>
                       <Check className="w-4 h-4 stroke-[2.5]" />
-                      <span>Reconsider &amp; Approve</span>
+                      <span>Approve &amp; Publish</span>
                     </>
                   )}
                 </button>
@@ -590,14 +591,7 @@ export default function StudioReviewModal({
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  if (onSuspend) {
-                    onSuspend(studio.id);
-                  } else {
-                    setStudioStatus('Suspended');
-                    onClose();
-                  }
-                }}
+                onClick={() => setShowSuspendConfirm(true)}
                 className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 text-xs font-bold rounded-xl transition cursor-pointer"
               >
                 Suspend listing
@@ -607,6 +601,34 @@ export default function StudioReviewModal({
         </div>
 
       </div>
+
+      {/* Suspend Listing Confirmation Overlay (Screen 30) */}
+      {showSuspendConfirm && (
+        <div className="fixed inset-0 z-[60] bg-[#F4F6F9] overflow-y-auto">
+          <SuspendStudioModal
+            isSuspending={isSuspending}
+            onClose={() => setShowSuspendConfirm(false)}
+            onKeepActive={() => setShowSuspendConfirm(false)}
+            onConfirmSuspension={async () => {
+              setIsSuspending(true);
+              try {
+                if (onSuspend) {
+                  await onSuspend(studio.id);
+                } else {
+                  await adminDataService.updateStudioStatus(studio.id, 'Suspended');
+                }
+                setStudioStatus('Suspended');
+                setShowSuspendConfirm(false);
+                onClose();
+              } catch (err) {
+                console.warn('Failed to suspend studio:', err);
+              } finally {
+                setIsSuspending(false);
+              }
+            }}
+          />
+        </div>
+      )}
 
       {/* In-app Studio Profile Preview Popup */}
       {isPreviewOpen && (

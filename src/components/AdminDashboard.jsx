@@ -366,7 +366,10 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         <StudioReviewModal
           studio={{ name: 'The Modern Hem', status: 'Approved', initials: 'MH', reviewStatus: 'Approved' }}
           onClose={() => setActiveModal(null)}
-          onSuspend={() => setActiveModal('30-suspend')}
+          onSuspend={() => {
+            setActiveModal(null);
+            setActiveNav('studios');
+          }}
         />
       )}
 
