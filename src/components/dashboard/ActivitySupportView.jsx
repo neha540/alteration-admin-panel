@@ -67,7 +67,7 @@ export default function ActivitySupportView({ networkSettings }) {
             Support &amp; activity
           </h1>
           <p className="text-[13.5px] text-slate-500 font-normal mt-1 leading-relaxed">
-            Review live customer requests or inspect the network activity log.
+            Review requests or inspect the activity log.
           </p>
         </div>
         <button
@@ -85,11 +85,10 @@ export default function ActivitySupportView({ networkSettings }) {
         <button
           type="button"
           onClick={() => setActiveTab('support')}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${
-            activeTab === 'support'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+          className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${activeTab === 'support'
+            ? 'bg-white text-slate-900 shadow-2xs'
+            : 'text-slate-600 hover:text-slate-900'
+            }`}
         >
           <span>Support requests</span>
           {openTickets.length > 0 && (
@@ -100,11 +99,10 @@ export default function ActivitySupportView({ networkSettings }) {
         <button
           type="button"
           onClick={() => setActiveTab('activity')}
-          className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-            activeTab === 'activity'
-              ? 'bg-white text-slate-900 shadow-2xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+          className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${activeTab === 'activity'
+            ? 'bg-white text-slate-900 shadow-2xs'
+            : 'text-slate-600 hover:text-slate-900'
+            }`}
         >
           Activity log
         </button>
@@ -120,7 +118,7 @@ export default function ActivitySupportView({ networkSettings }) {
                 Support inbox
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Customer and studio inquiries submitted through the Help Center.
+                Customer and studio requests, with a clear resolution history.
               </p>
             </div>
           </div>
@@ -130,16 +128,14 @@ export default function ActivitySupportView({ networkSettings }) {
             <button
               type="button"
               onClick={() => setInboxFilter('open')}
-              className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                inboxFilter === 'open'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
+              className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${inboxFilter === 'open'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
             >
               <span>Open</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                inboxFilter === 'open' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
-              }`}>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${inboxFilter === 'open' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
+                }`}>
                 {openTickets.length}
               </span>
             </button>
@@ -147,16 +143,14 @@ export default function ActivitySupportView({ networkSettings }) {
             <button
               type="button"
               onClick={() => setInboxFilter('resolved')}
-              className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                inboxFilter === 'resolved'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
+              className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${inboxFilter === 'resolved'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
             >
               <span>Resolved</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                inboxFilter === 'resolved' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
-              }`}>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${inboxFilter === 'resolved' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
+                }`}>
                 {resolvedTickets.length}
               </span>
             </button>
@@ -164,16 +158,14 @@ export default function ActivitySupportView({ networkSettings }) {
             <button
               type="button"
               onClick={() => setInboxFilter('all')}
-              className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                inboxFilter === 'all'
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
+              className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${inboxFilter === 'all'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
             >
               <span>All requests</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                inboxFilter === 'all' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
-              }`}>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${inboxFilter === 'all' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
+                }`}>
                 {liveTickets.length}
               </span>
             </button>
@@ -205,14 +197,14 @@ export default function ActivitySupportView({ networkSettings }) {
               </h3>
 
               <p className="text-xs text-slate-500 max-w-sm mt-1.5 leading-relaxed">
-                When customers submit requests via the Web Help Center or order detail modal, tickets will appear here for review and resolution.
+                New customer and studio requests will appear here.
               </p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
               {filteredTickets.map((ticket) => {
                 const isOpen = ticket.status === 'Open';
-                const createdTime = ticket.createdAt 
+                const createdTime = ticket.createdAt
                   ? new Date(ticket.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
                   : 'Recent';
 
@@ -226,11 +218,10 @@ export default function ActivitySupportView({ networkSettings }) {
                         <span className="font-mono text-xs font-bold text-slate-800">
                           {ticket.id}
                         </span>
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                          isOpen
-                            ? 'bg-amber-50 text-amber-700 border-amber-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}>
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${isOpen
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          }`}>
                           {ticket.status}
                         </span>
                         <span className="text-[11px] text-slate-400">

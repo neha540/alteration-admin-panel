@@ -418,27 +418,23 @@ export default function TerritoriesView({ networkSettings }) {
         
         {/* Left Column: Interactive Leaflet Map & Studios List */}
         <div className="lg:col-span-7 xl:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-[#0F172A]">
                   The local picture
                 </h2>
-                {activeFilterPin ? (
+                {activeFilterPin && (
                   <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
                     <span>PIN: {activeFilterPin}</span>
                     <button type="button" onClick={handleClearPinFilter} className="hover:text-blue-900 cursor-pointer">
                       <X className="w-3 h-3" />
                     </button>
                   </span>
-                ) : (
-                  <span className="bg-slate-100 text-slate-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">
-                    All {studiosWithTerritoryData.length} studios plotted
-                  </span>
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                {activeSpacing} miles minimum separation rule active across the network
+                {activeSpacing} miles minimum between publicly listed studios
               </p>
             </div>
 
@@ -448,9 +444,9 @@ export default function TerritoriesView({ networkSettings }) {
                 value={cityFilter}
                 disabled={Boolean(activeFilterPin)}
                 onChange={(e) => setCityFilter(e.target.value)}
-                className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none cursor-pointer disabled:bg-slate-50 disabled:opacity-60"
+                className="min-w-[130px] px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 outline-none cursor-pointer disabled:bg-slate-50 disabled:opacity-60"
               >
-                <option value="all">All cities ({studiosWithTerritoryData.length})</option>
+                <option value="all">All cities</option>
                 {availableCities.map(c => (
                   <option key={c} value={c}>{c}</option>
                 ))}
@@ -613,31 +609,31 @@ export default function TerritoriesView({ networkSettings }) {
           </div>
         </div>
 
-        {/* Right Column: Check a PIN code & Spacing Rule */}
+        {/* Right Column: Check a ZIP code & One clear rule */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-5">
-          {/* Card 1: Check a PIN code / Location */}
+          {/* Card 1: Check a ZIP code */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-[#0F172A]">
                 Check a ZIP code
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 See how a proposed location fits the network.
               </p>
             </div>
 
             <form onSubmit={handleCheckZip} className="space-y-3">
               <div>
-                <label className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block mb-1">
-                  ZIP code / PIN code
+                <label className="text-[11px] font-semibold text-slate-700 block mb-1.5">
+                  US ZIP code
                 </label>
                 <div className="relative">
                   <input
                     type="text"
                     value={zipInput}
                     onChange={(e) => setZipInput(e.target.value)}
-                    placeholder="e.g. 10012, 90210, New York, Austin"
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400 font-mono pr-8"
+                    placeholder="e.g. 78701"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400 pr-8"
                   />
                   {zipInput && (
                     <button
@@ -695,33 +691,27 @@ export default function TerritoriesView({ networkSettings }) {
               </div>
             )}
 
-            <p className="text-[11px] text-slate-400 leading-relaxed pt-1">
-              • Type any 6-digit PIN code to filter the live map to only that area.<br />
-              • Leave blank or click "Reset" to see all registered studios across the entire network in their correct real locations.
+            <p className="text-[11.5px] text-slate-500 leading-relaxed pt-0.5">
+              ZIP checks use the location coordinates available in this preview. A studio’s exact address must be verified before launch.
             </p>
           </div>
 
           {/* Card 2: One clear rule (Dynamic Minimum Spacing) */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
-              <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-9 h-9 rounded-xl bg-slate-100/80 border border-slate-200/70 text-[#64748B] flex items-center justify-center mb-4">
+              <ShieldCheck className="w-4 h-4 stroke-[1.8]" />
             </div>
 
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-              Minimum studio spacing rule
+            <span className="text-[11.5px] font-semibold text-slate-600 block">
+              One clear rule
             </span>
 
-            <div className="flex items-baseline gap-2 mt-1">
-              <h3 className="text-3xl font-bold text-slate-900">
-                {activeSpacing} miles
-              </h3>
-              <span className="text-xs text-slate-500 font-medium">
-                (~{(activeSpacing * 1.60934).toFixed(1)} km)
-              </span>
-            </div>
+            <h3 className="text-[28px] leading-tight font-semibold text-[#476885] mt-1">
+              {activeSpacing} miles
+            </h3>
 
-            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-              Every new studio is checked against existing approved studios. Two studios cannot be within {activeSpacing} miles of each other without an administrative territory waiver.
+            <p className="text-xs text-slate-500 mt-2.5 leading-relaxed">
+              Approval checks the studio against existing live locations. A payment or pilot waiver never bypasses territory review.
             </p>
           </div>
         </div>

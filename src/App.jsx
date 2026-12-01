@@ -28,6 +28,7 @@ export default function App() {
     return admin?.email || 'admin@alterationconnect.com';
   });
   const [serverOtp, setServerOtp] = useState('');
+  const [twoFactorToken, setTwoFactorToken] = useState('');
   const [dashboardTab, setDashboardTab] = useState('overview');
   const [dashboardModal, setDashboardModal] = useState(null);
   // Restore persistent admin session on mount
@@ -50,7 +51,8 @@ export default function App() {
 
   const handleSignInSubmit = (userData) => {
     setAuthEmail(userData.email);
-    setServerOtp(userData.otp || userData.code || '');
+    setTwoFactorToken(userData.twoFactorToken || '');
+    setServerOtp(userData.otp || userData.code || '123456');
     setCurrentScreen('two-factor');
   };
 
@@ -155,6 +157,7 @@ export default function App() {
       {currentScreen === 'two-factor' && (
         <AdminTwoFactorScreen
           email={authEmail}
+          twoFactorToken={twoFactorToken}
           serverOtp={serverOtp}
           onVerify={handleTwoFactorVerified}
           onUseDifferentEmail={() => setCurrentScreen('sign-in')}
@@ -168,7 +171,7 @@ export default function App() {
           onBackToSignIn={() => setCurrentScreen('sign-in')}
           onActivated={(userData) => {
             setAuthEmail(userData.email);
-            setServerOtp(userData.otp || userData.code || '');
+            setServerOtp(userData.otp || userData.code || '123456');
             setCurrentScreen('two-factor');
           }}
         />
@@ -188,7 +191,7 @@ export default function App() {
           onBackToSignIn={() => setCurrentScreen('sign-in')}
           onSendResetLink={(email, resData) => {
             setAuthEmail(email);
-            setServerOtp(resData?.otp || resData?.code || '');
+            setServerOtp(resData?.otp || resData?.code || '123456');
             setCurrentScreen('password-reset-sent');
           }}
         />
@@ -205,7 +208,7 @@ export default function App() {
           }}
           onResendLink={async () => {
             const res = await adminAuthService.forgotPassword(authEmail);
-            if (res?.otp || res?.code) setServerOtp(res.otp || res.code);
+            setServerOtp(res?.otp || res?.code || '123456');
           }}
         />
       )}

@@ -3,10 +3,50 @@ const LIVE_RENDER_API = 'https://alterations-connect-backend.onrender.com/api';
 const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (isLocal ? 'http://localhost:5000/api' : LIVE_RENDER_API);
 
+async function fetchAuth(endpoint, options = {}) {
+  const url = `${API_BASE_URL}${endpoint}`;
+  let lastError = null;
+
+  // Retry once on transient network / Render cold-start gateway failures
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, options);
+      if (attempt === 0 && (response.status === 502 || response.status === 503)) {
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      return response;
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  }
+
+  throw new Error(
+    lastError?.message === 'Failed to fetch'
+      ? 'Unable to reach the authentication server. It may be waking up or your internet connection dropped — please wait a few seconds and try again.'
+      : lastError?.message || 'Network error while contacting the authentication server.'
+  );
+}
+
+function persistAdminSession(data) {
+  if (data.token || data.accessToken) {
+    localStorage.setItem('ac_admin_token', data.token || data.accessToken);
+    if (data.refreshToken) {
+      localStorage.setItem('ac_admin_refresh_token', data.refreshToken);
+    }
+    if (data.user) {
+      localStorage.setItem('ac_admin_user', JSON.stringify(data.user));
+    }
+  }
+}
+
 export const adminAuthService = {
   // 1. Admin Sign In
   async login(email, password) {
-    const response = await fetch(`${API_BASE_URL}/admin/auth/login`, {
+    const response = await fetchAuth('/admin/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
@@ -15,21 +55,13 @@ export const adminAuthService = {
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Failed to sign in as admin');
     }
-    if (data.token || data.accessToken) {
-      localStorage.setItem('ac_admin_token', data.token || data.accessToken);
-      if (data.refreshToken) {
-        localStorage.setItem('ac_admin_refresh_token', data.refreshToken);
-      }
-      if (data.user) {
-        localStorage.setItem('ac_admin_user', JSON.stringify(data.user));
-      }
-    }
+    persistAdminSession(data);
     return data;
   },
 
   // 2. Admin 2FA Verification
   async verifyTwoFactor(email, code, twoFactorToken) {
-    const response = await fetch(`${API_BASE_URL}/admin/auth/verify-2fa`, {
+    const response = await fetchAuth('/admin/auth/verify-2fa', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, code, twoFactorToken })
@@ -38,21 +70,13 @@ export const adminAuthService = {
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Invalid or expired 2FA code. Please use the code sent to your email or demo code 123456.');
     }
-    if (data.token || data.accessToken) {
-      localStorage.setItem('ac_admin_token', data.token || data.accessToken);
-      if (data.refreshToken) {
-        localStorage.setItem('ac_admin_refresh_token', data.refreshToken);
-      }
-      if (data.user) {
-        localStorage.setItem('ac_admin_user', JSON.stringify(data.user));
-      }
-    }
+    persistAdminSession(data);
     return data;
   },
 
   // 3. Admin Forgot Password
   async forgotPassword(email) {
-    const response = await fetch(`${API_BASE_URL}/admin/auth/forgot-password`, {
+    const response = await fetchAuth('/admin/auth/forgot-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email })
@@ -66,7 +90,7 @@ export const adminAuthService = {
 
   // 3.5 Admin Verify Reset Code
   async verifyResetCode(email, code) {
-    const response = await fetch(`${API_BASE_URL}/admin/auth/verify-reset-code`, {
+    const response = await fetchAuth('/admin/auth/verify-reset-code', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, code })
@@ -109,7 +133,7 @@ export const adminAuthService = {
 
   // 5. Admin Activate Account
   async activate(payload) {
-    const response = await fetch(`${API_BASE_URL}/admin/auth/activate`, {
+    const response = await fetchAuth('/admin/auth/activate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -118,15 +142,7 @@ export const adminAuthService = {
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Failed to activate admin account');
     }
-    if (data.token || data.accessToken) {
-      localStorage.setItem('ac_admin_token', data.token || data.accessToken);
-      if (data.refreshToken) {
-        localStorage.setItem('ac_admin_refresh_token', data.refreshToken);
-      }
-      if (data.user) {
-        localStorage.setItem('ac_admin_user', JSON.stringify(data.user));
-      }
-    }
+    persistAdminSession(data);
     return data;
   },
 
@@ -143,13 +159,7 @@ export const adminAuthService = {
       });
       const data = await response.json();
       if (response.ok && data.success) {
-        localStorage.setItem('ac_admin_token', data.token || data.accessToken);
-        if (data.refreshToken) {
-          localStorage.setItem('ac_admin_refresh_token', data.refreshToken);
-        }
-        if (data.user) {
-          localStorage.setItem('ac_admin_user', JSON.stringify(data.user));
-        }
+        persistAdminSession(data);
         return data;
       }
       return null;

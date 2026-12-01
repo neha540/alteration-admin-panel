@@ -27,8 +27,8 @@ export default function CustomersView() {
     try {
       const studios = await adminDataService.getStudios();
       if (Array.isArray(studios)) {
-        target = studios.find(s => 
-          (studioId && s.id === studioId) || 
+        target = studios.find(s =>
+          (studioId && s.id === studioId) ||
           (studioName && s.name && s.name.toLowerCase() === studioName.toLowerCase())
         );
       }
@@ -81,24 +81,24 @@ export default function CustomersView() {
     ? liveCustomers
       .filter(u => !/vishal/i.test(u.fullName || u.name || '') && !/vishal/i.test(u.email || ''))
       .map(u => {
-      const ordersList = Array.isArray(u.orders) ? u.orders : [];
-      const count = typeof u.ordersCount === 'number' ? u.ordersCount : ordersList.length;
-      return {
-        id: u.id,
-        name: u.fullName || u.name || 'Customer',
-        email: u.email,
-        initials: u.initials || (u.name || u.fullName || 'CU').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase(),
-        avatarBg: 'bg-[#F5EFE6] text-[#78593C]',
-        ordersCount: count,
-        studiosVisited: u.studiosVisited !== undefined ? u.studiosVisited : (count > 0 ? 1 : 0),
-        paidValue: u.paidValue || '$0',
-        activeOrders: u.activeOrders !== undefined ? u.activeOrders : Math.max(0, count - (u.completedCount || 0)),
-        completedCount: u.completedCount || 0,
-        measurements: u.measurements,
-        createdAt: u.createdAt,
-        customerOrders: ordersList
-      };
-    })
+        const ordersList = Array.isArray(u.orders) ? u.orders : [];
+        const count = typeof u.ordersCount === 'number' ? u.ordersCount : ordersList.length;
+        return {
+          id: u.id,
+          name: u.fullName || u.name || 'Customer',
+          email: u.email,
+          initials: u.initials || (u.name || u.fullName || 'CU').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase(),
+          avatarBg: 'bg-[#F5EFE6] text-[#78593C]',
+          ordersCount: count,
+          studiosVisited: u.studiosVisited !== undefined ? u.studiosVisited : (count > 0 ? 1 : 0),
+          paidValue: u.paidValue || '$0',
+          activeOrders: u.activeOrders !== undefined ? u.activeOrders : Math.max(0, count - (u.completedCount || 0)),
+          completedCount: u.completedCount || 0,
+          measurements: u.measurements,
+          createdAt: u.createdAt,
+          customerOrders: ordersList
+        };
+      })
     : [];
 
   const filteredCustomers = currentCustomers.filter((c) => {
@@ -149,7 +149,7 @@ export default function CustomersView() {
             </div>
           </div>
           <span className="text-3xl font-bold text-slate-900 block mt-2">{totalCustomers}</span>
-          <span className="text-[11.5px] text-slate-400 block mt-1">Live customer accounts in platform</span>
+          <span className="text-[11.5px] text-slate-400 block mt-1">Customers represented in this preview</span>
         </div>
 
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">
