@@ -126,11 +126,11 @@ export default function StudioProfilePreviewModal({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto select-none font-['Inter',Arial,sans-serif]"
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-6 overflow-hidden select-none font-['Inter',Arial,sans-serif]"
       onClick={onClose}
     >
       <div 
-        className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200/80 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[92vh]"
+        className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
@@ -190,10 +190,10 @@ export default function StudioProfilePreviewModal({
         </div>
 
         {/* Modal Scrollable Content */}
-        <div className="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1 bg-slate-50/40">
+        <div className="p-6 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0 bg-slate-50/40">
 
           {/* 1. Hero Cover Banner */}
-          <div className="relative rounded-2xl overflow-hidden min-h-[220px] sm:min-h-[260px] p-6 sm:p-8 flex flex-col justify-end text-white select-none shadow-sm bg-[#1E293B]">
+          <div className="relative rounded-2xl overflow-hidden min-h-[220px] sm:min-h-[260px] p-6 sm:p-8 flex flex-col justify-between gap-6 text-white select-none shadow-sm bg-[#1E293B]">
             {image ? (
               <>
                 <img
@@ -201,7 +201,8 @@ export default function StudioProfilePreviewModal({
                   alt={name}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-900/30" />
+                <div className="absolute inset-0 bg-slate-950/35" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/45" />
               </>
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#1E3A8A]">
@@ -213,29 +214,29 @@ export default function StudioProfilePreviewModal({
             )}
 
             {/* Top Right Badges */}
-            <div className="absolute top-4 right-4 sm:top-5 sm:right-5 z-10 flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-md bg-black/40 backdrop-blur-xs text-white/90 text-[11px] font-medium tracking-wide border border-white/10">
+            <div className="relative z-10 self-end flex flex-wrap items-center justify-end gap-2">
+              <span className="px-2.5 py-1 rounded-md bg-slate-950/85 text-white text-[11px] font-medium tracking-wide border border-white/20 shadow-sm">
                 {image ? 'Storefront photo verified' : 'Partner Studio'}
               </span>
               {isPaid ? (
-                <span className="px-2.5 py-1 rounded-md bg-emerald-500/90 backdrop-blur-xs text-white text-[11px] font-semibold border border-emerald-400/30">
+                <span className="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-semibold border border-emerald-400/40 shadow-sm">
                   Paid Partner
                 </span>
               ) : (
-                <span className="px-2.5 py-1 rounded-md bg-amber-500/90 backdrop-blur-xs text-white text-[11px] font-semibold border border-amber-400/30">
+                <span className="px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-semibold border border-amber-400/40 shadow-sm">
                   Payment Required
                 </span>
               )}
             </div>
 
             {/* Banner Content Details */}
-            <div className="relative z-10 space-y-2 max-w-2xl">
+            <div className="relative z-10 space-y-2 max-w-2xl min-w-0 w-full">
               {specialtiesList.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {specialtiesList.map((tag, idx) => (
                     <span 
                       key={idx} 
-                      className="px-2.5 py-0.5 rounded-md bg-white/20 backdrop-blur-xs text-white text-[11px] font-medium tracking-wide"
+                      className="px-2.5 py-0.5 rounded-md bg-slate-950/75 text-white text-[11px] font-medium tracking-wide border border-white/20"
                     >
                       {tag}
                     </span>
@@ -243,20 +244,20 @@ export default function StudioProfilePreviewModal({
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow-xs">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [overflow-wrap:anywhere]">
                 {name}
               </h1>
 
               {headline && (
-                <p className="text-xs sm:text-sm text-white/90 font-normal leading-relaxed drop-shadow-xs">
+                <p className="text-xs sm:text-sm text-white/95 font-normal leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [overflow-wrap:anywhere]">
                   {headline}
                 </p>
               )}
 
               {(city || state || streetAddress) && (
-                <p className="text-xs text-white/80 flex items-center gap-1.5 pt-1 font-normal">
-                  <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
-                  <span>
+                <p className="text-xs text-white/90 flex items-start gap-1.5 pt-1 font-normal drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-white/95 shrink-0 mt-0.5" />
+                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     {bannerLocation}
                   </span>
                 </p>
@@ -315,7 +316,7 @@ export default function StudioProfilePreviewModal({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
             {/* Left Column (8 cols): Bio & Services */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-6 min-w-0">
 
               {/* About The Studio */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
@@ -327,7 +328,7 @@ export default function StudioProfilePreviewModal({
                 </div>
                 
                 {about ? (
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal whitespace-pre-line">
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal whitespace-pre-line break-words [overflow-wrap:anywhere]">
                     {about}
                   </p>
                 ) : (
@@ -375,23 +376,23 @@ export default function StudioProfilePreviewModal({
                 {servicesList.length > 0 ? (
                   <div className="divide-y divide-slate-100 border-t border-b border-slate-100">
                     {servicesList.map((svc, idx) => (
-                      <div key={idx} className="py-3 flex items-center justify-between text-xs sm:text-sm">
-                        <div className="flex items-center gap-3">
-                          <span className="text-[11px] text-slate-400 font-mono w-5">
+                      <div key={idx} className="py-3 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <span className="text-[11px] text-slate-400 font-mono w-5 shrink-0">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <div>
-                            <p className="font-medium text-slate-800">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium text-slate-800 break-words [overflow-wrap:anywhere]">
                               {svc.name || svc.service}
                             </p>
                             {svc.category && (
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-slate-400 break-words [overflow-wrap:anywhere]">
                                 {svc.category}
                               </p>
                             )}
                           </div>
                         </div>
-                        <span className="font-bold text-slate-900">
+                        <span className="font-bold text-slate-900 shrink-0">
                           {svc.price ? (String(svc.price).trim().startsWith('$') ? svc.price : `$${svc.price}`) : 'Quote on request'}
                         </span>
                       </div>
@@ -410,7 +411,7 @@ export default function StudioProfilePreviewModal({
             </div>
 
             {/* Right Column (5 cols): Contact & Verification Details */}
-            <div className="lg:col-span-5 space-y-6">
+            <div className="lg:col-span-5 space-y-6 min-w-0">
 
               {/* Contact & Location Card */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
@@ -424,33 +425,33 @@ export default function StudioProfilePreviewModal({
                 <div className="space-y-3.5 text-xs">
                   {/* Owner */}
                   {owner && (
-                    <div className="flex justify-between items-center gap-3 pb-2.5 border-b border-slate-100">
-                      <span className="text-slate-400 font-normal flex items-center gap-1.5">
+                    <div className="flex justify-between items-start gap-3 pb-2.5 border-b border-slate-100 min-w-0">
+                      <span className="text-slate-400 font-normal flex items-center gap-1.5 shrink-0">
                         <User className="w-3.5 h-3.5" />
                         <span>Owner</span>
                       </span>
-                      <span className="font-semibold text-slate-900 text-right">{owner}</span>
+                      <span className="font-semibold text-slate-900 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{owner}</span>
                     </div>
                   )}
 
                   {/* Email */}
                   {email && (
-                    <div className="flex justify-between items-center gap-3 pb-2.5 border-b border-slate-100">
-                      <span className="text-slate-400 font-normal flex items-center gap-1.5">
+                    <div className="flex justify-between items-start gap-3 pb-2.5 border-b border-slate-100 min-w-0">
+                      <span className="text-slate-400 font-normal flex items-center gap-1.5 shrink-0 mt-0.5">
                         <Mail className="w-3.5 h-3.5" />
                         <span>Email</span>
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-start gap-1.5 min-w-0 flex-1 justify-end">
                         <a 
                           href={`mailto:${email}`} 
-                          className="font-medium text-blue-600 hover:underline select-all"
+                          className="font-medium text-blue-600 hover:underline select-all min-w-0 break-all [overflow-wrap:anywhere] text-right"
                         >
                           {email}
                         </a>
                         <button
                           type="button"
                           onClick={() => copyToClipboard(email, 'email')}
-                          className="p-1 text-slate-400 hover:text-slate-700 transition"
+                          className="p-1 text-slate-400 hover:text-slate-700 transition shrink-0"
                           title="Copy email"
                         >
                           {copiedField === 'email' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
@@ -461,22 +462,22 @@ export default function StudioProfilePreviewModal({
 
                   {/* Phone */}
                   {phone && (
-                    <div className="flex justify-between items-center gap-3 pb-2.5 border-b border-slate-100">
-                      <span className="text-slate-400 font-normal flex items-center gap-1.5">
+                    <div className="flex justify-between items-start gap-3 pb-2.5 border-b border-slate-100 min-w-0">
+                      <span className="text-slate-400 font-normal flex items-center gap-1.5 shrink-0 mt-0.5">
                         <Phone className="w-3.5 h-3.5" />
                         <span>Phone</span>
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-start gap-1.5 min-w-0 flex-1 justify-end">
                         <a 
                           href={`tel:${phone}`} 
-                          className="font-medium text-slate-800 hover:text-blue-600"
+                          className="font-medium text-slate-800 hover:text-blue-600 min-w-0 break-all [overflow-wrap:anywhere] text-right"
                         >
                           {phone}
                         </a>
                         <button
                           type="button"
                           onClick={() => copyToClipboard(phone, 'phone')}
-                          className="p-1 text-slate-400 hover:text-slate-700 transition"
+                          className="p-1 text-slate-400 hover:text-slate-700 transition shrink-0"
                           title="Copy phone"
                         >
                           {copiedField === 'phone' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
@@ -487,14 +488,14 @@ export default function StudioProfilePreviewModal({
 
                   {/* Address */}
                   {(streetAddress || city || state || zip) && (
-                    <div className="flex justify-between items-start gap-3 pb-2.5 border-b border-slate-100">
+                    <div className="flex justify-between items-start gap-3 pb-2.5 border-b border-slate-100 min-w-0">
                       <span className="text-slate-400 font-normal shrink-0 flex items-center gap-1.5 mt-0.5">
                         <MapPin className="w-3.5 h-3.5" />
                         <span>Address</span>
                       </span>
-                      <div className="text-right">
-                        {streetAddress && <p className="font-semibold text-slate-900">{streetAddress}</p>}
-                        <p className="text-slate-600">
+                      <div className="text-right min-w-0 flex-1">
+                        {streetAddress && <p className="font-semibold text-slate-900 break-words [overflow-wrap:anywhere]">{streetAddress}</p>}
+                        <p className="text-slate-600 break-words [overflow-wrap:anywhere]">
                           {[city, [state, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
                         </p>
                       </div>
@@ -503,19 +504,19 @@ export default function StudioProfilePreviewModal({
 
                   {/* Operating Hours */}
                   {hours && (
-                    <div className="flex justify-between items-center gap-3 pb-2.5 border-b border-slate-100">
-                      <span className="text-slate-400 font-normal flex items-center gap-1.5">
+                    <div className="flex justify-between items-start gap-3 pb-2.5 border-b border-slate-100 min-w-0">
+                      <span className="text-slate-400 font-normal flex items-center gap-1.5 shrink-0">
                         <Clock className="w-3.5 h-3.5" />
                         <span>Hours</span>
                       </span>
-                      <span className="font-medium text-slate-800 text-right">{hours}</span>
+                      <span className="font-medium text-slate-800 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{hours}</span>
                     </div>
                   )}
 
                   {/* Coordinates (if geocoded) */}
                   {lat && lng && (
-                    <div className="flex justify-between items-center gap-3 pb-1">
-                      <span className="text-slate-400 font-normal flex items-center gap-1.5">
+                    <div className="flex justify-between items-center gap-3 pb-1 min-w-0">
+                      <span className="text-slate-400 font-normal flex items-center gap-1.5 shrink-0">
                         <Compass className="w-3.5 h-3.5" />
                         <span>Geo coordinates</span>
                       </span>
@@ -538,9 +539,9 @@ export default function StudioProfilePreviewModal({
 
                 <div className="space-y-2.5">
                   {studioId && (
-                    <div className="flex justify-between items-center text-slate-500">
-                      <span>Studio ID</span>
-                      <span className="font-mono text-slate-900 select-all font-semibold">{studioId}</span>
+                    <div className="flex justify-between items-start gap-3 text-slate-500 min-w-0">
+                      <span className="shrink-0">Studio ID</span>
+                      <span className="font-mono text-slate-900 select-all font-semibold text-right min-w-0 break-all [overflow-wrap:anywhere]">{studioId}</span>
                     </div>
                   )}
 

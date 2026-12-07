@@ -38,9 +38,13 @@ export default function StudiosView({ networkSettings }) {
 
   useEffect(() => {
     fetchStudios();
-    const interval = setInterval(fetchStudios, 4000);
+    const interval = setInterval(() => {
+      if (!activeReviewStudio && !activePreviewStudio && !registerModalOpen) {
+        fetchStudios();
+      }
+    }, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [activeReviewStudio, activePreviewStudio, registerModalOpen]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -317,24 +321,24 @@ export default function StudiosView({ networkSettings }) {
                 filteredStudios.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/60 transition group">
                     {/* Studio Name + Owner */}
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3">
+                    <td className="py-4 px-6 max-w-[260px] align-top">
+                      <div className="flex items-start gap-3 min-w-0">
                         {s.image ? (
                           <img
                             src={s.image}
                             alt={s.name}
-                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200"
+                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200 mt-0.5"
                           />
                         ) : (
-                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${s.avatarBg}`}>
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 ${s.avatarBg}`}>
                             {s.initials}
                           </div>
                         )}
-                        <div>
-                          <span className="font-bold text-slate-900 block group-hover:text-blue-600 transition">
+                        <div className="min-w-0 flex-1">
+                          <span className="font-bold text-slate-900 block group-hover:text-blue-600 transition whitespace-normal break-words [overflow-wrap:anywhere]">
                             {s.name}
                           </span>
-                          <span className="text-[11px] text-slate-400 block">
+                          <span className="text-[11px] text-slate-400 block whitespace-normal break-words [overflow-wrap:anywhere] mt-0.5">
                             {s.owner}
                           </span>
                         </div>
@@ -342,13 +346,13 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Location */}
-                    <td className="py-4 px-6 text-slate-700">
+                    <td className="py-4 px-6 text-slate-700 max-w-[220px] align-top">
                       {(() => {
                         const loc = formatStudioLocation(s);
                         return (
                           <>
-                            <span className="block font-medium text-slate-800">{loc.primary}</span>
-                            <span className="text-[11px] text-slate-400 block">{loc.secondary}</span>
+                            <span className="block font-medium text-slate-800 whitespace-normal break-words [overflow-wrap:anywhere]">{loc.primary}</span>
+                            <span className="text-[11px] text-slate-400 block whitespace-normal break-words [overflow-wrap:anywhere]">{loc.secondary}</span>
                           </>
                         );
                       })()}
@@ -456,22 +460,44 @@ export default function StudiosView({ networkSettings }) {
           networkSettings={networkSettings}
           onClose={() => setActiveReviewStudio(null)}
           onApprove={async (id) => {
+            const approvingStudio = activeReviewStudio;
+            setLiveStudios((prev) =>
+              prev.map((s) =>
+                s.id === id
+                  ? { ...s, status: 'Approved', reviewStatus: 'Approved', hasConflict: false }
+                  : s
+              )
+            );
+            setActiveReviewStudio(null);
+            setApprovedConfirmationData({
+              studio: approvingStudio,
+              credentials: {
+                studioId: approvingStudio.id,
+                email: approvingStudio.email,
+                password: approvingStudio.defaultPassword || 'Studio@123',
+                portalUrl: 'https://altration-panel.alteration-connect.workers.dev'
+              }
+            });
             try {
               const res = await adminDataService.updateStudioStatus(id, 'Approved');
-              fetchStudios();
-              setApprovedConfirmationData({
-                studio: activeReviewStudio,
-                credentials: res?.credentials || {
-                  studioId: activeReviewStudio.id,
-                  email: activeReviewStudio.email,
-                  password: activeReviewStudio.defaultPassword || 'Studio@123',
-                  portalUrl: 'https://altration-panel.alteration-connect.workers.dev'
-                }
-              });
+              if (res?.studio) {
+                setLiveStudios((prev) =>
+                  prev.map((s) => (s.id === id ? { ...s, ...res.studio } : s))
+                );
+              }
+              if (res?.credentials) {
+                setApprovedConfirmationData({
+                  studio: res.studio || approvingStudio,
+                  credentials: res.credentials
+                });
+              }
+              window.dispatchEvent(new Event('admin_studios_updated'));
             } catch (err) {
               console.warn('Failed to approve studio:', err);
+              setApprovedConfirmationData(null);
+              fetchStudios();
+              alert(err?.message || 'Failed to approve studio.');
             }
-            setActiveReviewStudio(null);
           }}
           onDecline={async (id) => {
             try {

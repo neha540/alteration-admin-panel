@@ -10,53 +10,68 @@ const authHeaders = (extra = {}) => {
   return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
 };
 
+// Deduplicate concurrent getStudios requests so multiple views polling don't stack multi-MB downloads
+let inFlightStudiosPromise = null;
+
 export const adminDataService = {
   // 1. Studios
   async getStudios() {
-    try {
-      const res = await fetch(`${API_BASE_URL}/admin/studios`, { headers: authHeaders() });
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.studios)) {
-        return data.studios;
+    if (inFlightStudiosPromise) return inFlightStudiosPromise;
+    inFlightStudiosPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/admin/studios`, { headers: authHeaders() });
+        const data = await res.json();
+        if (res.ok && data.success && Array.isArray(data.studios)) {
+          return data.studios;
+        }
+        // If admin endpoint returned 401 or failed, try public studios endpoint as fallback
+        try {
+          const pubRes = await fetch(`${API_BASE_URL}/studios`);
+          if (pubRes.ok) {
+            const pubData = await pubRes.json();
+            if (pubData.success && Array.isArray(pubData.studios)) {
+              return pubData.studios;
+            }
+          }
+        } catch (e) { }
+        return [];
+      } catch (err) {
+        console.warn('Could not fetch admin studios:', err);
+        try {
+          const pubRes = await fetch(`${API_BASE_URL}/studios`);
+          if (pubRes.ok) {
+            const pubData = await pubRes.json();
+            if (pubData.success && Array.isArray(pubData.studios)) {
+              return pubData.studios;
+            }
+          }
+        } catch (e) { }
+        return [];
+      } finally {
+        inFlightStudiosPromise = null;
       }
-      // If admin endpoint returned 401 or failed, try public studios endpoint as fallback
-      try {
-        const pubRes = await fetch(`${API_BASE_URL}/studios`);
-        if (pubRes.ok) {
-          const pubData = await pubRes.json();
-          if (pubData.success && Array.isArray(pubData.studios)) {
-            return pubData.studios;
-          }
-        }
-      } catch (e) { }
-      return [];
-    } catch (err) {
-      console.warn('Could not fetch admin studios:', err);
-      try {
-        const pubRes = await fetch(`${API_BASE_URL}/studios`);
-        if (pubRes.ok) {
-          const pubData = await pubRes.json();
-          if (pubData.success && Array.isArray(pubData.studios)) {
-            return pubData.studios;
-          }
-        }
-      } catch (e) { }
-      return [];
-    }
+    })();
+    return inFlightStudiosPromise;
   },
 
   async updateStudioStatus(id, status, hasConflict = false) {
-    // 1. Try Admin Endpoint
+    // 1. Try Admin Endpoint with timeout so requests never hang indefinitely
     try {
       const res = await fetch(`${API_BASE_URL}/admin/studios/${id}/status`, {
         method: 'PATCH',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ status, hasConflict })
+        body: JSON.stringify({ status, hasConflict }),
+        signal: AbortSignal.timeout(10000)
       });
       if (res.ok) {
         return await res.json();
       }
+      if (res.status !== 401 && res.status !== 403 && res.status !== 404) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to update studio status');
+      }
     } catch (err) {
+      if (err.name === 'Error' && !err.message.includes('fetch')) throw err;
       console.warn('Admin status patch failed, trying studio endpoint fallback:', err);
     }
 
@@ -65,7 +80,8 @@ export const adminDataService = {
       const fallbackRes = await fetch(`${API_BASE_URL}/studios/${id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, hasConflict })
+        body: JSON.stringify({ status, hasConflict }),
+        signal: AbortSignal.timeout(10000)
       });
       if (fallbackRes.ok) {
         return await fallbackRes.json();
@@ -76,7 +92,8 @@ export const adminDataService = {
     const res2 = await fetch(`${API_BASE_URL}/studios/${id}`, {
       method: 'PATCH',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ status, hasConflict })
+      body: JSON.stringify({ status, hasConflict }),
+      signal: AbortSignal.timeout(10000)
     });
     const data2 = await res2.json();
     if (!res2.ok) throw new Error(data2.message || 'Failed to update studio status');

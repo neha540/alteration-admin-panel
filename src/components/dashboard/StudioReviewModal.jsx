@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   X,
@@ -71,13 +71,15 @@ export default function StudioReviewModal({
   }, [studio.membershipPaid, studio.paymentStatus, studio.membership, waiverActive]);
 
   const [resolvedCoords, setResolvedCoords] = useState({});
+  const attemptedGeoIdsRef = useRef(new Set());
 
-  // Asynchronously resolve real coordinates for all studios
+  // Asynchronously resolve real coordinates for all studios (once per studio ID)
   useEffect(() => {
     let mounted = true;
     const all = [studio, ...(studiosList || [])].filter(Boolean);
     all.forEach(async (st) => {
-      if (!st || !st.id) return;
+      if (!st || !st.id || attemptedGeoIdsRef.current.has(st.id)) return;
+      attemptedGeoIdsRef.current.add(st.id);
       const coords = await resolveStudioCoordinates(st);
       if (coords && mounted) {
         setResolvedCoords(prev => {
@@ -261,9 +263,9 @@ export default function StudioReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto select-none font-['Inter',Arial,sans-serif]">
+    <div className="fixed inset-0 bg-slate-900/45 flex items-center justify-center p-3 sm:p-6 z-50 overflow-hidden select-none font-['Inter',Arial,sans-serif]">
       <div
-        className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/80 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[92vh]"
+        className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
 
@@ -292,10 +294,10 @@ export default function StudioReviewModal({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
+        <div className="p-6 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0">
 
           {/* Studio Profile Top Header matching Figma Image 21 & 22 */}
-          <div className="flex items-start gap-4">
+          <div className="flex items-start gap-4 min-w-0">
             <div className={`w-14 h-14 rounded-2xl ${currentDetails.avatarBg} font-bold text-lg flex items-center justify-center shrink-0 shadow-2xs overflow-hidden`}>
               {currentDetails.image ? (
                 <img src={currentDetails.image} alt={currentDetails.name} className="w-full h-full object-cover" />
@@ -304,11 +306,11 @@ export default function StudioReviewModal({
               )}
             </div>
 
-            <div className="flex-1">
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight break-words [overflow-wrap:anywhere]">
                 {currentDetails.name}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-normal">
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-normal break-words [overflow-wrap:anywhere]">
                 {currentDetails.tagline}
               </p>
 
@@ -349,37 +351,37 @@ export default function StudioReviewModal({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-1 items-stretch">
 
             {/* Left Column: Business details */}
-            <div className="md:col-span-6 space-y-4">
+            <div className="md:col-span-6 space-y-4 min-w-0">
               <h4 className="text-xs font-bold text-slate-900">
                 Business details
               </h4>
 
               <div className="space-y-3.5 text-xs">
                 {/* Owner */}
-                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5">
-                  <span className="text-slate-400 font-normal">Owner</span>
-                  <span className="font-semibold text-slate-900 text-right">{currentDetails.owner}</span>
+                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5 min-w-0">
+                  <span className="text-slate-400 font-normal shrink-0">Owner</span>
+                  <span className="font-semibold text-slate-900 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{currentDetails.owner}</span>
                 </div>
 
                 {/* Email */}
-                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5">
-                  <span className="text-slate-400 font-normal">Email</span>
-                  <span className="font-normal text-slate-700 text-right select-all">{currentDetails.email}</span>
+                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5 min-w-0">
+                  <span className="text-slate-400 font-normal shrink-0">Email</span>
+                  <span className="font-normal text-slate-700 text-right select-all min-w-0 flex-1 break-all [overflow-wrap:anywhere]">{currentDetails.email}</span>
                 </div>
 
                 {/* Phone */}
-                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5">
-                  <span className="text-slate-400 font-normal">Phone</span>
-                  <span className="font-normal text-slate-700 text-right">{currentDetails.phone}</span>
+                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5 min-w-0">
+                  <span className="text-slate-400 font-normal shrink-0">Phone</span>
+                  <span className="font-normal text-slate-700 text-right min-w-0 flex-1 break-all [overflow-wrap:anywhere]">{currentDetails.phone}</span>
                 </div>
 
                 {/* Address */}
-                <div className="flex justify-between items-start gap-4 border-b border-slate-50 pb-2.5">
+                <div className="flex justify-between items-start gap-4 border-b border-slate-50 pb-2.5 min-w-0">
                   <span className="text-slate-400 font-normal shrink-0">Address</span>
-                  <span className="font-normal text-slate-700 text-right leading-relaxed">
+                  <span className="font-normal text-slate-700 text-right leading-relaxed min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     {currentDetails.address || currentDetails.city}
                     {currentDetails.zip && (
-                      <span className="block text-slate-500 text-[11px] mt-0.5">
+                      <span className="block text-slate-500 text-[11px] mt-0.5 break-words [overflow-wrap:anywhere]">
                         PIN {currentDetails.zip}
                       </span>
                     )}
@@ -387,9 +389,9 @@ export default function StudioReviewModal({
                 </div>
 
                 {/* Specialties */}
-                <div className="flex justify-between items-baseline gap-4 pb-1">
+                <div className="flex justify-between items-baseline gap-4 pb-1 min-w-0">
                   <span className="text-slate-400 font-normal shrink-0">Specialties</span>
-                  <span className="font-normal text-slate-700 text-right">
+                  <span className="font-normal text-slate-700 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     {currentDetails.specialties}
                   </span>
                 </div>
@@ -397,8 +399,8 @@ export default function StudioReviewModal({
             </div>
 
             {/* Right Column: Publication Requirements Box matching Figma Image 21 & 22 */}
-            <div className="md:col-span-6 flex">
-              <div className="w-full h-full bg-[#F7FAF9] border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+            <div className="md:col-span-6 flex min-w-0">
+              <div className="w-full h-full bg-[#F7FAF9] border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5 min-w-0">
                 <h4 className="text-xs font-bold text-slate-600">
                   Publication requirements
                 </h4>
@@ -415,7 +417,7 @@ export default function StudioReviewModal({
                       <span className={`font-semibold block leading-tight ${territoryInfo.hasConflict ? 'text-[#966027]' : 'text-[#137333]'}`}>
                         {territoryInfo.territoryLabel}
                       </span>
-                      <span className="text-[11.5px] text-slate-500 block mt-0.5 leading-relaxed">
+                      <span className="text-[11.5px] text-slate-500 block mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]">
                         {territoryInfo.territoryDistance}
                       </span>
                     </div>
@@ -472,7 +474,7 @@ export default function StudioReviewModal({
             <h4 className="text-xs font-bold text-slate-900">
               About the studio
             </h4>
-            <p className="text-xs text-slate-500 leading-relaxed font-normal">
+            <p className="text-xs text-slate-500 leading-relaxed font-normal break-words [overflow-wrap:anywhere]">
               {currentDetails.about}
             </p>
           </div>

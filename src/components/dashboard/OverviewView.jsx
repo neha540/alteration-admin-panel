@@ -71,10 +71,10 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
 
     window.addEventListener('admin_studios_updated', handleStudiosUpdated);
 
-    // Periodic live sync every 4 seconds
+    // Periodic live sync every 15 seconds (avoid saturating network during studio approval)
     const interval = setInterval(() => {
       loadOverviewData();
-    }, 4000);
+    }, 15000);
 
     return () => {
       window.removeEventListener('admin_studios_updated', handleStudiosUpdated);
@@ -270,29 +270,29 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                     key={studio.id}
                     className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
-                    <div className="flex items-start gap-3.5">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-slate-500 shrink-0 mt-0.5">
                         <Briefcase className="w-5 h-5 stroke-[1.8]" />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-sm text-slate-900">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-bold text-sm text-slate-900 break-words [overflow-wrap:anywhere]">
                             {studio.name}
                           </h3>
                           {Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid') ? (
-                            <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                               Paid ({studio.paidAmount ? `$${studio.paidAmount}` : (studio.membershipFee ? `$${studio.membershipFee}` : `$${currentFee}`)})
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
                               Not Paid
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5 break-words [overflow-wrap:anywhere]">
                           {getStudioLocation(studio)}
                         </p>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-slate-500 mt-0.5 break-words [overflow-wrap:anywhere]">
                           {getStudioStatusText(studio)}
                         </p>
                       </div>

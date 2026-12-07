@@ -76,20 +76,28 @@ export default function FaqsView() {
 
   const categories = ['All', 'General', 'Pricing & Quotes', 'Fittings & Measurements', 'Studios & Partners'];
 
-  const filteredFaqs = faqs.filter(f => {
-    if (activeCategory !== 'All' && f.category?.toLowerCase() !== activeCategory.toLowerCase()) {
-      return false;
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        (f.question && f.question.toLowerCase().includes(q)) ||
-        (f.answer && f.answer.toLowerCase().includes(q)) ||
-        (f.category && f.category.toLowerCase().includes(q))
-      );
-    }
-    return true;
-  });
+  const filteredFaqs = faqs
+    .filter(f => {
+      if (activeCategory !== 'All' && f.category?.toLowerCase() !== activeCategory.toLowerCase()) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        return (
+          (f.question && f.question.toLowerCase().includes(q)) ||
+          (f.answer && f.answer.toLowerCase().includes(q)) ||
+          (f.category && f.category.toLowerCase().includes(q))
+        );
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const orderDiff = (Number(a.order) || 99) - (Number(b.order) || 99);
+      if (orderDiff !== 0) return orderDiff;
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredFaqs.length / itemsPerPage) || 1;
@@ -103,7 +111,7 @@ export default function FaqsView() {
       category: 'General',
       placement: 'both',
       status: 'Active',
-      order: faqs.length + 1
+      order: 1
     });
     setFormError('');
     setModalOpen(true);
@@ -140,6 +148,7 @@ export default function FaqsView() {
         showToast('FAQ updated successfully!');
       } else {
         await adminDataService.createFaq(formData);
+        setCurrentPage(1);
         showToast('New FAQ created successfully!');
       }
       setModalOpen(false);
@@ -274,8 +283,8 @@ export default function FaqsView() {
 
               return (
                 <div key={faq.id} className="p-4 sm:p-5 hover:bg-slate-50/60 transition group">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 space-y-1.5 cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : faq.id)}>
+                  <div className="flex items-start justify-between gap-4 min-w-0">
+                    <div className="flex-1 min-w-0 space-y-1.5 cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : faq.id)}>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-bold text-slate-400 font-mono">
                           #{faq.order || '—'}
@@ -299,11 +308,11 @@ export default function FaqsView() {
                         </span>
                       </div>
 
-                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition leading-snug">
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition leading-snug break-words [overflow-wrap:anywhere]">
                         {faq.question || faq.q}
                       </h3>
 
-                      <p className={`text-xs text-slate-600 leading-relaxed font-normal ${
+                      <p className={`text-xs text-slate-600 leading-relaxed font-normal break-words [overflow-wrap:anywhere] ${
                         isExpanded ? 'mt-2' : 'line-clamp-2 text-slate-500'
                       }`}>
                         {faq.answer || faq.a}
@@ -421,13 +430,16 @@ export default function FaqsView() {
                 <label className="block font-semibold text-slate-700 mb-1">
                   Question *
                 </label>
-                <input
-                  type="text"
+                <textarea
+                  rows={2}
                   required
                   value={formData.question}
                   onChange={(e) => setFormData({ ...formData, question: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.preventDefault();
+                  }}
                   placeholder="e.g. How does fitting and drop-off work?"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed break-words [overflow-wrap:anywhere]"
                 />
               </div>
 
@@ -441,7 +453,7 @@ export default function FaqsView() {
                   value={formData.answer}
                   onChange={(e) => setFormData({ ...formData, answer: e.target.value })}
                   placeholder="Provide a comprehensive, reassuring explanation for customers..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed break-words [overflow-wrap:anywhere]"
                 />
               </div>
 
@@ -530,15 +542,15 @@ export default function FaqsView() {
             </div>
             <div>
               <h3 className="font-bold text-base text-slate-900">Delete this question?</h3>
-              <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+              <p className="text-xs text-slate-500 mt-1 line-clamp-2 break-words [overflow-wrap:anywhere]">
                 "{faqToDelete.question || faqToDelete.q}"
               </p>
             </div>
-            <div className="flex items-center justify-center gap-2.5 pt-2">
+            <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setFaqToDelete(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                className="flex-1 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition cursor-pointer shadow-2xs"
               >
                 Cancel
               </button>
@@ -546,7 +558,7 @@ export default function FaqsView() {
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDeleteConfirm}
-                className="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition cursor-pointer shadow-xs"
+                className="flex-1 px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition cursor-pointer shadow-xs"
               >
                 {isDeleting ? 'Deleting...' : 'Delete'}
               </button>

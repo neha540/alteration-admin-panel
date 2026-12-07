@@ -73,10 +73,22 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const fetchSettings = () => {
     adminDataService.getSettings().then(s => {
       if (s) {
-        setNetworkSettings({
-          membershipFee: String(s.membershipFee || '300'),
-          studioSpacing: String(s.studioSpacing || '5'),
-          supportEmail: s.supportEmail || 'support@alterationconnect.example'
+        const nextFee = String(s.membershipFee || '300');
+        const nextSpacing = String(s.studioSpacing || '5');
+        const nextEmail = s.supportEmail || 'support@alterationconnect.example';
+        setNetworkSettings(prev => {
+          if (
+            prev.membershipFee === nextFee &&
+            prev.studioSpacing === nextSpacing &&
+            prev.supportEmail === nextEmail
+          ) {
+            return prev;
+          }
+          return {
+            membershipFee: nextFee,
+            studioSpacing: nextSpacing,
+            supportEmail: nextEmail
+          };
         });
       }
     }).catch(() => {});
@@ -90,7 +102,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
       fetchAwaitingCount();
       fetchSettings();
       fetchTickets();
-    }, 3000);
+    }, 20000);
     const handleStudiosUpdate = () => fetchAwaitingCount();
     const handleSettingsUpdate = (e) => {
       if (e?.detail) {
