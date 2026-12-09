@@ -307,10 +307,10 @@ export default function StudioReviewModal({
             </div>
 
             <div className="flex-1 min-w-0">
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight break-words [overflow-wrap:anywhere]">
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight wrap-anywhere">
                 {currentDetails.name}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-normal break-words [overflow-wrap:anywhere]">
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-normal wrap-anywhere">
                 {currentDetails.tagline}
               </p>
 
@@ -358,30 +358,30 @@ export default function StudioReviewModal({
 
               <div className="space-y-3.5 text-xs">
                 {/* Owner */}
-                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5 min-w-0">
-                  <span className="text-slate-400 font-normal shrink-0">Owner</span>
-                  <span className="font-semibold text-slate-900 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{currentDetails.owner}</span>
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 border-b border-slate-50 pb-2.5">
+                  <span className="text-slate-400 font-normal">Owner</span>
+                  <span className="font-semibold text-slate-900 text-right wrap-anywhere">{currentDetails.owner}</span>
                 </div>
 
                 {/* Email */}
-                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5 min-w-0">
-                  <span className="text-slate-400 font-normal shrink-0">Email</span>
-                  <span className="font-normal text-slate-700 text-right select-all min-w-0 flex-1 break-all [overflow-wrap:anywhere]">{currentDetails.email}</span>
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 border-b border-slate-50 pb-2.5">
+                  <span className="text-slate-400 font-normal">Email</span>
+                  <span className="font-normal text-slate-700 text-right select-all wrap-anywhere">{currentDetails.email}</span>
                 </div>
 
                 {/* Phone */}
-                <div className="flex justify-between items-baseline gap-4 border-b border-slate-50 pb-2.5 min-w-0">
-                  <span className="text-slate-400 font-normal shrink-0">Phone</span>
-                  <span className="font-normal text-slate-700 text-right min-w-0 flex-1 break-all [overflow-wrap:anywhere]">{currentDetails.phone}</span>
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 border-b border-slate-50 pb-2.5">
+                  <span className="text-slate-400 font-normal">Phone</span>
+                  <span className="font-normal text-slate-700 text-right wrap-anywhere">{currentDetails.phone}</span>
                 </div>
 
                 {/* Address */}
-                <div className="flex justify-between items-start gap-4 border-b border-slate-50 pb-2.5 min-w-0">
-                  <span className="text-slate-400 font-normal shrink-0">Address</span>
-                  <span className="font-normal text-slate-700 text-right leading-relaxed min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 border-b border-slate-50 pb-2.5">
+                  <span className="text-slate-400 font-normal">Address</span>
+                  <span className="font-normal text-slate-700 text-right leading-relaxed wrap-anywhere">
                     {currentDetails.address || currentDetails.city}
                     {currentDetails.zip && (
-                      <span className="block text-slate-500 text-[11px] mt-0.5 break-words [overflow-wrap:anywhere]">
+                      <span className="block text-slate-500 text-[11px] mt-0.5 wrap-anywhere">
                         PIN {currentDetails.zip}
                       </span>
                     )}
@@ -391,7 +391,7 @@ export default function StudioReviewModal({
                 {/* Specialties */}
                 <div className="flex justify-between items-baseline gap-4 pb-1 min-w-0">
                   <span className="text-slate-400 font-normal shrink-0">Specialties</span>
-                  <span className="font-normal text-slate-700 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                  <span className="font-normal text-slate-700 text-right min-w-0 flex-1 wrap-anywhere">
                     {currentDetails.specialties}
                   </span>
                 </div>
@@ -417,7 +417,7 @@ export default function StudioReviewModal({
                       <span className={`font-semibold block leading-tight ${territoryInfo.hasConflict ? 'text-[#966027]' : 'text-[#137333]'}`}>
                         {territoryInfo.territoryLabel}
                       </span>
-                      <span className="text-[11.5px] text-slate-500 block mt-0.5 leading-relaxed break-words [overflow-wrap:anywhere]">
+                      <span className="text-[11.5px] text-slate-500 block mt-0.5 leading-relaxed wrap-anywhere">
                         {territoryInfo.territoryDistance}
                       </span>
                     </div>
@@ -474,7 +474,7 @@ export default function StudioReviewModal({
             <h4 className="text-xs font-bold text-slate-900">
               About the studio
             </h4>
-            <p className="text-xs text-slate-500 leading-relaxed font-normal break-words [overflow-wrap:anywhere]">
+            <p className="text-xs text-slate-500 leading-relaxed font-normal wrap-anywhere">
               {currentDetails.about}
             </p>
           </div>

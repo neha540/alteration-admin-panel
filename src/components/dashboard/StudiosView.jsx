@@ -335,10 +335,10 @@ export default function StudiosView({ networkSettings }) {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <span className="font-bold text-slate-900 block group-hover:text-blue-600 transition whitespace-normal break-words [overflow-wrap:anywhere]">
+                          <span className="font-bold text-slate-900 block group-hover:text-blue-600 transition whitespace-normal wrap-anywhere">
                             {s.name}
                           </span>
-                          <span className="text-[11px] text-slate-400 block whitespace-normal break-words [overflow-wrap:anywhere] mt-0.5">
+                          <span className="text-[11px] text-slate-400 block whitespace-normal wrap-anywhere mt-0.5">
                             {s.owner}
                           </span>
                         </div>
@@ -351,8 +351,8 @@ export default function StudiosView({ networkSettings }) {
                         const loc = formatStudioLocation(s);
                         return (
                           <>
-                            <span className="block font-medium text-slate-800 whitespace-normal break-words [overflow-wrap:anywhere]">{loc.primary}</span>
-                            <span className="text-[11px] text-slate-400 block whitespace-normal break-words [overflow-wrap:anywhere]">{loc.secondary}</span>
+                            <span className="block font-medium text-slate-800 whitespace-normal wrap-anywhere">{loc.primary}</span>
+                            <span className="text-[11px] text-slate-400 block whitespace-normal wrap-anywhere">{loc.secondary}</span>
                           </>
                         );
                       })()}

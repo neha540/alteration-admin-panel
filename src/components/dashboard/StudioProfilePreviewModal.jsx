@@ -201,8 +201,7 @@ export default function StudioProfilePreviewModal({
                   alt={name}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-slate-950/35" />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/45" />
+                <div className="absolute inset-0 bg-linear-to-t from-slate-950/95 to-slate-950/70" />
               </>
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#1E3A8A]">
@@ -244,12 +243,12 @@ export default function StudioProfilePreviewModal({
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [overflow-wrap:anywhere]">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] wrap-anywhere">
                 {name}
               </h1>
 
               {headline && (
-                <p className="text-xs sm:text-sm text-white/95 font-normal leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] break-words [overflow-wrap:anywhere]">
+                <p className="text-xs sm:text-sm text-white/95 font-normal leading-relaxed drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] wrap-anywhere">
                   {headline}
                 </p>
               )}
@@ -257,7 +256,7 @@ export default function StudioProfilePreviewModal({
               {(city || state || streetAddress) && (
                 <p className="text-xs text-white/90 flex items-start gap-1.5 pt-1 font-normal drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] min-w-0">
                   <MapPin className="w-3.5 h-3.5 text-white/95 shrink-0 mt-0.5" />
-                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                  <span className="min-w-0 flex-1 wrap-anywhere">
                     {bannerLocation}
                   </span>
                 </p>
@@ -328,7 +327,7 @@ export default function StudioProfilePreviewModal({
                 </div>
                 
                 {about ? (
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal whitespace-pre-line break-words [overflow-wrap:anywhere]">
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal whitespace-pre-line wrap-anywhere">
                     {about}
                   </p>
                 ) : (
@@ -382,11 +381,11 @@ export default function StudioProfilePreviewModal({
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="font-medium text-slate-800 break-words [overflow-wrap:anywhere]">
+                            <p className="font-medium text-slate-800 wrap-anywhere">
                               {svc.name || svc.service}
                             </p>
                             {svc.category && (
-                              <p className="text-[11px] text-slate-400 break-words [overflow-wrap:anywhere]">
+                              <p className="text-[11px] text-slate-400 wrap-anywhere">
                                 {svc.category}
                               </p>
                             )}
@@ -430,7 +429,7 @@ export default function StudioProfilePreviewModal({
                         <User className="w-3.5 h-3.5" />
                         <span>Owner</span>
                       </span>
-                      <span className="font-semibold text-slate-900 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{owner}</span>
+                      <span className="font-semibold text-slate-900 text-right min-w-0 flex-1 wrap-anywhere">{owner}</span>
                     </div>
                   )}
 
@@ -444,7 +443,7 @@ export default function StudioProfilePreviewModal({
                       <div className="flex items-start gap-1.5 min-w-0 flex-1 justify-end">
                         <a 
                           href={`mailto:${email}`} 
-                          className="font-medium text-blue-600 hover:underline select-all min-w-0 break-all [overflow-wrap:anywhere] text-right"
+                          className="font-medium text-blue-600 hover:underline select-all min-w-0 break-all wrap-anywhere text-right"
                         >
                           {email}
                         </a>
@@ -470,7 +469,7 @@ export default function StudioProfilePreviewModal({
                       <div className="flex items-start gap-1.5 min-w-0 flex-1 justify-end">
                         <a 
                           href={`tel:${phone}`} 
-                          className="font-medium text-slate-800 hover:text-blue-600 min-w-0 break-all [overflow-wrap:anywhere] text-right"
+                          className="font-medium text-slate-800 hover:text-blue-600 min-w-0 break-all wrap-anywhere text-right"
                         >
                           {phone}
                         </a>
@@ -494,8 +493,8 @@ export default function StudioProfilePreviewModal({
                         <span>Address</span>
                       </span>
                       <div className="text-right min-w-0 flex-1">
-                        {streetAddress && <p className="font-semibold text-slate-900 break-words [overflow-wrap:anywhere]">{streetAddress}</p>}
-                        <p className="text-slate-600 break-words [overflow-wrap:anywhere]">
+                        {streetAddress && <p className="font-semibold text-slate-900 wrap-anywhere">{streetAddress}</p>}
+                        <p className="text-slate-600 wrap-anywhere">
                           {[city, [state, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
                         </p>
                       </div>
@@ -509,7 +508,7 @@ export default function StudioProfilePreviewModal({
                         <Clock className="w-3.5 h-3.5" />
                         <span>Hours</span>
                       </span>
-                      <span className="font-medium text-slate-800 text-right min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{hours}</span>
+                      <span className="font-medium text-slate-800 text-right min-w-0 flex-1 wrap-anywhere">{hours}</span>
                     </div>
                   )}
 
@@ -541,7 +540,7 @@ export default function StudioProfilePreviewModal({
                   {studioId && (
                     <div className="flex justify-between items-start gap-3 text-slate-500 min-w-0">
                       <span className="shrink-0">Studio ID</span>
-                      <span className="font-mono text-slate-900 select-all font-semibold text-right min-w-0 break-all [overflow-wrap:anywhere]">{studioId}</span>
+                      <span className="font-mono text-slate-900 select-all font-semibold text-right min-w-0 break-all wrap-anywhere">{studioId}</span>
                     </div>
                   )}
 

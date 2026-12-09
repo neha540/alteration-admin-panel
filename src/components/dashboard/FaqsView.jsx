@@ -92,11 +92,9 @@ export default function FaqsView() {
       return true;
     })
     .sort((a, b) => {
-      const orderDiff = (Number(a.order) || 99) - (Number(b.order) || 99);
-      if (orderDiff !== 0) return orderDiff;
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return dateB - dateA;
+      const dateA = Date.parse(a.createdAt) || 0;
+      const dateB = Date.parse(b.createdAt) || 0;
+      return dateB - dateA || (Number(a.order) || 99) - (Number(b.order) || 99);
     });
 
   // Pagination calculation
@@ -283,7 +281,7 @@ export default function FaqsView() {
 
               return (
                 <div key={faq.id} className="p-4 sm:p-5 hover:bg-slate-50/60 transition group">
-                  <div className="flex items-start justify-between gap-4 min-w-0">
+                  <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex-1 min-w-0 space-y-1.5 cursor-pointer" onClick={() => setExpandedId(isExpanded ? null : faq.id)}>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-bold text-slate-400 font-mono">
@@ -308,11 +306,11 @@ export default function FaqsView() {
                         </span>
                       </div>
 
-                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition leading-snug break-words [overflow-wrap:anywhere]">
+                      <h3 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition leading-snug wrap-anywhere">
                         {faq.question || faq.q}
                       </h3>
 
-                      <p className={`text-xs text-slate-600 leading-relaxed font-normal break-words [overflow-wrap:anywhere] ${
+                      <p className={`text-xs text-slate-600 leading-relaxed font-normal wrap-anywhere ${
                         isExpanded ? 'mt-2' : 'line-clamp-2 text-slate-500'
                       }`}>
                         {faq.answer || faq.a}
@@ -439,7 +437,7 @@ export default function FaqsView() {
                     if (e.key === 'Enter') e.preventDefault();
                   }}
                   placeholder="e.g. How does fitting and drop-off work?"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed break-words [overflow-wrap:anywhere]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed wrap-anywhere"
                 />
               </div>
 
@@ -453,7 +451,7 @@ export default function FaqsView() {
                   value={formData.answer}
                   onChange={(e) => setFormData({ ...formData, answer: e.target.value })}
                   placeholder="Provide a comprehensive, reassuring explanation for customers..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed break-words [overflow-wrap:anywhere]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 resize-none leading-relaxed wrap-anywhere"
                 />
               </div>
 
@@ -542,7 +540,7 @@ export default function FaqsView() {
             </div>
             <div>
               <h3 className="font-bold text-base text-slate-900">Delete this question?</h3>
-              <p className="text-xs text-slate-500 mt-1 line-clamp-2 break-words [overflow-wrap:anywhere]">
+              <p className="text-xs text-slate-500 mt-1 line-clamp-2 wrap-anywhere">
                 "{faqToDelete.question || faqToDelete.q}"
               </p>
             </div>
