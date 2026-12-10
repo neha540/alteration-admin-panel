@@ -11,6 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   build: {
     emptyOutDir: true,
+    assetsDir: 'bundles',
   },
   plugins: [
     tailwindcss(),

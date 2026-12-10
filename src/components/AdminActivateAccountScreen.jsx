@@ -17,13 +17,48 @@ export default function AdminActivateAccountScreen({
     e.preventDefault();
     setError('');
 
-    if (!fullName || !workEmail || !password) {
-      setError('Please fill in all required fields.');
+    const cleanName = fullName.trim().replace(/\s+/g, ' ');
+    if (!cleanName) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (cleanName.length < 2) {
+      setError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (cleanName.length > 50) {
+      setError('Full name cannot exceed 50 characters.');
+      return;
+    }
+    if (!/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\s.'-]*$/.test(cleanName)) {
+      setError('Please enter a valid full name (letters only, no numbers or special symbols).');
       return;
     }
 
+    const cleanEmail = workEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError('Please enter your work email address.');
+      return;
+    }
+    if (cleanEmail.length > 100 || cleanEmail.includes('..') || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      setError('Please enter a valid email address (e.g., name@example.com).');
+      return;
+    }
+
+    if (!password) {
+      setError('Please create a password.');
+      return;
+    }
+    if (/\s/.test(password)) {
+      setError('Password cannot contain spaces.');
+      return;
+    }
     if (password.length < 12) {
-      setError('Password must be at least 12 characters.');
+      setError('Password must be at least 12 characters long.');
+      return;
+    }
+    if (password.length > 64) {
+      setError('Password cannot exceed 64 characters.');
       return;
     }
 
@@ -31,15 +66,15 @@ export default function AdminActivateAccountScreen({
 
     try {
       const res = await adminAuthService.activate({
-        fullName,
-        email: workEmail,
+        fullName: cleanName,
+        email: cleanEmail,
         password
       });
       setIsLoading(false);
       if (onActivated) {
         onActivated({
-          name: fullName,
-          email: workEmail,
+          name: cleanName,
+          email: cleanEmail,
           role: 'Admin',
           otp: res.otp || res.code
         });
@@ -70,21 +105,26 @@ export default function AdminActivateAccountScreen({
       )}
 
       {/* Activation Form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Full Name */}
         <div>
-          <label className="text-xs font-semibold text-slate-800 block mb-1.5">
-            Full name
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-semibold text-slate-800 block">
+              Full name
+            </label>
+            <span className={`text-[11px] ${fullName.trim().length >= 50 ? 'text-amber-600 font-semibold' : 'text-slate-400'}`}>
+              {fullName.length}/50
+            </span>
+          </div>
           <input
             type="text"
+            maxLength={50}
             value={fullName}
             onChange={(e) => {
               setFullName(e.target.value);
               if (error) setError('');
             }}
             placeholder="Your name"
-            required
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-xs sm:text-sm text-slate-900 transition shadow-2xs placeholder:text-slate-400 bg-white"
           />
         </div>
@@ -96,13 +136,13 @@ export default function AdminActivateAccountScreen({
           </label>
           <input
             type="email"
+            maxLength={100}
             value={workEmail}
             onChange={(e) => {
               setWorkEmail(e.target.value);
               if (error) setError('');
             }}
             placeholder="you@example.com"
-            required
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-xs sm:text-sm text-slate-900 transition shadow-2xs placeholder:text-slate-400 bg-white"
           />
         </div>
@@ -115,14 +155,13 @@ export default function AdminActivateAccountScreen({
           <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}
+              maxLength={64}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
                 if (error) setError('');
               }}
               placeholder="Create a password"
-              required
-              minLength={12}
               className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-xs sm:text-sm text-slate-900 transition shadow-2xs placeholder:text-slate-400 bg-white"
             />
             <button

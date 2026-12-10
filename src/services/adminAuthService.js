@@ -103,12 +103,12 @@ export const adminAuthService = {
   },
 
   // 4. Admin Set New Password
-  async resetPassword(email, newPassword) {
+  async resetPassword(email, code, newPassword) {
     try {
       const response = await fetch(`${API_BASE_URL}/admin/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, newPassword })
+        body: JSON.stringify({ email, code, newPassword })
       });
       const data = await response.json();
       if (!response.ok || !data.success) {

@@ -79,11 +79,16 @@ export default function OrdersView() {
 
   useEffect(() => {
     fetchOrders();
-    const interval = setInterval(fetchOrders, 3000);
+    const refreshVisibleOrders = () => {
+      if (!document.hidden) fetchOrders();
+    };
+    const interval = setInterval(refreshVisibleOrders, 15000);
+    document.addEventListener('visibilitychange', refreshVisibleOrders);
     const handleUpdate = () => fetchOrders();
     window.addEventListener('admin_orders_updated', handleUpdate);
     return () => {
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshVisibleOrders);
       window.removeEventListener('admin_orders_updated', handleUpdate);
     };
   }, []);

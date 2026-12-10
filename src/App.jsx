@@ -28,6 +28,7 @@ export default function App() {
     return admin?.email || 'admin@alterationconnect.com';
   });
   const [serverOtp, setServerOtp] = useState('');
+  const [resetCode, setResetCode] = useState('');
   const [twoFactorToken, setTwoFactorToken] = useState('');
   const [dashboardTab, setDashboardTab] = useState('overview');
   const [dashboardModal, setDashboardModal] = useState(null);
@@ -204,6 +205,7 @@ export default function App() {
           serverOtp={serverOtp}
           onContinueToReset={(data) => {
             if (data?.email) setAuthEmail(data.email);
+            if (data?.code) setResetCode(data.code);
             setCurrentScreen('create-new-password');
           }}
           onResendLink={async () => {
@@ -217,6 +219,7 @@ export default function App() {
       {currentScreen === 'create-new-password' && (
         <AdminSetNewPasswordScreen
           email={authEmail}
+          resetCode={resetCode}
           onPasswordUpdated={() => setCurrentScreen('password-reset-complete')}
           onBackToSignIn={() => setCurrentScreen('sign-in')}
         />
