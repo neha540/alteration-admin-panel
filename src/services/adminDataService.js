@@ -13,6 +13,104 @@ const authHeaders = (extra = {}) => {
 // Deduplicate concurrent getStudios requests so multiple views polling don't stack multi-MB downloads
 let inFlightStudiosPromise = null;
 
+
+// ---- Admin payments (Stripe financial records) ----
+// Contract (backend in parallel): GET /admin/payments?type=&status=&search=&page=&limit=
+// GET /admin/payments/summary, POST /admin/payments/:id/refund, and per-type lists
+// GET /admin/payments/subscriptions|connect|payouts|manual|refunds|...
+// The list reader is tolerant about the envelope/field names, but it never
+// invents records: a failed request throws the backend's real error and an
+// empty success stays empty.
+
+const PAYMENT_TYPE_PATHS = {
+  order: 'orders',
+  orders: 'orders',
+  subscription: 'subscriptions',
+  subscriptions: 'subscriptions',
+  membership: 'subscriptions',
+  connect: 'connect',
+  payout: 'payouts',
+  payouts: 'payouts',
+  manual: 'manual',
+  refund: 'refunds',
+  refunds: 'refunds',
+  failed: 'failed',
+  earnings: 'earnings',
+  earning: 'earnings'
+};
+
+const readJsonSafe = async (res) => {
+  try { return await res.json(); } catch (e) { return {}; }
+};
+
+const paymentError = (data, res, fallback) => {
+  const message = data?.message || data?.error?.message || data?.error || fallback;
+  const err = new Error(typeof message === 'string' ? message : fallback);
+  err.status = res?.status;
+  err.data = data;
+  return err;
+};
+
+const extractPaymentList = (data) => {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== 'object') return null;
+  const keys = [
+    'payments', 'items', 'records', 'results', 'data', 'subscriptions',
+    'connectAccounts', 'accounts', 'payouts', 'manualTransactions',
+    'manual', 'refunds', 'failedPayments', 'earnings', 'studioEarnings',
+    'transactions', 'orders'
+  ];
+  for (const key of keys) {
+    if (Array.isArray(data[key])) return data[key];
+    if (data[key] && typeof data[key] === 'object') {
+      const nested = extractPaymentList(data[key]);
+      if (nested) return nested;
+    }
+  }
+  return null;
+};
+
+const normalizePaymentPage = (data, params = {}) => {
+  const items = extractPaymentList(data);
+  if (!items) return null;
+  const pagination = data?.pagination || data?.meta || data?.paging || {};
+  const limit = Number(params.limit) || Number(pagination.limit || pagination.perPage || data?.limit) || items.length || 20;
+  const total = Number(
+    pagination.total ?? pagination.totalCount ?? pagination.count ??
+    data?.total ?? data?.totalCount ?? data?.count
+  );
+  const page = Number(pagination.page ?? pagination.currentPage ?? data?.page ?? params.page) || 1;
+  const totalPages = Number(
+    pagination.totalPages ?? pagination.pages ?? data?.totalPages ??
+    (Number.isFinite(total) && limit > 0 ? Math.ceil(total / limit) : NaN)
+  );
+  return {
+    items,
+    total: Number.isFinite(total) ? total : items.length,
+    page,
+    limit,
+    totalPages: Number.isFinite(totalPages) && totalPages > 0 ? totalPages : 1,
+    summary: data?.summary || data?.totals || null,
+    raw: data
+  };
+};
+
+const fetchPaymentList = async (url, params) => {
+  const res = await fetch(url, { headers: authHeaders() });
+  const data = await readJsonSafe(res);
+  if (!res.ok || data?.success === false) {
+    throw paymentError(data, res, `Could not load payment records (${res.status}).`);
+  }
+  const page = normalizePaymentPage(data, params);
+  if (!page) {
+    const err = new Error('The payments endpoint returned an unexpected response shape.');
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return page;
+};
+
 export const adminDataService = {
   // 1. Studios
   async getStudios() {
@@ -132,6 +230,7 @@ export const adminDataService = {
     if (!res.ok) throw new Error(data.message || 'Failed to register studio.');
     return data;
   },
+
 
   // 2. Orders
   async getOrders() {
@@ -391,6 +490,77 @@ export const adminDataService = {
 
     // Settings are already saved safely in localStorage
     return { ...settings, _offlineSaved: true };
+  },
+
+
+  // 7. Payments / Stripe financial records
+  async getAdminPayments(params = {}) {
+    const query = new URLSearchParams();
+    const type = params.type && params.type !== 'all' ? String(params.type) : '';
+    if (type) query.set('type', type);
+    if (params.status && params.status !== 'all') query.set('status', params.status);
+    if (params.search) query.set('search', params.search);
+    if (params.studioId) query.set('studioId', params.studioId);
+    if (params.customerId) query.set('customerId', params.customerId);
+    if (params.orderId) query.set('orderId', params.orderId);
+    query.set('page', String(params.page || 1));
+    query.set('limit', String(params.limit || 20));
+    const qs = query.toString();
+
+    try {
+      return await fetchPaymentList(`${API_BASE_URL}/admin/payments?${qs}`, params);
+    } catch (err) {
+      // Only a missing-route response falls through to the per-type list;
+      // auth/validation/server errors are real and must be shown as-is.
+      const segment = PAYMENT_TYPE_PATHS[type.toLowerCase()];
+      if (!segment || ![404, 405, 501].includes(err.status)) throw err;
+      return fetchPaymentList(`${API_BASE_URL}/admin/payments/${segment}?${qs}`, params);
+    }
+  },
+
+  async getPaymentSummary(params = {}) {
+    const query = new URLSearchParams();
+    if (params.from) query.set('from', params.from);
+    if (params.to) query.set('to', params.to);
+    const qs = query.toString();
+    const res = await fetch(`${API_BASE_URL}/admin/payments/summary${qs ? `?${qs}` : ''}`, {
+      headers: authHeaders()
+    });
+    const data = await readJsonSafe(res);
+    if (!res.ok || data?.success === false) {
+      throw paymentError(data, res, `Could not load the financial summary (${res.status}).`);
+    }
+    const summary = data?.summary || data?.totals || data?.data || data;
+    if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
+      throw new Error('The financial summary endpoint returned an unexpected response shape.');
+    }
+    return summary;
+  },
+
+  // Refund is never retried automatically and never falls back to another
+  // endpoint: a duplicate POST could refund twice. The caller supplies one
+  // idempotency key per confirmed refund so a manual retry can be deduped
+  // by the backend.
+  async refundPayment(paymentId, { amount, reason, note, idempotencyKey } = {}) {
+    if (!paymentId) throw new Error('This payment record has no ID to refund.');
+    const body = {};
+    if (amount !== undefined && amount !== null && amount !== '') body.amount = Number(amount);
+    if (reason) body.reason = reason;
+    if (note) body.note = note;
+    if (idempotencyKey) body.idempotencyKey = idempotencyKey;
+    const res = await fetch(`${API_BASE_URL}/admin/payments/${encodeURIComponent(paymentId)}/refund`, {
+      method: 'POST',
+      headers: authHeaders({
+        'Content-Type': 'application/json',
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
+      }),
+      body: JSON.stringify(body)
+    });
+    const data = await readJsonSafe(res);
+    if (!res.ok || data?.success === false) {
+      throw paymentError(data, res, `Refund failed (${res.status}).`);
+    }
+    return data;
   },
 
   // 9. FAQ Management

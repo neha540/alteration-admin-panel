@@ -10,9 +10,6 @@ export default function ActivitySupportView({ networkSettings }) {
   const [liveTickets, setLiveTickets] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const activeSpacing = networkSettings?.studioSpacing || '5';
-  const activeFee = networkSettings?.membershipFee || '200';
-
   const fetchTickets = () => {
     adminDataService.getSupportTickets().then(data => {
       if (Array.isArray(data)) {
@@ -51,12 +48,9 @@ export default function ActivitySupportView({ networkSettings }) {
     }
   };
 
-  const activityLogs = [
-    { id: 1, action: 'Studio application submitted', detail: 'Round Rock Stitch applied for Austin territory', time: 'Today, 10:24 AM' },
-    { id: 2, action: 'Order quote accepted', detail: 'Trouser hem & waist adjustment by Alexandra Morgan', time: 'Yesterday, 3:45 PM' },
-    { id: 3, action: 'Territory spacing audit passed', detail: `${parseFloat(activeSpacing).toFixed(1)}-mile minimum rule verified for 4 live studios`, time: 'Nov 02, 2026' },
-    { id: 4, action: 'Membership fee recorded', detail: `$${activeFee} paid by The Modern Hem`, time: 'Nov 01, 2026' }
-  ];
+  // No activity-log endpoint exists yet; do not show invented events
+  // (including financial ones). Support tickets above are real records.
+  const activityLogs = [];
 
   return (
     <div className="space-y-6">
@@ -276,6 +270,11 @@ export default function ActivitySupportView({ networkSettings }) {
           <h2 className="text-base font-bold text-slate-900">
             Recent network activity
           </h2>
+          {activityLogs.length === 0 ? (
+            <p className="text-xs text-slate-500 py-6 text-center">
+              No activity log is available from the backend yet.
+            </p>
+          ) : (
           <div className="divide-y divide-slate-100">
             {activityLogs.map((log) => (
               <div key={log.id} className="py-3.5 flex items-start gap-3">
@@ -290,6 +289,7 @@ export default function ActivitySupportView({ networkSettings }) {
               </div>
             ))}
           </div>
+          )}
         </div>
       )}
 

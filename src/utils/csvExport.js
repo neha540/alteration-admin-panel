@@ -30,7 +30,7 @@ export function downloadCsvFile(filename, headers, rows) {
 export function formatAdminOrderForCsv(order) {
   const o = order?.raw || order || {};
   const price = o.price ? (String(o.price).startsWith('$') ? o.price : `$${o.price}`) : 'Pending';
-  const isPaid = Boolean(o.isPaid || o.status === 'Completed' || o.status === 'Paid');
+  const isPaid = Boolean(o.isPaid || o.paymentStatus === 'paid');
   const title = o.title || (o.garment && o.alterationType ? `${o.garment} - ${o.alterationType}` : (o.garment || 'Alteration request'));
   
   let formattedDate = 'N/A';
@@ -78,7 +78,7 @@ export const ADMIN_ORDER_CSV_HEADERS = [
 // Format an Admin Subscription/Membership record into a standardized CSV row
 export function formatAdminSubscriptionForCsv(sub) {
   const s = sub?.rawStudio || sub || {};
-  const fee = sub?.fee || s?.fee || (s?.paidAmount ? `$${s.paidAmount}` : (s?.membershipFee ? `$${s.membershipFee}` : '$300'));
+  const fee = sub?.fee || s?.fee || (s?.paidAmount ? `$${s.paidAmount}` : (s?.membershipFee ? `$${s.membershipFee}` : ''));
   return [
     s.id || 'N/A',
     s.name || 'Studio',
@@ -89,8 +89,8 @@ export function formatAdminSubscriptionForCsv(sub) {
     s.zip || '',
     fee,
     'Monthly',
-    sub.status || (s.membership === 'Paid' ? 'Paid' : 'Payment required'),
-    s.status || 'Approved',
+    sub.status || s.membership || 'Payment required',
+    s.status || '',
     s.createdAt ? new Date(s.createdAt).toLocaleDateString('en-US') : 'N/A'
   ];
 }

@@ -175,7 +175,7 @@ export default function NetworkSettingsView() {
 
         {/* Notice Card matching Figma */}
         <div className="p-4 rounded-xl bg-[#F4F7F2] border border-[#DFE6DC] text-xs text-slate-600 leading-relaxed">
-          The five-mile spacing rule is fixed for this demo. Membership price changes apply to <strong className="font-semibold text-slate-800">new studio applications only</strong>; existing studio plans, quotes, and payments are not changed. Every listing still needs admin approval.
+          Membership price changes apply to <strong className="font-semibold text-slate-800">new studio applications only</strong>; existing studio plans, quotes, and payments are not changed. Every listing still needs admin approval.
         </div>
 
         {/* Action Button matching Image 19 */}

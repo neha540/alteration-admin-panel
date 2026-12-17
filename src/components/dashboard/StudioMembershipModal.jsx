@@ -1,142 +1,129 @@
-import React from 'react';
-import { ArrowLeft, X, Download } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Download, Loader2, X } from 'lucide-react';
+import { adminDataService } from '../../services/adminDataService';
 import { downloadReceipt } from '../../utils/receipt';
+import {
+  formatDateTime, formatMoney, formatRecordMoney, prettyStatus, recordDate,
+  recordId, recordStatus, statusBadgeClass
+} from '../../utils/financial';
 
-export default function StudioMembershipModal({ 
-  studio, 
-  onClose, 
-  onReviewStudio 
+export default function StudioMembershipModal({
+  studio,
+  networkSettings,
+  onClose,
+  onReviewStudio,
+  onGrantWaiver
 }) {
-  const fallbackFee = (() => {
-    try {
-      const cached = localStorage.getItem('alteration_network_settings') || localStorage.getItem('alteration_admin_network_settings');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed?.membershipFee) return `$${parsed.membershipFee}`;
-      }
-    } catch (e) {}
-    return '$300';
-  })();
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [waiverBusy, setWaiverBusy] = useState(false);
+  const [waiverError, setWaiverError] = useState('');
+  const waiverInFlightRef = useRef(false);
 
-  const currentStudio = studio || {
-    name: 'The Modern Hem',
-    city: 'Austin',
-    state: 'TX',
-    zip: '78701',
-    membership: 'Paid',
-    fee: fallbackFee,
-    status: 'Approved',
-    approval: 'Approved',
-    listing: 'Live',
-    billingEmail: 'olivia@modernhem.example',
-    paymentId: 'SP-1000',
-    paymentDate: 'Oct 1, 9:00 AM · Paid',
-    paymentAmount: fallbackFee
-  };
+  const currentStudio = studio || {};
+  const studioId = currentStudio.id || currentStudio.studioId;
+  const billingEmail = currentStudio.billingEmail || currentStudio.email || currentStudio.contactEmail || '';
+  const locationText = currentStudio.location ||
+    [currentStudio.address, currentStudio.city, [currentStudio.state, currentStudio.zip].filter(Boolean).join(' ')]
+      .filter(Boolean).join(', ') || '—';
 
-  // 1. DYNAMIC LOCATION RESOLUTION
-  const locationText = (() => {
-    if (currentStudio.location) return currentStudio.location;
-    const parts = [];
-    if (currentStudio.address) parts.push(currentStudio.address);
-    const cityStateZip = [
-      currentStudio.city,
-      [currentStudio.state || (currentStudio.city ? 'TX' : ''), currentStudio.zip].filter(Boolean).join(' ')
-    ].filter(Boolean).join(', ');
-
-    if (cityStateZip && (!currentStudio.address || !currentStudio.address.toLowerCase().includes((currentStudio.city || '').toLowerCase()))) {
-      parts.push(cityStateZip);
-    }
-    return parts.join(', ') || [currentStudio.city, currentStudio.state, currentStudio.zip].filter(Boolean).join(', ') || 'Austin, TX 78701';
-  })();
-
-  // 2. DYNAMIC FEE RESOLUTION
-  const rawDisplayFee = currentStudio.fee || (currentStudio.paidAmount ? `$${currentStudio.paidAmount}` : (currentStudio.membershipFee ? `$${currentStudio.membershipFee}` : fallbackFee));
-  const dynamicFee = String(rawDisplayFee).startsWith('$') ? String(rawDisplayFee) : `$${rawDisplayFee}`;
-
-  // 3. DYNAMIC APPROVAL RESOLUTION
-  const approvalStatus = currentStudio.approval || currentStudio.status || currentStudio.reviewStatus || 'Approved';
-  const isApproved = approvalStatus === 'Approved';
-  const approvalBadgeClass = isApproved
-    ? 'bg-[#E6F4EA] text-[#137333] border-emerald-200/80'
-    : (approvalStatus === 'In review'
-      ? 'bg-amber-50 text-amber-700 border-amber-200/80'
-      : 'bg-rose-50 text-rose-700 border-rose-200/80');
-
-  // 4. DYNAMIC MEMBERSHIP RESOLUTION
+  const hasWaiver = Boolean(currentStudio.pilotWaiver || currentStudio.waiverApproved || currentStudio.waiverGranted);
+  const subscriptionStatus = String(currentStudio.subscriptionStatus || '').toLowerCase();
+  // Paid only from explicit payment/subscription state — approval alone is not payment.
   const isPaid = Boolean(
-    currentStudio.membership === 'Paid' ||
     currentStudio.membershipPaid === true ||
     currentStudio.paymentStatus === 'paid' ||
-    (isApproved && currentStudio.membership !== 'Payment required')
+    currentStudio.membership === 'Paid' ||
+    ['active', 'paid', 'trialing'].includes(subscriptionStatus)
   );
-  const membershipStatus = isPaid ? 'Paid' : (currentStudio.membership || 'Payment required');
-  const membershipBadgeClass = isPaid
-    ? 'bg-[#E6F4EA] text-[#137333] border-emerald-200/80'
-    : 'bg-amber-50 text-amber-700 border-amber-200/80';
+  const membershipStatus = hasWaiver && !isPaid
+    ? 'Pilot waiver'
+    : isPaid
+      ? 'Paid'
+      : prettyStatus(currentStudio.subscriptionStatus || currentStudio.membership || 'Payment required');
 
-  // 5. DYNAMIC PUBLIC LISTING
-  const rawListing = currentStudio.listing;
-  const listingText = (rawListing === 'Listing live' || rawListing === 'Live' || (!rawListing && isApproved))
+  const approvalStatus = currentStudio.approval || currentStudio.status || currentStudio.reviewStatus || '—';
+  const listingText = currentStudio.listing === 'Live' || currentStudio.listing === 'Listing live'
     ? 'Live'
-    : (rawListing === 'Listing not live' || rawListing === 'Hidden' || rawListing === 'Not live')
+    : currentStudio.listing === 'Not live' || currentStudio.listing === 'Listing not live'
       ? 'Not live'
-      : (isApproved ? 'Live' : 'Not live');
-  const isListingLive = listingText === 'Live';
+      : approvalStatus === 'Approved' ? 'Live' : 'Not live';
 
-  // 6. DYNAMIC BILLING EMAIL
-  const billingEmail = currentStudio.billingEmail || currentStudio.email || currentStudio.contactEmail || 'No email recorded';
+  const planFee = currentStudio.membershipFee || currentStudio.subscriptionFee || networkSettings?.membershipFee;
+  const paidAmount = currentStudio.paidAmount;
 
-  // 7. DYNAMIC PAYMENT & RECEIPT DETAILS
-  const receiptId = currentStudio.paymentId || (currentStudio.id ? `MEM-${String(currentStudio.id).replace(/\W+/g, '')}` : 'SP-1000');
-  const receiptAmount = currentStudio.paymentAmount || (currentStudio.paidAmount ? `$${currentStudio.paidAmount}` : dynamicFee);
-  
-  const formatReceiptDate = (dateVal) => {
-    let baseStr = '';
-    if (!dateVal) {
-      const d = new Date();
-      baseStr = `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-    } else {
-      const d = new Date(dateVal);
-      if (!isNaN(d.getTime())) {
-        baseStr = `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-      } else {
-        baseStr = String(dateVal);
-      }
+  useEffect(() => {
+    let cancelled = false;
+    const search = billingEmail || studioId || currentStudio.name;
+    if (!search) {
+      setHistory([]);
+      return undefined;
     }
-    if (!baseStr.includes('·')) {
-      baseStr = `${baseStr} · ${isPaid ? 'Paid' : 'Pending'}`;
-    }
-    return baseStr;
-  };
+    setHistoryLoading(true);
+    setHistoryError('');
+    adminDataService.getAdminPayments({ type: 'subscription', search, page: 1, limit: 20 })
+      .then((result) => {
+        if (cancelled) return;
+        // Keep only records that actually belong to this studio when the
+        // backend returns identifying fields; never show another studio's
+        // payment as this studio's receipt.
+        const mine = result.items.filter((record) => {
+          const recordStudioId = record.studioId || (record.studio && typeof record.studio === 'object' ? record.studio.id : undefined);
+          const recordEmail = record.studioEmail || record.billingEmail || record.email ||
+            (record.studio && typeof record.studio === 'object' ? record.studio.email : undefined);
+          if (recordStudioId && studioId) return String(recordStudioId) === String(studioId);
+          if (recordEmail && billingEmail) return String(recordEmail).toLowerCase() === billingEmail.toLowerCase();
+          return true;
+        });
+        setHistory(mine);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setHistory([]);
+          setHistoryError(err.message || 'Could not load payment history.');
+        }
+      })
+      .finally(() => { if (!cancelled) setHistoryLoading(false); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studioId, billingEmail]);
 
-  const receiptDate = currentStudio.paymentDate
-    ? (currentStudio.paymentDate.includes('·') ? currentStudio.paymentDate : `${currentStudio.paymentDate} · ${isPaid ? 'Paid' : 'Pending'}`)
-    : formatReceiptDate(currentStudio.paidAt);
-
-  const handleDownloadReceipt = () => {
+  const handleDownloadReceipt = (record) => {
     downloadReceipt({
       title: 'Studio Membership Receipt',
-      receiptNumber: receiptId,
-      status: membershipStatus,
-      amount: receiptAmount,
+      receiptNumber: recordId(record) || '—',
+      status: prettyStatus(recordStatus(record)),
+      amount: formatRecordMoney(record),
       rows: [
         ['Studio', currentStudio.name || 'Studio Partner'],
         ['Location', locationText],
-        ['Billing email', billingEmail],
+        ['Billing email', billingEmail || '—'],
         ['Plan', 'Studio Partner membership'],
-        ['Monthly fee', dynamicFee],
-        ['Payment date', receiptDate]
+        ['Payment date', formatDateTime(recordDate(record))]
       ],
       note: 'Issued by Alteration Connect for the studio membership fee.'
     });
   };
 
+  const handleGrantWaiver = async () => {
+    if (!onGrantWaiver || !studioId || waiverInFlightRef.current) return;
+    waiverInFlightRef.current = true;
+    setWaiverBusy(true);
+    setWaiverError('');
+    try {
+      await onGrantWaiver(studioId);
+    } catch (err) {
+      setWaiverError(err.message || 'Could not grant the pilot waiver.');
+    } finally {
+      waiverInFlightRef.current = false;
+      setWaiverBusy(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto select-none font-['Arial',sans-serif]">
       <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200/80 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
-        
-        {/* Header Bar matching Image 23 */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
@@ -146,11 +133,8 @@ export default function StudioMembershipModal({
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
             </button>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Membership details
-            </h2>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">Membership details</h2>
           </div>
-
           <button
             type="button"
             onClick={onClose}
@@ -160,92 +144,115 @@ export default function StudioMembershipModal({
           </button>
         </div>
 
-        {/* Content Body */}
         <div className="p-6 sm:p-8 space-y-6">
-          {/* Studio Header */}
           <div>
-            <h3 className="text-lg font-bold text-slate-900">
-              {currentStudio.name}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {locationText}
-            </p>
+            <h3 className="text-lg font-bold text-slate-900">{currentStudio.name || 'Studio'}</h3>
+            <p className="text-xs text-slate-500 mt-0.5">{locationText}</p>
           </div>
 
-          {/* Details Rows matching Image 23 / Figma */}
           <div className="space-y-3.5 text-xs">
-            {/* Membership */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Membership</span>
-              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${membershipBadgeClass}`}>
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass(membershipStatus)}`}>
                 {membershipStatus}
               </span>
             </div>
-
-            {/* Monthly Fee */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <span className="text-slate-500 font-medium">Monthly fee</span>
-              <span className="font-bold text-slate-900">{dynamicFee}</span>
+              <span className="text-slate-500 font-medium">Monthly plan fee</span>
+              <span className="font-bold text-slate-900">{planFee ? formatMoney(planFee) : '—'}</span>
             </div>
-
-            {/* Studio approval */}
+            {paidAmount !== undefined && paidAmount !== null && paidAmount !== '' && (
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <span className="text-slate-500 font-medium">Recorded paid amount</span>
+                <span className="font-bold text-slate-900">{formatMoney(paidAmount)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Studio approval</span>
-              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${approvalBadgeClass}`}>
-                {approvalStatus}
+              <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass(approvalStatus)}`}>
+                {prettyStatus(approvalStatus)}
               </span>
             </div>
-
-            {/* Public listing */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Public listing</span>
-              <span className={`font-semibold ${isListingLive ? 'text-emerald-600' : 'text-slate-400'}`}>
+              <span className={`font-semibold ${listingText === 'Live' ? 'text-emerald-600' : 'text-slate-400'}`}>
                 {listingText}
               </span>
             </div>
-
-            {/* Billing email */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Billing email</span>
-              <span className="font-medium text-slate-800 break-all">{billingEmail}</span>
+              <span className="font-medium text-slate-800 break-all">{billingEmail || 'No email recorded'}</span>
             </div>
+            {currentStudio.subscriptionId && (
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <span className="text-slate-500 font-medium">Subscription ID</span>
+                <span className="font-medium text-slate-800 break-all">{currentStudio.subscriptionId}</span>
+              </div>
+            )}
           </div>
 
-          {/* Payments Recorded in This Preview */}
           <div className="space-y-3 pt-2">
-            <h4 className="text-xs font-bold text-slate-900">
-              Payments recorded in this preview
-            </h4>
-
-            <div className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-xs text-slate-900 block font-mono">
-                  {receiptId}
-                </span>
-                <span className="text-[11px] text-slate-400 block mt-0.5">
-                  {receiptDate}
-                </span>
+            <h4 className="text-xs font-bold text-slate-900">Subscription payment history</h4>
+            {historyLoading ? (
+              <p className="text-xs text-slate-500 flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> Loading payment history…
+              </p>
+            ) : historyError ? (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
+                Payment history unavailable: {historyError}
+              </p>
+            ) : history.length === 0 ? (
+              <p className="text-xs text-slate-500 rounded-xl border border-slate-200/80 bg-slate-50/50 px-3.5 py-3">
+                No subscription payment records were returned for this studio.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {history.map((record, index) => (
+                  <div
+                    key={recordId(record) || index}
+                    className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-xs text-slate-900 block font-mono break-all">
+                        {recordId(record) || '—'}
+                      </span>
+                      <span className="text-[11px] text-slate-400 block mt-0.5">
+                        {formatDateTime(recordDate(record))} · {prettyStatus(recordStatus(record))}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-bold text-xs text-slate-900">{formatRecordMoney(record)}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadReceipt(record)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-white text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Receipt</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-
-              <div className="flex items-center gap-4">
-                <span className="font-bold text-xs text-slate-900">
-                  {receiptAmount}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={handleDownloadReceipt}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-white text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Receipt</span>
-                </button>
-              </div>
-            </div>
+            )}
           </div>
 
-          {/* Action Button matching Image 23 / Figma */}
-          <div className="pt-2 flex justify-end">
+          {waiverError && (
+            <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs text-rose-700">{waiverError}</p>
+          )}
+
+          <div className="pt-2 flex flex-wrap justify-end gap-2">
+            {onGrantWaiver && studioId && !isPaid && !hasWaiver && (
+              <button
+                type="button"
+                disabled={waiverBusy}
+                onClick={handleGrantWaiver}
+                className="px-5 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-lg transition shadow-2xs cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
+              >
+                {waiverBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {waiverBusy ? 'Granting waiver…' : 'Grant pilot waiver'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -258,7 +265,6 @@ export default function StudioMembershipModal({
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

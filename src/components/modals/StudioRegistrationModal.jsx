@@ -1,13 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { loadStripe } from '@stripe/stripe-js';
-import {
-  Elements,
-  CardElement,
-  useStripe,
-  useElements
-} from '@stripe/react-stripe-js';
 import { studioService } from '../../services/studioService';
-import { paymentService } from '../../services/paymentService';
 import { geocodeAddress } from '../../utils/locationHelper';
 import ImageCropZoomModal from '../common/ImageCropZoomModal';
 import CountryPhoneInput from '../common/CountryPhoneInput';
@@ -31,288 +23,40 @@ import {
   Building2
 } from 'lucide-react';
 
-const publishableKey =
-  import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ||
-  'pk_test_51Uekc1PB1fgpDTdlhPwLusMeXhshLVIrWln9BZx0jYEQKtl2ia8x5b0K4eQPPFkxjKEUiPm7INslO4UMvhoKZ3Gm00JIY0lYEN';
-
-const getStripePromise = () => {
-  if (typeof window !== 'undefined' && window.Stripe) {
-    return Promise.resolve(window.Stripe(publishableKey));
-  }
-  return publishableKey ? loadStripe(publishableKey) : null;
-};
-const stripePromise = getStripePromise();
-
-const CARD_ELEMENT_OPTIONS = {
-  style: {
-    base: {
-      color: '#1e293b',
-      fontFamily: "'Helvetica', Arial, sans-serif",
-      fontSmoothing: 'antialiased',
-      fontSize: '14px',
-      '::placeholder': {
-        color: '#94a3b8'
-      }
-    },
-    invalid: {
-      color: '#ef4444',
-      iconColor: '#ef4444'
-    }
-  },
-  hidePostalCode: true
-};
-
 /**
- * Stripe Payment Step Component
+ * Membership step (admin-created studio). No card is collected here: the
+ * studio is registered unpaid with a basic listing and activates the monthly
+ * subscription itself through Stripe Hosted Checkout in the Studio Panel.
+ * Premium unlocks only after Stripe confirms payment to the backend.
  */
-function StudioStripePaymentStep({
-  formData,
-  fee,
-  spacing = '5',
-  setStep,
-  handleExecuteRegistration,
-  isSubmitting,
-  setIsSubmitting
-}) {
-  const stripe = useStripe();
-  const elements = useElements();
-
-  const [cardName, setCardName] = useState(formData.ownerName || '');
-  const [errorMessage, setErrorMessage] = useState('');
-  const [showTestCardTip, setShowTestCardTip] = useState(false);
-
-  const handleStripePay = async () => {
-    setErrorMessage('');
-
-    if (!stripe || !elements) {
-      setErrorMessage('Payment system is loading, please wait...');
-      return;
-    }
-
-    const cardElement = elements.getElement(CardElement);
-    if (!cardElement) {
-      setErrorMessage('Card payment form not ready. Please refresh.');
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const numericFee = parseFloat(String(fee || '300').replace(/[^0-9.]/g, '')) || 300;
-
-      // Create PaymentIntent via backend
-      const intentRes = await paymentService.createPaymentIntent({
-        amount: numericFee,
-        customerEmail: formData.email,
-        customerName: cardName || formData.ownerName || formData.studioName,
-        orderId: 'membership_' + Date.now()
-      });
-
-      if (!intentRes?.clientSecret) {
-        throw new Error('Unable to initialize payment with Stripe.');
-      }
-
-      // Confirm card payment with Stripe
-      const result = await stripe.confirmCardPayment(intentRes.clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: {
-            name: cardName || formData.ownerName || 'Studio Owner',
-            email: formData.email || undefined
-          }
-        }
-      });
-
-      if (result.error) {
-        throw new Error(result.error.message || 'Payment was declined.');
-      }
-
-      if (result.paymentIntent && result.paymentIntent.status === 'succeeded') {
-        await handleExecuteRegistration(true, result.paymentIntent.id);
-      } else {
-        throw new Error(`Unexpected payment status: ${result.paymentIntent?.status}`);
-      }
-    } catch (err) {
-      console.error('Stripe studio payment error:', err);
-      setErrorMessage(err.message || 'Payment failed. Please check your card information.');
-      setIsSubmitting(false);
-    }
-  };
-
+function StudioMembershipStep({ formData, fee, spacing = '5', setStep, handleExecuteRegistration, isSubmitting }) {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
-      <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
-        {/* Plan Pricing Summary Card */}
+      <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1">
         <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-2xl p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded border border-blue-200">
-                Studio Membership
-              </span>
-              <h3 className="font-bold text-base sm:text-lg text-slate-900 mt-1">
-                {formData.studioName || 'Your Alteration Studio'}
-              </h3>
-              <p className="text-xs text-slate-600">
-                {formData.streetAddress
-                  ? `${formData.streetAddress}, ZIP ${formData.zipCode}`
-                  : 'Protected territory network listing'}
-              </p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded border border-blue-200">Studio Membership</span>
+              <h3 className="font-bold text-base sm:text-lg text-slate-900 mt-1">{formData.studioName || 'Your Alteration Studio'}</h3>
+              <p className="text-xs text-slate-600">{formData.streetAddress ? `${formData.streetAddress}, ZIP ${formData.zipCode}` : 'Protected territory network listing'}</p>
             </div>
-            <div className="text-right shrink-0">
-              <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">${fee}</span>
-              <span className="text-[11px] text-slate-500 block font-normal">/ month flat</span>
-            </div>
+            <div className="text-right shrink-0"><span className="text-2xl sm:text-3xl font-extrabold text-slate-900">${fee}</span><span className="text-[11px] text-slate-500 block font-normal">/ month flat</span></div>
           </div>
-
           <div className="pt-2 border-t border-blue-200/60 text-xs text-slate-700 space-y-1.5 font-normal">
-            <div className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Dedicated neighborhood studio profile</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>{spacing}-mile protected territory radius spacing</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Zero commissions — keep 100% of order totals</span>
-            </div>
+            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{spacing}-mile protected territory radius spacing</span></div>
+            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>Monthly subscription managed securely through Stripe</span></div>
           </div>
         </div>
-
-        {/* Stripe Payment Card Section */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <CreditCard className="w-4 h-4 text-blue-600" />
-              <span>Pay with card</span>
-            </label>
-            <div className="flex items-center gap-1 text-[11px] text-slate-500">
-              <Lock className="w-3 h-3 text-emerald-600" />
-              <span>Stripe 256-bit SSL</span>
-            </div>
-          </div>
-
-          <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
-            <div>
-              <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                Cardholder name
-              </label>
-              <input
-                type="text"
-                value={cardName}
-                onChange={(e) => setCardName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-blue-500"
-                placeholder="e.g. Maria Gonzalez"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                Card details
-              </label>
-              <div className="border border-slate-300 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 rounded-lg p-3 bg-white transition shadow-2xs">
-                <CardElement
-                  options={CARD_ELEMENT_OPTIONS}
-                  onChange={(e) => {
-                    if (e.error) {
-                      setErrorMessage(e.error.message);
-                    } else {
-                      setErrorMessage('');
-                    }
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Test Card Quick Helper */}
-            <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 text-[11px] text-slate-600 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-slate-700 flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-                  Stripe Test Mode
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowTestCardTip(!showTestCardTip)}
-                  className="text-blue-600 hover:underline cursor-pointer font-medium"
-                >
-                  {showTestCardTip ? 'Hide test card' : 'View test card details'}
-                </button>
-              </div>
-              {showTestCardTip && (
-                <div className="pt-1.5 border-t border-slate-200/60 font-mono text-[10.5px] text-slate-600 space-y-0.5">
-                  <p>
-                    Card:{' '}
-                    <strong className="text-slate-900 select-all">4242 4242 4242 4242</strong>
-                  </p>
-                  <p>
-                    Expiry: <span className="text-slate-800">Any future date (e.g. 12/28)</span> · CVC:{' '}
-                    <span className="text-slate-800">123</span>
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Error Banner */}
-          {errorMessage && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-700 flex items-start gap-2 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <p className="leading-tight">{errorMessage}</p>
-            </div>
-          )}
-
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2 text-xs text-slate-600 leading-relaxed font-normal">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span>
-              If you pay now, your application is submitted with <strong>Paid (${fee})</strong>{' '}
-              membership. If you prefer to pay later, you can select <strong>Pay later</strong>.
-            </span>
-          </div>
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2 text-xs text-slate-600 leading-relaxed font-normal">
+          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <span>This studio will be registered <strong>unpaid</strong> with a basic public listing. The studio owner activates premium membership through Stripe Hosted Checkout in the Studio Panel.</span>
         </div>
       </div>
-
-      {/* Pinned Sticky Footer */}
       <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-        <button
-          type="button"
-          onClick={() => setStep('details')}
-          className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer self-start sm:self-center inline-flex items-center gap-1"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to details</span>
+        <button type="button" onClick={() => setStep('details')} className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer self-start sm:self-center inline-flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" /><span>Back to details</span></button>
+        <button type="button" disabled={isSubmitting} onClick={() => handleExecuteRegistration(false)} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
+          {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Submitting...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>Register studio (unpaid)</span></>)}
         </button>
-
-        <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto justify-end">
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => handleExecuteRegistration(false)}
-            className="w-full sm:w-auto px-4 py-2.5 border border-slate-300 hover:bg-white text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer"
-          >
-            {isSubmitting ? 'Submitting...' : 'Skip payment (Pay later)'}
-          </button>
-
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={handleStripePay}
-            className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Processing payment...</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-3.5 h-3.5" />
-                <span>Pay ${fee} & Submit</span>
-              </>
-            )}
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -518,8 +262,8 @@ export default function StudioRegistrationModal({
         specialties: [formData.primarySpecialty || 'Everyday'],
         services: [],
         startingPrice: '$25',
-        turnaround: '2–3 business days',
-        hours: 'Mon–Sat 9:30 AM – 7:30 PM',
+        turnaround: '2â€“3 business days',
+        hours: 'Monâ€“Sat 9:30 AM â€“ 7:30 PM',
         image: formData.image,
         bio: formData.about.trim(),
         latitude: formData.latitude,
@@ -606,8 +350,8 @@ export default function StudioRegistrationModal({
                   }`}
                 >
                   {submittedStudio.isPaid
-                    ? `Membership Paid ($${submittedStudio.fee || fee}) · Sent to Admin for Review`
-                    : 'Application Submitted · Sent to Admin for Review'}
+                    ? `Membership Paid ($${submittedStudio.fee || fee}) Â· Sent to Admin for Review`
+                    : 'Application Submitted Â· Sent to Admin for Review'}
                 </span>
 
                 <h3 className="font-bold text-xl sm:text-2xl text-slate-900 mt-3 tracking-tight">
@@ -676,17 +420,14 @@ export default function StudioRegistrationModal({
             /* =========================================================================
                 SCREEN 2: STRIPE MEMBERSHIP PAYMENT STEP
                ========================================================================= */
-            <Elements stripe={stripePromise}>
-              <StudioStripePaymentStep
+            <StudioMembershipStep
                 formData={formData}
                 fee={fee}
                 spacing={spacing}
                 setStep={setStep}
                 handleExecuteRegistration={handleExecuteRegistration}
                 isSubmitting={isSubmitting}
-                setIsSubmitting={setIsSubmitting}
-              />
-            </Elements>
+            />
           ) : (
             /* =========================================================================
                 SCREEN 3: MAIN REGISTRATION DETAILS FORM (MATCHING USER IMAGE + PHOTO)
@@ -911,7 +652,7 @@ export default function StudioRegistrationModal({
                           : 'Click to upload photo or drag & drop'}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        JPG, PNG, WEBP (storefront, tailoring station) · Includes zoom & crop
+                        JPG, PNG, WEBP (storefront, tailoring station) Â· Includes zoom & crop
                       </p>
                     </div>
                   )}

@@ -11,6 +11,7 @@ import {
 import { adminDataService } from '../../services/adminDataService';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
+import { formatMoney, summaryValue } from '../../utils/financial';
 
 export default function OverviewView({ onNavigateTab, networkSettings }) {
   const [studios, setStudios] = useState([]);
@@ -20,6 +21,8 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   const [reviewModalStudio, setReviewModalStudio] = useState(null);
   const [approvedModalData, setApprovedModalData] = useState(null);
   const [liveSettings, setLiveSettings] = useState(networkSettings || null);
+  const [financialSummary, setFinancialSummary] = useState(null);
+  const [financialError, setFinancialError] = useState('');
 
   useEffect(() => {
     if (networkSettings) setLiveSettings(networkSettings);
@@ -37,11 +40,20 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   const loadOverviewData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [studiosData, ticketsData, customersData] = await Promise.allSettled([
+      const [studiosData, ticketsData, customersData, summaryData] = await Promise.allSettled([
         adminDataService.getStudios(),
         adminDataService.getSupportTickets(),
-        adminDataService.getCustomers()
+        adminDataService.getCustomers(),
+        adminDataService.getPaymentSummary()
       ]);
+
+      if (summaryData.status === 'fulfilled' && summaryData.value) {
+        setFinancialSummary(summaryData.value);
+        setFinancialError('');
+      } else if (summaryData.status === 'rejected') {
+        setFinancialSummary(null);
+        setFinancialError(summaryData.reason?.message || 'Financial summary unavailable.');
+      }
 
       if (studiosData.status === 'fulfilled' && Array.isArray(studiosData.value)) {
         setStudios(studiosData.value);
@@ -101,8 +113,19 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   const openTickets = tickets.filter(t => t.status === 'Open' || t.status === 'open');
 
   const currentSpacing = liveSettings?.studioSpacing || networkSettings?.studioSpacing || '5';
-  const currentFee = parseFloat(liveSettings?.membershipFee || networkSettings?.membershipFee || '300') || 300;
-  const monthlyRevenue = liveStudios.length * currentFee;
+  // Financial figures come only from the backend summary; never estimated
+  // from studio count x plan fee.
+  const totalCollected = summaryValue(financialSummary, ['totalCollected', 'totalRevenue', 'grossRevenue', 'revenue', 'collected']);
+  const financialCards = [
+    { label: 'Order payments', value: summaryValue(financialSummary, ['orderPaymentsTotal', 'orderRevenue', 'ordersTotal', 'orderPayments']) },
+    { label: 'Subscription revenue', value: summaryValue(financialSummary, ['subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue']) },
+    { label: 'Studio earnings', value: summaryValue(financialSummary, ['studioEarningsTotal', 'totalStudioEarnings', 'studioEarnings', 'earningsTotal']) },
+    { label: 'Pending payouts', value: summaryValue(financialSummary, ['pendingPayoutsTotal', 'pendingPayoutsAmount', 'pendingPayouts']) },
+    { label: 'Completed payouts', value: summaryValue(financialSummary, ['completedPayoutsTotal', 'paidPayoutsTotal', 'completedPayouts', 'payoutsTotal']) },
+    { label: 'Refunds', value: summaryValue(financialSummary, ['refundsTotal', 'totalRefunded', 'refundTotal', 'refundsAmount']) },
+    { label: 'Failed payments', value: summaryValue(financialSummary, ['failedPaymentsCount', 'failedCount', 'failedPayments']), count: true },
+    { label: 'Manual transactions', value: summaryValue(financialSummary, ['manualTransactionsTotal', 'manualTotal', 'manualTransactions']) }
+  ];
   const customersCount = customers.length;
 
   // Format helpers
@@ -281,7 +304,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                           </h3>
                           {Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid') ? (
                             <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                              Paid ({studio.paidAmount ? `$${studio.paidAmount}` : (studio.membershipFee ? `$${studio.membershipFee}` : `$${currentFee}`)})
+                              {studio.paidAmount ? `Paid ($${studio.paidAmount})` : 'Paid'}
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
@@ -411,19 +434,19 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
         </div>
 
         <div 
-          onClick={() => onNavigateTab && onNavigateTab('subscriptions')}
+          onClick={() => onNavigateTab && onNavigateTab('payments')}
           className="py-4 md:py-0 md:px-6 cursor-pointer group hover:bg-slate-50/60 transition p-2 rounded-xl -m-2"
         >
           <div className="flex items-center justify-between">
             <span className="text-3xl font-bold text-slate-900 block tracking-tight">
-              ${monthlyRevenue.toLocaleString()}
+              {totalCollected === null ? '—' : formatMoney(totalCollected, financialSummary?.currency || 'USD')}
             </span>
             <span className="text-slate-400 group-hover:text-blue-600 transition">
               <ArrowRight className="w-4 h-4" />
             </span>
           </div>
           <span className="text-xs text-slate-500 block mt-1.5 font-medium">
-            Monthly membership revenue
+            Total collected (payments summary)
           </span>
         </div>
 
@@ -442,6 +465,39 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
           <span className="text-xs text-slate-500 block mt-1.5 font-medium">
             Registered customers
           </span>
+        </div>
+      </div>
+
+      {/* Financial summary from backend payments summary */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm sm:text-base font-bold text-slate-900">Financial summary</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Live figures from the payments backend. “—” means not reported.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab && onNavigateTab('payments')}
+            className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition cursor-pointer inline-flex items-center gap-1 self-start sm:self-auto"
+          >
+            <span>Open payments</span>
+            <span>→</span>
+          </button>
+        </div>
+        {financialError && (
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+            Financial summary unavailable: {financialError}
+          </p>
+        )}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+          {financialCards.map((card) => (
+            <div key={card.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+              <div className="text-lg font-bold text-slate-900">
+                {card.value === null ? '—' : card.count ? card.value.toLocaleString() : formatMoney(card.value, financialSummary?.currency || 'USD')}
+              </div>
+              <p className="text-[11.5px] text-slate-500 mt-1">{card.label}</p>
+            </div>
+          ))}
         </div>
       </div>
 

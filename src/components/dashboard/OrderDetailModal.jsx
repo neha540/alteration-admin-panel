@@ -26,13 +26,17 @@ export default function OrderDetailModal({
   const [showRequestDetails, setShowRequestDetails] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
 
-  const currentOrder = order || {
-    id: 'AC-1041',
-    title: 'Denim hemming',
-    studio: 'The Modern Hem',
-    amount: '$36',
-    status: 'In progress',
-    completionDate: 'Oct 28, 2026'
+  const rawOrder = order?.raw || order || {};
+  const currentOrder = {
+    ...(order || {}),
+    id: order?.id || rawOrder.id || '—',
+    title: order?.title || rawOrder.title || 'Alteration order',
+    studio: order?.studio || rawOrder.studioName || '—',
+    amount: order?.amount || (rawOrder.price ? `$${rawOrder.price}` : 'Pending quote'),
+    status: order?.status || rawOrder.status || 'Quote requested',
+    isPaid: Boolean(order?.isPaid || rawOrder.isPaid || rawOrder.paymentStatus === 'paid'),
+    paymentStatus: order?.paymentStatus || rawOrder.paymentStatus || '',
+    completionDate: order?.completionDate || rawOrder.completionDate || rawOrder.targetCompletion || ''
   };
 
   const [orderStatus, setOrderStatus] = useState(currentOrder.status || 'Quote requested');
@@ -133,7 +137,7 @@ export default function OrderDetailModal({
               {currentOrder.amount}
             </span>
             <span className="text-xs text-slate-400 font-medium">
-              {orderStatus === 'Completed' ? 'Completed order' : currentOrder.isPaid ? 'Paid in demo' : 'Quotation pending payment'}
+              {currentOrder.isPaid ? 'Paid' : currentOrder.paymentStatus ? `Payment ${currentOrder.paymentStatus}` : orderStatus === 'Completed' ? 'Completed order' : 'Payment not recorded'}
             </span>
           </div>
 
@@ -160,7 +164,7 @@ export default function OrderDetailModal({
                   : 'Your studio will update you when it is ready.'}
             </p>
             <p className="text-[11.5px] text-slate-400 pt-2 font-medium">
-              Target completion: {currentOrder.completionDate || 'Nov 12, 2026'}
+              {currentOrder.completionDate ? `Target completion: ${currentOrder.completionDate}` : 'Target completion not recorded'}
             </p>
           </div>
 

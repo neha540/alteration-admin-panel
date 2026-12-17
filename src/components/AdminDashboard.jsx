@@ -24,6 +24,7 @@ import StudiosView from './dashboard/StudiosView';
 import OrdersView from './dashboard/OrdersView';
 import TerritoriesView from './dashboard/TerritoriesView';
 import SubscriptionsView from './dashboard/SubscriptionsView';
+import PaymentsView from './dashboard/PaymentsView';
 import CustomersView from './dashboard/CustomersView';
 import ReviewsView from './dashboard/ReviewsView';
 import FaqsView from './dashboard/FaqsView';
@@ -119,7 +120,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
     window.addEventListener('admin_settings_updated', handleSettingsUpdate);
 
     // Initial URL sync and popstate listener
-    const validTabs = ['overview', 'studios', 'orders', 'territories', 'subscriptions', 'customers', 'reviews', 'faqs', 'activity', 'settings'];
+    const validTabs = ['overview', 'studios', 'orders', 'territories', 'subscriptions', 'payments', 'customers', 'reviews', 'faqs', 'activity', 'settings'];
     const path = window.location.pathname.replace(/^\/+/, '').split('/')[0];
     if (validTabs.includes(path)) {
       setActiveNav(path);
@@ -162,6 +163,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
     { key: 'orders', label: 'All orders', icon: FileText, breadcrumb: 'All orders' },
     { key: 'territories', label: 'Territories', icon: Map, breadcrumb: 'Territories' },
     { key: 'subscriptions', label: 'Subscriptions', icon: CreditCard, breadcrumb: 'Subscriptions' },
+    { key: 'payments', label: 'Payments', icon: CreditCard, breadcrumb: 'Payments' },
     { key: 'customers', label: 'Customers', icon: Users, breadcrumb: 'Customers' },
     { key: 'reviews', label: 'Reviews', icon: Star, breadcrumb: 'Reviews' },
     { key: 'faqs', label: 'FAQs & Help', icon: HelpCircle, breadcrumb: 'FAQs & Help' },
@@ -345,11 +347,12 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
 
         {/* Dynamic View Content Slot */}
         <main className="flex-1 p-6 sm:p-10 bg-[#F5F7FB]">
-          {activeNav === 'overview' && <OverviewView onNavigateTab={setActiveNav} networkSettings={networkSettings} />}
+          {activeNav === 'overview' && <OverviewView onNavigateTab={handleNavClick} networkSettings={networkSettings} />}
           {activeNav === 'studios' && <StudiosView networkSettings={networkSettings} />}
           {activeNav === 'orders' && <OrdersView networkSettings={networkSettings} />}
           {activeNav === 'territories' && <TerritoriesView networkSettings={networkSettings} />}
           {activeNav === 'subscriptions' && <SubscriptionsView networkSettings={networkSettings} />}
+          {activeNav === 'payments' && <PaymentsView />}
           {activeNav === 'customers' && <CustomersView networkSettings={networkSettings} />}
           {activeNav === 'reviews' && <ReviewsView networkSettings={networkSettings} />}
           {activeNav === 'faqs' && <FaqsView networkSettings={networkSettings} />}
@@ -448,7 +451,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
       {/* Screen 23: Studio membership details */}
       {activeModal === '23-membership' && (
         <StudioMembershipModal
-          studio={{ name: 'The Modern Hem', location: 'Austin, TX 78701', membership: 'Paid', fee: `$${networkSettings.membershipFee || '300'}`, approval: 'Approved', listing: 'Live', billingEmail: 'olivia@modernhem.example', paymentId: 'SP-1000', paymentDate: 'Oct 1, 9:00 AM · Paid', paymentAmount: `$${networkSettings.membershipFee || '300'}` }}
+          studio={null}
           onClose={() => setActiveModal(null)}
           onReviewStudio={() => setActiveModal('20-active')}
         />

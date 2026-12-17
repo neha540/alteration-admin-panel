@@ -6,28 +6,38 @@ export default function OrderTimelineModal({
   onClose,
   onBackToOrder 
 }) {
-  const currentOrder = order || {
-    id: 'AC-1041'
-  };
+  const rawOrder = order?.raw || order || {};
+  const currentOrder = { ...(order || {}), id: order?.id || rawOrder.id || '—' };
 
+  const fmt = (value) => {
+    if (!value) return '';
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  };
+  const amountText = order?.amount || (rawOrder.price ? `$${rawOrder.price}` : '');
+  const isPaid = Boolean(order?.isPaid || rawOrder.isPaid || rawOrder.paymentStatus === 'paid');
   const timelineEvents = [
-    {
-      title: 'Request received',
-      timestamp: 'Oct 10, 2026 · 8:00 AM',
-    },
-    {
+    rawOrder.createdAt && { title: 'Request received', timestamp: fmt(rawOrder.createdAt) },
+    (rawOrder.quoteAcceptedAt || rawOrder.acceptedAt) && {
       title: 'Quote accepted',
-      timestamp: 'Oct 10, 2026 · 9:00 AM',
+      timestamp: fmt(rawOrder.quoteAcceptedAt || rawOrder.acceptedAt)
     },
-    {
-      title: 'Demo payment received · $36',
-      timestamp: 'Oct 10, 2026 · 10:00 AM',
+    isPaid && {
+      title: `Payment received${amountText ? ` · ${amountText}` : ''}`,
+      timestamp: fmt(rawOrder.paidAt || rawOrder.paymentDate || rawOrder.updatedAt) || 'Date not recorded'
     },
-    {
-      title: 'Alteration in progress',
-      timestamp: 'Oct 11, 2026 · 10:00 AM',
+    !isPaid && rawOrder.paymentStatus && {
+      title: `Payment ${rawOrder.paymentStatus}`,
+      timestamp: fmt(rawOrder.updatedAt) || 'Date not recorded'
     },
-  ];
+    rawOrder.status && {
+      title: `Status: ${rawOrder.status}`,
+      timestamp: fmt(rawOrder.updatedAt) || 'Date not recorded'
+    }
+  ].filter(Boolean);
+  if (!timelineEvents.length) {
+    timelineEvents.push({ title: 'No timeline events recorded for this order', timestamp: '' });
+  }
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto select-none font-['Arial',sans-serif]">

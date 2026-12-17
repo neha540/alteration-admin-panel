@@ -117,7 +117,7 @@ export default function StudioProfilePreviewModal({
   const isPending = status === 'In review' || status === 'Pending';
 
   const isPaid = Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid' || studio.waiverGranted);
-  const paidAmount = studio.paidAmount || studio.membershipFee || studio.fee || '200';
+  const paidAmount = studio.paidAmount || studio.membershipFee || studio.fee || '';
   const studioId = studio.id || studio._id || '';
   const lat = studio.latitude !== undefined && studio.latitude !== null ? studio.latitude : null;
   const lng = studio.longitude !== undefined && studio.longitude !== null ? studio.longitude : null;
@@ -306,7 +306,7 @@ export default function StudioProfilePreviewModal({
                 <span className="font-medium text-slate-500">Membership</span>
               </div>
               <p className="text-xs sm:text-sm font-bold text-slate-800">
-                {isPaid ? `Paid ($${paidAmount}/mo)` : 'Pay later'}
+                {isPaid ? (paidAmount ? `Paid ($${paidAmount}/mo)` : 'Paid') : 'Pay later'}
               </p>
             </div>
           </div>
@@ -554,7 +554,7 @@ export default function StudioProfilePreviewModal({
                   <div className="flex justify-between items-center text-slate-500">
                     <span>Membership status</span>
                     <span className={`font-semibold ${isPaid ? 'text-emerald-700' : 'text-amber-700'}`}>
-                      {isPaid ? `Active ($${paidAmount}/mo)` : 'Payment pending'}
+                      {isPaid ? (paidAmount ? `Active ($${paidAmount}/mo)` : 'Active') : 'Payment pending'}
                     </span>
                   </div>
 
