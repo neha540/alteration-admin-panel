@@ -23,6 +23,16 @@ export const parseMoneyValue = (value) => {
 // Returns major-unit number or null when the record carries no amount.
 export const recordAmount = (record, extraKeys = []) => {
   if (!record || typeof record !== 'object') return null;
+  // Explicit keys win first: earnings rows carry amountCents (gross/net) plus
+  // stripeFees/pendingBalance/availableBalance -- reading amountCents first
+  // made Fees/Pending/Available all show the earnings amount ($30).
+  for (const key of extraKeys) {
+    const raw = record[key];
+    if (raw === undefined || raw === null || raw === '') continue;
+    const parsed = parseMoneyValue(raw);
+    if (parsed === null) continue;
+    return /cents|minor/i.test(key) ? parsed / 100 : parsed;
+  }
   const cents = firstValue(record, [
     'amountCents', 'amountInCents', 'cents', 'amountMinor', 'minorAmount',
     'totalCents', 'feeCents', 'priceCents', 'grossCents', 'netCents'
@@ -37,7 +47,6 @@ export const recordAmount = (record, extraKeys = []) => {
     if (parsed !== null) return parsed;
   }
   return parseMoneyValue(firstValue(record, [
-    ...extraKeys,
     'amount', 'total', 'totalAmount', 'paidAmount', 'amountPaid', 'fee',
     'membershipFee', 'subscriptionFee', 'price', 'grossAmount', 'gross',
     'netAmount', 'net', 'value', 'balance'

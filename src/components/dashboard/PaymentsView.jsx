@@ -41,7 +41,7 @@ const SUMMARY_CARDS = [
   { label: 'Refunds', money: true, keys: ['refundsTotal', 'totalRefunded', 'refundTotal', 'refundsAmount'] },
   { label: 'Failed payments', money: false, keys: ['failedPaymentsCount', 'failedCount', 'failedPayments'] },
   { label: 'Manual transactions', money: true, keys: ['manualTransactionsTotal', 'manualTotal', 'manualTransactions'] },
-  { label: 'Platform fees', money: true, keys: ['platformFeesTotal', 'platformFees', 'applicationFeesTotal', 'feesTotal'] }
+  { label: 'Stripe fees', money: true, keys: ['stripeFeesTotal', 'platformFeesTotal', 'platformFees', 'feesTotal'] }
 ];
 
 const REFUNDABLE_STATUSES = ['succeeded', 'paid', 'completed', 'complete', 'partially_refunded', 'partially refunded', 'active'];
@@ -90,10 +90,10 @@ function detailText(record, tab) {
   }
   if (tab === 'earnings') {
     const bits = [];
-    const gross = recordAmount(record, ['grossAmount', 'gross']);
-    const fees = recordAmount(record, ['platformFee', 'feeAmount', 'fees']);
-    const pending = recordAmount(record, ['pendingAmount', 'pendingBalance', 'pending']);
-    const available = recordAmount(record, ['availableAmount', 'availableBalance', 'available']);
+    const gross = recordAmount(record, ['grossAmount']);
+    const fees = recordAmount(record, ['stripeFees', 'fees', 'platformFees', 'feeAmount']);
+    const pending = recordAmount(record, ['pendingBalance', 'pendingAmount', 'pendingPayout']);
+    const available = recordAmount(record, ['availableBalance', 'availableAmount']);
     if (gross !== null) bits.push(`Gross ${formatMoney(gross, recordCurrency(record))}`);
     if (fees !== null) bits.push(`Fees ${formatMoney(fees, recordCurrency(record))}`);
     if (pending !== null) bits.push(`Pending ${formatMoney(pending, recordCurrency(record))}`);
@@ -101,7 +101,9 @@ function detailText(record, tab) {
     return bits.join(' · ') || 'Earnings from backend record';
   }
   if (record?.source === 'legacy' || record?.legacyActive) {
-    return 'Legacy/manual membership (not Stripe) - no Stripe subscription yet';
+    return record?.type === 'manual'
+      ? 'Legacy / manual (not Stripe)'
+      : 'Legacy/manual membership (not Stripe) - no Stripe subscription yet';
   }
   if (tab === 'subscription' && record?.isStripeSubscription) return 'Stripe subscription';
   const failure = firstValue(record, ['failureMessage', 'failureReason', 'declineReason', 'lastPaymentError', 'errorMessage']);
