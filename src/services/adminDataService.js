@@ -231,6 +231,98 @@ export const adminDataService = {
     return data;
   },
 
+  async preloadCityStudios(csv) {
+    const res = await fetch(`${API_BASE_URL}/admin/studios/preload`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ csv })
+    });
+    const data = await readJsonSafe(res);
+    if (!res.ok || data?.success === false) {
+      throw new Error(data?.message || data?.error || 'Failed to preload city listings.');
+    }
+    return data;
+  },
+
+  // City launch flags live in network settings so the customer web can read
+  // them from the same settings API:
+  //   cityLaunch: { "<city lowercase>": { city, launched, updatedAt } }
+  //   launchedCities: ["City", ...]  (explicitly launched city names)
+  // A city with no entry has never been toggled and keeps its current
+  // (live) behaviour; only an explicit launched:false holds a city back.
+  normalizeCityLaunch(settings) {
+    const raw = settings?.cityLaunch;
+    const map = {};
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const [key, value] of Object.entries(raw)) {
+        const city = String(value?.city || key || '').trim();
+        if (!city) continue;
+        const launched = typeof value === 'boolean'
+          ? value
+          : value?.launched !== undefined
+            ? Boolean(value.launched)
+            : value?.enabled !== undefined
+              ? Boolean(value.enabled)
+              : value?.isLaunched !== undefined
+                ? Boolean(value.isLaunched)
+                : true;
+        map[city.toLowerCase()] = { city, launched, updatedAt: value?.updatedAt || null };
+      }
+    }
+    if (Array.isArray(settings?.launchedCities)) {
+      for (const name of settings.launchedCities) {
+        const city = String(name || '').trim();
+        if (city && !map[city.toLowerCase()]) {
+          map[city.toLowerCase()] = { city, launched: true, updatedAt: null };
+        }
+      }
+    }
+    return map;
+  },
+
+  async getCityLaunch() {
+    try {
+      const settings = await adminDataService.getSettings();
+      return adminDataService.normalizeCityLaunch(settings);
+    } catch (err) {
+      console.warn('Failed to load city launch settings:', err);
+      return {};
+    }
+  },
+
+  // Toggle one city. knownCities (every city shown in the admin) is
+  // materialised into the map on first save so launchedCities is a complete
+  // list, not just the cities toggled so far. Never throws for a settings
+  // API that is unreachable or does not persist the new fields yet:
+  // updateSettings falls back to a local save and reports _offlineSaved.
+  async setCityLaunched(city, launched, knownCities = []) {
+    const cityName = String(city || '').trim();
+    if (!cityName) throw new Error('City name is required.');
+    const settings = await adminDataService.getSettings().catch(() => ({}));
+    const cityLaunch = adminDataService.normalizeCityLaunch(settings);
+    for (const name of knownCities || []) {
+      const known = String(name || '').trim();
+      if (known && !cityLaunch[known.toLowerCase()]) {
+        cityLaunch[known.toLowerCase()] = { city: known, launched: true, updatedAt: null };
+      }
+    }
+    cityLaunch[cityName.toLowerCase()] = {
+      city: cityName,
+      launched: Boolean(launched),
+      updatedAt: new Date().toISOString()
+    };
+    const launchedCities = Object.values(cityLaunch)
+      .filter((entry) => entry.launched)
+      .map((entry) => entry.city)
+      .sort((a, b) => a.localeCompare(b));
+    const updated = await adminDataService.updateSettings({ ...settings, cityLaunch, launchedCities });
+    return {
+      cityLaunch,
+      launchedCities,
+      settings: updated,
+      offlineSaved: Boolean(updated?._offlineSaved)
+    };
+  },
 
   // 2. Orders
   async getOrders() {
@@ -430,7 +522,19 @@ export const adminDataService = {
         const res = await fetch(url, { headers: authHeaders() });
         const data = await res.json();
         if (res.ok && data && (data.settings || data.success)) {
-          const s = data.settings || data;
+          const s = { ...(data.settings || data) };
+          // Older backends may not persist cityLaunch yet; keep the locally
+          // saved flag instead of silently dropping it on every load.
+          if (s.cityLaunch === undefined || s.launchedCities === undefined) {
+            try {
+              const cached = JSON.parse(
+                localStorage.getItem('alteration_network_settings') ||
+                localStorage.getItem('alteration_admin_network_settings') || 'null'
+              );
+              if (s.cityLaunch === undefined && cached?.cityLaunch !== undefined) s.cityLaunch = cached.cityLaunch;
+              if (s.launchedCities === undefined && cached?.launchedCities !== undefined) s.launchedCities = cached.launchedCities;
+            } catch (e) { }
+          }
           localStorage.setItem('alteration_network_settings', JSON.stringify(s));
           localStorage.setItem('alteration_admin_network_settings', JSON.stringify(s));
           return s;
@@ -447,11 +551,23 @@ export const adminDataService = {
       membershipFee: '300',
       discoveryRadius: '15',
       studioSpacing: '5',
-      supportEmail: 'support@alterationconnect.example'
+      supportEmail: 'support@alterationconnect.example',
+      cityLaunch: {},
+      launchedCities: []
     };
   },
 
   async updateSettings(settings) {
+    let cachedSettings = {};
+    try {
+      cachedSettings = JSON.parse(
+        localStorage.getItem('alteration_network_settings') ||
+        localStorage.getItem('alteration_admin_network_settings') || '{}'
+      ) || {};
+    } catch (e) { }
+    const payload = { ...cachedSettings, ...(settings || {}) };
+    delete payload._offlineSaved;
+    settings = payload;
     try {
       localStorage.setItem('alteration_network_settings', JSON.stringify(settings));
       localStorage.setItem('alteration_admin_network_settings', JSON.stringify(settings));
@@ -477,10 +593,19 @@ export const adminDataService = {
         if (res.ok) {
           const data = await res.json();
           if (data && (data.success || data.settings)) {
-            const finalSettings = data.settings || settings;
+            const finalSettings = { ...settings, ...(data.settings || {}) };
+            // Backend accepted the save but did not return/persist the city
+            // launch fields yet: keep them locally and say so via
+            // _offlineSaved instead of pretending they are live.
+            const launchNotPersisted = settings.cityLaunch !== undefined &&
+              data.settings && data.settings.cityLaunch === undefined;
+            if (launchNotPersisted) {
+              finalSettings.cityLaunch = settings.cityLaunch;
+              finalSettings.launchedCities = settings.launchedCities;
+            }
             localStorage.setItem('alteration_network_settings', JSON.stringify(finalSettings));
             localStorage.setItem('alteration_admin_network_settings', JSON.stringify(finalSettings));
-            return finalSettings;
+            return launchNotPersisted ? { ...finalSettings, _offlineSaved: true } : finalSettings;
           }
         }
       } catch (err) {

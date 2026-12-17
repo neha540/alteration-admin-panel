@@ -1,16 +1,73 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { adminDataService } from '../../services/adminDataService';
-import { Search, Plus, Eye, Check, X, Building2 } from 'lucide-react';
+import { Search, Plus, Eye, Check, X, Building2, Upload } from 'lucide-react';
 import { formatStudioLocation } from '../../utils/locationHelper';
 import StudioRegistrationModal from '../modals/StudioRegistrationModal';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 
+
+const PRELOAD_MIN = 12;
+const PRELOAD_MAX = 20;
+
+// Same tolerant CSV parsing as the backend preload endpoint (quoted cells,
+// commas/newlines inside quotes), used only for live count/city feedback;
+// the backend re-validates everything on import.
+function parseCsvRows(input) {
+  const rows = [];
+  let row = [];
+  let value = '';
+  let quoted = false;
+  const source = String(input || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    if (char === '"' && quoted && source[i + 1] === '"') { value += '"'; i += 1; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === ',' && !quoted) { row.push(value.trim()); value = ''; }
+    else if ((char === '\n' || char === '\r') && !quoted) {
+      if (char === '\r' && source[i + 1] === '\n') i += 1;
+      row.push(value.trim());
+      if (row.some((cell) => cell)) rows.push(row);
+      row = []; value = '';
+    } else value += char;
+  }
+  row.push(value.trim());
+  if (row.some((cell) => cell)) rows.push(row);
+  return rows;
+}
+
+function analyzePreloadCsv(csv) {
+  const rows = parseCsvRows(csv);
+  if (rows.length === 0) return { count: 0, city: '', cities: [], valid: false, problem: '' };
+  const headers = rows[0].map((header) => header.toLowerCase());
+  const entries = rows.slice(1).map((cells) =>
+    Object.fromEntries(headers.map((header, index) => [header, cells[index] || ''])));
+  const cities = [...new Set(entries.map((entry) => (entry.city || '').trim()).filter(Boolean))];
+  let problem = '';
+  if (['name', 'email', 'city'].some((header) => !headers.includes(header))) {
+    problem = 'CSV headers must include name, email, and city.';
+  } else if (entries.length < PRELOAD_MIN || entries.length > PRELOAD_MAX) {
+    problem = `Add ${PRELOAD_MIN}–${PRELOAD_MAX} businesses for one city (currently ${entries.length}).`;
+  } else if (cities.length !== 1) {
+    problem = 'Import one city per batch; every row must have the same city.';
+  }
+  return { count: entries.length, city: cities[0] || '', cities, valid: !problem, problem };
+}
+
 export default function StudiosView({ networkSettings }) {
   const [filterTab, setFilterTab] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
+  const [preloadModalOpen, setPreloadModalOpen] = useState(false);
+  const [preloadCsv, setPreloadCsv] = useState('');
+  const [preloadBusy, setPreloadBusy] = useState(false);
+  const [preloadError, setPreloadError] = useState('');
+  const [preloadLaunch, setPreloadLaunch] = useState(false);
+  const [cityLaunch, setCityLaunch] = useState({});
+  const [cityLaunchBusyKey, setCityLaunchBusyKey] = useState('');
+  const [cityLaunchError, setCityLaunchError] = useState('');
+  const [newLaunchCity, setNewLaunchCity] = useState('');
   const [toastMessage, setToastMessage] = useState('');
   const [activeReviewStudio, setActiveReviewStudio] = useState(null);
   const [activePreviewStudio, setActivePreviewStudio] = useState(null);
@@ -39,16 +96,26 @@ export default function StudiosView({ networkSettings }) {
   useEffect(() => {
     fetchStudios();
     const interval = setInterval(() => {
-      if (!activeReviewStudio && !activePreviewStudio && !registerModalOpen) {
+      if (!activeReviewStudio && !activePreviewStudio && !registerModalOpen && !preloadModalOpen) {
         fetchStudios();
       }
     }, 15000);
     return () => clearInterval(interval);
-  }, [activeReviewStudio, activePreviewStudio, registerModalOpen]);
+  }, [activeReviewStudio, activePreviewStudio, registerModalOpen, preloadModalOpen]);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [filterTab, searchQuery]);
+
+  // City launch flags from backend network settings. A city with no saved
+  // flag keeps its current live behaviour; only an explicit off holds it.
+  useEffect(() => {
+    let mounted = true;
+    adminDataService.getCityLaunch()
+      .then((map) => { if (mounted) setCityLaunch(map || {}); })
+      .catch(() => { if (mounted) setCityLaunch({}); });
+    return () => { mounted = false; };
+  }, []);
 
   // Map live studios from backend into UI shape
   const currentStudios = (liveStudios || []).map(s => {
@@ -117,6 +184,62 @@ export default function StudiosView({ networkSettings }) {
     return true;
   });
 
+  const preloadInfo = useMemo(() => analyzePreloadCsv(preloadCsv), [preloadCsv]);
+
+  // Every city in the network (from studios) plus any city that only has a
+  // launch flag so far (e.g. added before its preload import).
+  const launchCities = useMemo(() => {
+    const byKey = new Map();
+    for (const studio of currentStudios) {
+      const city = String(studio.city || '').trim();
+      if (!city) continue;
+      const key = city.toLowerCase();
+      const existing = byKey.get(key) || { city, key, studioCount: 0 };
+      existing.studioCount += 1;
+      byKey.set(key, existing);
+    }
+    for (const entry of Object.values(cityLaunch || {})) {
+      const city = String(entry?.city || '').trim();
+      if (!city) continue;
+      const key = city.toLowerCase();
+      if (!byKey.has(key)) byKey.set(key, { city, key, studioCount: 0 });
+    }
+    return [...byKey.values()]
+      .map((item) => ({
+        ...item,
+        hasFlag: Boolean(cityLaunch?.[item.key]),
+        launched: cityLaunch?.[item.key] ? Boolean(cityLaunch[item.key].launched) : true
+      }))
+      .sort((a, b) => a.city.localeCompare(b.city));
+  }, [currentStudios, cityLaunch]);
+
+  const showToast = (message) => {
+    setToastMessage(message);
+    setTimeout(() => setToastMessage(''), 4500);
+  };
+
+  const handleToggleCityLaunch = async (city, launched) => {
+    const key = city.toLowerCase();
+    setCityLaunchBusyKey(key);
+    setCityLaunchError('');
+    try {
+      const result = await adminDataService.setCityLaunched(
+        city,
+        launched,
+        launchCities.map((item) => item.city)
+      );
+      setCityLaunch(result.cityLaunch);
+      window.dispatchEvent(new CustomEvent('admin_settings_updated', { detail: result.settings }));
+      showToast(result.offlineSaved
+        ? `${city} launch ${launched ? 'on' : 'off'} saved locally only — the backend settings API could not confirm it yet.`
+        : `${city} is now ${launched ? 'launched for customers' : 'held back (launch off)'}.`);
+    } catch (error) {
+      setCityLaunchError(error.message || `Could not update the launch flag for ${city}.`);
+    } finally {
+      setCityLaunchBusyKey('');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -130,14 +253,106 @@ export default function StudiosView({ networkSettings }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setRegisterModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 stroke-[2.2]" />
-          <span>Register a studio</span>
-        </button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => { setPreloadError(''); setPreloadModalOpen(true); }}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Preload city CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setRegisterModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.2]" />
+            <span>Register a studio</span>
+          </button>
+        </div>
+      </div>
+
+      {/* City launch on/off */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-6">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">City launch</h2>
+            <p className="text-xs text-slate-500 mt-0.5 max-w-xl leading-relaxed">
+              Turn a city on when its 12–20 preloaded businesses are ready for customers.
+              Off holds the city back while you review it; its studios stay visible here in admin.
+              Cities never toggled keep their current live behaviour.
+            </p>
+          </div>
+          <form
+            className="flex gap-2 shrink-0"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const city = newLaunchCity.trim();
+              if (!city) return;
+              setNewLaunchCity('');
+              handleToggleCityLaunch(city, false);
+            }}
+          >
+            <input
+              type="text"
+              value={newLaunchCity}
+              onChange={(event) => setNewLaunchCity(event.target.value)}
+              placeholder="Add a city (starts off)"
+              aria-label="Add a city to launch controls"
+              className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              disabled={!newLaunchCity.trim() || Boolean(cityLaunchBusyKey)}
+              className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer disabled:opacity-50"
+            >
+              Add city
+            </button>
+          </form>
+        </div>
+
+        {cityLaunchError && (
+          <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{cityLaunchError}</p>
+        )}
+
+        {launchCities.length === 0 ? (
+          <p className="mt-4 text-xs text-slate-500">
+            No cities yet. Preload a city CSV above, or add a city here and keep it off until its businesses are imported.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-slate-100">
+            {launchCities.map((item) => (
+              <li key={item.key} className="py-3 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-slate-900">{item.city}</span>
+                  <span className="text-[11px] text-slate-400 ml-2">
+                    {item.studioCount} {item.studioCount === 1 ? 'studio' : 'studios'}
+                    {item.hasFlag ? '' : ' · not toggled yet'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${item.launched
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                    {item.launched ? 'Launched' : 'Launch off'}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={item.launched}
+                    aria-label={`Launch ${item.city} for customers`}
+                    disabled={cityLaunchBusyKey === item.key}
+                    onClick={() => handleToggleCityLaunch(item.city, !item.launched)}
+                    className={`relative w-11 h-6 rounded-full transition cursor-pointer disabled:opacity-50 ${item.launched ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                  >
+                    <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${item.launched ? 'left-[22px]' : 'left-0.5'}`} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Main Card */}
@@ -440,6 +655,118 @@ export default function StudiosView({ networkSettings }) {
         </div>
 
       </div>
+
+      {preloadModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-labelledby="preload-city-title">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h2 id="preload-city-title" className="text-lg font-bold text-slate-900">Preload a city</h2>
+                <p className="mt-1 text-xs text-slate-500">Import 12–20 verified businesses for one city. No listings are generated automatically.</p>
+              </div>
+              <button type="button" onClick={() => setPreloadModalOpen(false)} className="text-slate-400 hover:text-slate-700" aria-label="Close">×</button>
+            </div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="city-preload-csv">CSV with headers: name,email,city,state,phone,address,zip,specialties,startingprice</label>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Choose CSV file</span>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (!file) return;
+                    try {
+                      setPreloadCsv(await file.text());
+                      setPreloadError('');
+                    } catch (error) {
+                      setPreloadError('Could not read that CSV file. Paste the CSV instead.');
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <textarea
+              id="city-preload-csv"
+              value={preloadCsv}
+              onChange={(event) => setPreloadCsv(event.target.value)}
+              placeholder={'name,email,city,state,phone,address,zip,specialties,startingprice\nPaste verified city business rows here'}
+              rows={9}
+              className="w-full rounded-xl border border-slate-200 p-3 font-mono text-xs outline-none focus:border-blue-500"
+            />
+            <p className={`mt-2 text-[11px] font-medium ${preloadInfo.valid ? 'text-emerald-700' : 'text-slate-500'}`}>
+              {preloadCsv.trim()
+                ? preloadInfo.valid
+                  ? `${preloadInfo.count} businesses · ${preloadInfo.city} — ready to import.`
+                  : `${preloadInfo.count} businesses${preloadInfo.city ? ` · ${preloadInfo.city}` : ''} — ${preloadInfo.problem}`
+                : 'Paste or choose a CSV with 12–20 rows for a single city.'}
+            </p>
+            <p className="mt-2 text-[11px] text-slate-500">The email is used for listing claims. Imported studios stay basic until they verify the email and activate membership.</p>
+            <label className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={preloadLaunch}
+                onChange={(event) => setPreloadLaunch(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span className="text-xs text-slate-700 leading-relaxed">
+                <span className="font-semibold text-slate-900">Launch this city for customers after import</span>
+                <br />
+                Leave off to review the imported businesses first, then turn the city on in City launch above.
+              </span>
+            </label>
+            {preloadError && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{preloadError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setPreloadModalOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+              <button
+                type="button"
+                disabled={preloadBusy || !preloadInfo.valid}
+                onClick={async () => {
+                  setPreloadBusy(true);
+                  setPreloadError('');
+                  try {
+                    const result = await adminDataService.preloadCityStudios(preloadCsv);
+                    const importedCity = String(result?.city || preloadInfo.city || '').trim();
+                    const importedCount = result?.count ?? preloadInfo.count;
+                    let launchNote = '';
+                    if (importedCity) {
+                      try {
+                        const launchResult = await adminDataService.setCityLaunched(
+                          importedCity,
+                          preloadLaunch,
+                          [...launchCities.map((item) => item.city), importedCity]
+                        );
+                        setCityLaunch(launchResult.cityLaunch);
+                        window.dispatchEvent(new CustomEvent('admin_settings_updated', { detail: launchResult.settings }));
+                        launchNote = launchResult.offlineSaved
+                          ? ` Launch ${preloadLaunch ? 'on' : 'off'} saved locally only — the backend settings API could not confirm it yet.`
+                          : preloadLaunch
+                            ? ' City is launched for customers.'
+                            : ' City launch is off until you turn it on above.';
+                      } catch (launchError) {
+                        launchNote = ' Businesses imported, but the launch flag could not be saved — set it in City launch above.';
+                      }
+                    }
+                    showToast(`Preloaded ${importedCount} businesses${importedCity ? ` in ${importedCity}` : ''}.${launchNote}`);
+                    setPreloadCsv('');
+                    setPreloadLaunch(false);
+                    setPreloadModalOpen(false);
+                    fetchStudios();
+                  } catch (error) {
+                    setPreloadError(error.message || 'Could not preload this city.');
+                  } finally {
+                    setPreloadBusy(false);
+                  }
+                }}
+                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              >{preloadBusy ? 'Importing…' : 'Import city businesses'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Studio Registration Modal matching Web app ditto */}
       <StudioRegistrationModal
