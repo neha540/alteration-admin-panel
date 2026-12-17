@@ -42,8 +42,13 @@ export default function StudioReviewModal({
   const [waiverActive, setWaiverActive] = useState(Boolean(studio.waiverGranted));
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  // Sync or fetch live studios list for real-time territory evaluation
+  // Snapshot the studios list once per reviewed studio. Parent polling
+  // recreates the allStudios array, and re-syncing on every identity change
+  // made the territory result flicker while the modal was open.
+  const snapshotStudioIdRef = useRef(null);
   useEffect(() => {
+    if (snapshotStudioIdRef.current === studio.id) return;
+    snapshotStudioIdRef.current = studio.id;
     if (Array.isArray(allStudios) && allStudios.length > 0) {
       setStudiosList(allStudios);
     } else {
@@ -51,7 +56,8 @@ export default function StudioReviewModal({
         if (Array.isArray(data)) setStudiosList(data);
       }).catch(() => { });
     }
-  }, [allStudios]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studio.id]);
 
   useEffect(() => {
     if (studio.waiverGranted !== undefined) {
@@ -71,25 +77,41 @@ export default function StudioReviewModal({
   }, [studio.membershipPaid, studio.paymentStatus, studio.membership, waiverActive]);
 
   const [resolvedCoords, setResolvedCoords] = useState({});
+  const [territoryChecking, setTerritoryChecking] = useState(true);
   const attemptedGeoIdsRef = useRef(new Set());
 
-  // Asynchronously resolve real coordinates for all studios (once per studio ID)
+  // Resolve coordinates for all studios in one batch and publish them in a
+  // single state update. Updating one studio at a time flipped the territory
+  // label between passed/conflict as each geocode result arrived.
   useEffect(() => {
     let mounted = true;
     const all = [studio, ...(studiosList || [])].filter(Boolean);
-    all.forEach(async (st) => {
-      if (!st || !st.id || attemptedGeoIdsRef.current.has(st.id)) return;
-      attemptedGeoIdsRef.current.add(st.id);
-      const coords = await resolveStudioCoordinates(st);
-      if (coords && mounted) {
-        setResolvedCoords(prev => {
-          if (prev[st.id]?.lat === coords.lat && prev[st.id]?.lng === coords.lng) return prev;
-          return { ...prev, [st.id]: coords };
-        });
+    const pending = all.filter((st) => st && st.id && !attemptedGeoIdsRef.current.has(st.id));
+    if (pending.length === 0) {
+      setTerritoryChecking(false);
+      return undefined;
+    }
+    pending.forEach((st) => attemptedGeoIdsRef.current.add(st.id));
+    setTerritoryChecking(true);
+    Promise.all(pending.map(async (st) => {
+      try {
+        const coords = await resolveStudioCoordinates(st);
+        return coords ? [st.id, coords] : null;
+      } catch {
+        return null;
       }
+    })).then((entries) => {
+      if (!mounted) return;
+      const found = entries.filter(Boolean);
+      if (found.length > 0) {
+        setResolvedCoords(prev => ({ ...prev, ...Object.fromEntries(found) }));
+      }
+      setTerritoryChecking(false);
     });
     return () => { mounted = false; };
-  }, [studio, studiosList]);
+    // studio identity changes on parent polls; key on its id + list snapshot
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studio.id, studiosList]);
 
   // Parse location cleanly from address & PIN
   const loc = formatStudioLocation(studio);
@@ -158,6 +180,19 @@ export default function StudioReviewModal({
       territoryDistance = `No competing studios within ${activeSpacing} miles`;
     }
 
+    if (territoryChecking && !hasWaiver) {
+      return {
+        hasConflict: false,
+        hasWaiver,
+        nearestStudio: null,
+        minDistance: null,
+        territoryLabel: 'Checking territory...',
+        territoryDistance: 'Verifying distance from nearby studios',
+        isPassed: false,
+        isChecking: true
+      };
+    }
+
     return {
       hasConflict,
       hasWaiver,
@@ -165,9 +200,10 @@ export default function StudioReviewModal({
       minDistance,
       territoryLabel,
       territoryDistance,
-      isPassed: hasWaiver || !hasConflict
+      isPassed: hasWaiver || !hasConflict,
+      isChecking: false
     };
-  }, [studio, studiosList, activeSpacing, waiverActive, resolvedCoords]);
+  }, [studio, studiosList, activeSpacing, waiverActive, resolvedCoords, territoryChecking]);
 
   // 2. DYNAMIC MEMBERSHIP CHECK CALCULATION
   const membershipFee = studio.paidAmount || studio.membershipFee || networkSettings?.membershipFee || '300';
