@@ -64,6 +64,7 @@ export default function SubscriptionsView({ networkSettings }) {
         const status = recordStatus(record) || 'Unknown';
         const studioId = firstValue(record, ['studioId']) ||
           (record.studio && typeof record.studio === 'object' ? record.studio.id : undefined);
+        const isLegacy = Boolean(record.legacyActive || record.source === 'legacy');
         return {
           key: recordId(record) || `${studioId || partyName(record)}-${status}`,
           record,
@@ -71,7 +72,9 @@ export default function SubscriptionsView({ networkSettings }) {
           name: partyName(record),
           email: partyEmail(record),
           amountText: formatRecordMoney(record),
-          status,
+          isLegacy,
+          isStripe: Boolean(record.isStripeSubscription || record.source === 'stripe'),
+          status: isLegacy ? 'Active (legacy)' : status,
           nextBilling: firstValue(record, ['currentPeriodEnd', 'nextBillingDate', 'renewalDate', 'periodEnd']),
           rawStudio: {
             ...(record.studio && typeof record.studio === 'object' ? record.studio : {}),
@@ -156,9 +159,12 @@ export default function SubscriptionsView({ networkSettings }) {
   const paidOnPage = rows.filter((r) => PAID_STATUSES.includes(r.status.toLowerCase())).length;
   const waiverOnPage = rows.filter((r) => r.status === 'Pilot waiver').length;
   const summaryActive = summaryValue(summary, ['activeSubscriptions', 'activeMemberships', 'paidMemberships', 'subscriptionsActive']);
-  const summaryRevenue = summaryValue(summary, ['subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue', 'monthlyRecurringRevenue', 'mrr']);
+  const summaryLegacy = summaryValue(summary, ['legacyActiveSubscriptions']);
+  const summaryRevenue = summaryValue(summary, ['subscriptionRevenueTotal', 'subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue', 'monthlyRecurringRevenue', 'mrr']);
+  // Page revenue counts Stripe subscriptions only; legacy amounts are not
+  // Stripe revenue.
   const pageRevenue = rows
-    .filter((r) => PAID_STATUSES.includes(r.status.toLowerCase()))
+    .filter((r) => r.isStripe && PAID_STATUSES.includes(r.status.toLowerCase()))
     .reduce((sum, r) => sum + (recordAmount(r.record) || 0), 0);
 
   const handleExport = () => {
@@ -348,7 +354,9 @@ export default function SubscriptionsView({ networkSettings }) {
             {summaryActive !== null ? summaryActive.toLocaleString() : paidOnPage}
           </div>
           <p className="text-xs text-slate-500 mt-2.5">
-            {summaryActive !== null ? 'Active / paid memberships' : 'Active / paid memberships on this page'}
+            {summaryActive !== null
+              ? `Active Stripe subscriptions${summaryLegacy ? ` (+${summaryLegacy} legacy/manual, not Stripe)` : ''}`
+              : 'Active / paid memberships on this page'}
           </p>
         </div>
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">
@@ -356,7 +364,7 @@ export default function SubscriptionsView({ networkSettings }) {
             {formatMoney(summaryRevenue !== null ? summaryRevenue : pageRevenue, summary?.currency || 'USD')}
           </div>
           <p className="text-xs text-slate-500 mt-2.5">
-            {summaryRevenue !== null ? 'Subscription revenue (backend summary)' : 'Paid plan value on this page'}
+            {summaryRevenue !== null ? 'Stripe subscription revenue (backend summary)' : 'Stripe plan value on this page'}
           </p>
         </div>
         <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">

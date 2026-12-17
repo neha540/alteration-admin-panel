@@ -34,7 +34,7 @@ const STATUS_OPTIONS = {
 const SUMMARY_CARDS = [
   { label: 'Total collected', money: true, keys: ['totalCollected', 'totalRevenue', 'grossRevenue', 'revenue', 'totalPaymentsAmount', 'collected'] },
   { label: 'Order payments', money: true, keys: ['orderPaymentsTotal', 'orderRevenue', 'ordersTotal', 'orderPayments'] },
-  { label: 'Subscription revenue', money: true, keys: ['subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue', 'subscriptionPaymentsTotal'] },
+  { label: 'Subscription revenue', money: true, keys: ['subscriptionRevenueTotal', 'subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue', 'subscriptionPaymentsTotal'] },
   { label: 'Studio earnings', money: true, keys: ['studioEarningsTotal', 'totalStudioEarnings', 'studioEarnings', 'earningsTotal'] },
   { label: 'Pending payouts', money: true, keys: ['pendingPayoutsTotal', 'pendingPayoutsAmount', 'pendingPayouts'] },
   { label: 'Completed payouts', money: true, keys: ['completedPayoutsTotal', 'paidPayoutsTotal', 'completedPayouts', 'payoutsTotal'] },
@@ -48,6 +48,10 @@ const REFUNDABLE_STATUSES = ['succeeded', 'paid', 'completed', 'complete', 'part
 const NON_REFUNDABLE_TYPES = ['refund', 'payout', 'connect', 'earnings', 'failed'];
 
 function isRefundable(record, tab) {
+  // Legacy/manual membership rows and subscription status rows are not
+  // Stripe charges and can never be refunded through Stripe.
+  if (record?.source === 'legacy' || record?.legacyActive) return false;
+  if (tab === 'subscription' && !firstValue(record, ['stripePaymentIntentId', 'paymentIntentId'])) return false;
   const type = recordType(record, tab).toLowerCase();
   if (NON_REFUNDABLE_TYPES.some((t) => type.includes(t))) return false;
   if (tab === 'refund' || tab === 'payout' || tab === 'connect' || tab === 'earnings' || tab === 'failed') return false;
@@ -96,6 +100,10 @@ function detailText(record, tab) {
     if (available !== null) bits.push(`Available ${formatMoney(available, recordCurrency(record))}`);
     return bits.join(' · ') || 'Earnings from backend record';
   }
+  if (record?.source === 'legacy' || record?.legacyActive) {
+    return 'Legacy/manual membership (not Stripe) - no Stripe subscription yet';
+  }
+  if (tab === 'subscription' && record?.isStripeSubscription) return 'Stripe subscription';
   const failure = firstValue(record, ['failureMessage', 'failureReason', 'declineReason', 'lastPaymentError', 'errorMessage']);
   if (failure) return typeof failure === 'string' ? failure : (failure.message || 'Payment failed');
   return firstValue(record, ['description', 'note', 'planName', 'plan']) || recordType(record, tab) || '—';
