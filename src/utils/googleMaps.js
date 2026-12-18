@@ -27,6 +27,7 @@ export async function loadGoogleMaps() {
       const key = await getGoogleMapsKey();
       if (!key) throw new Error('Google Maps key is not configured');
       await new Promise((resolve, reject) => {
+        window.gm_authFailure = () => reject(new Error('Google Maps auth failed: check API key referrer restrictions and enabled APIs'));
         const script = document.createElement('script');
         script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=places&v=weekly`;
         script.async = true;

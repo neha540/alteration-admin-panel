@@ -17,6 +17,7 @@ import {
 
 import { adminDataService } from '../../services/adminDataService';
 import { loadGoogleMaps } from '../../utils/googleMaps';
+import { loadLeaflet } from '../../utils/fallbackMap';
 import { 
   getStudioCoordinates, 
   calculateDistanceKm, 
@@ -39,6 +40,8 @@ export default function TerritoriesView({ networkSettings }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
+  const [useFallbackMap, setUseFallbackMap] = useState(false);
+  const fallbackMapRef = useRef(null);
 
   // Sync settings
   useEffect(() => {
@@ -224,9 +227,42 @@ export default function TerritoriesView({ networkSettings }) {
         if (target && target.lat && target.lng) { map.setCenter({ lat: target.lat, lng: target.lng }); map.setZoom(12); }
       }
       setMapError('');
-    }).catch(() => { if (!cancelled) setMapError('Google Map could not load. Please check the Maps API key configuration.'); });
+    }).catch(() => { if (!cancelled) setUseFallbackMap(true); });
     return () => { cancelled = true; };
   }, [filteredStudios, activeFilterPin, activeSpacing]);
+
+  // Fallback: previous Leaflet/OpenStreetMap map, only when Google fails.
+  useEffect(() => {
+    if (!useFallbackMap) return;
+    let cancelled = false;
+    loadLeaflet().then((L) => {
+      if (cancelled || !mapContainerRef.current) return;
+      if (fallbackMapRef.current) { fallbackMapRef.current.remove(); fallbackMapRef.current = null; }
+      mapContainerRef.current.innerHTML = '';
+      const map = L.map(mapContainerRef.current).setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+      const bounds = [];
+      filteredStudios.forEach((st) => {
+        const color = st.hasConflict ? '#DC2626' : '#2563EB';
+        L.circleMarker([st.coords.lat, st.coords.lng], { radius: 11, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1 })
+          .addTo(map)
+          .bindPopup('<strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#64748B">' + (st.locationDisplay || '') + '</p>')
+          .on('click', () => setSelectedStudio(st));
+        L.circle([st.coords.lat, st.coords.lng], { radius: activeSpacing * 1609.34, color, weight: 1, fillColor: color, fillOpacity: 0.06 }).addTo(map);
+        bounds.push([st.coords.lat, st.coords.lng]);
+      });
+      if (bounds.length === 1) map.setView(bounds[0], 14);
+      else if (bounds.length > 1) map.fitBounds(bounds, { padding: [48, 48] });
+      else if (activeFilterPin) {
+        const target = getCoordinatesFromPinOrText(activeFilterPin);
+        if (target?.lat && target?.lng) map.setView([target.lat, target.lng], 12);
+      }
+      fallbackMapRef.current = map;
+      setMapError('');
+      setTimeout(() => map.invalidateSize(), 100);
+    }).catch(() => { if (!cancelled) setMapError('Map could not load.'); });
+    return () => { cancelled = true; };
+  }, [useFallbackMap, filteredStudios, activeFilterPin, activeSpacing]);
 
   // Handle PIN / ZIP Territory Check & Search
   const handleCheckZip = (e) => {
@@ -289,11 +325,18 @@ export default function TerritoriesView({ networkSettings }) {
 
   // Map Recenter / Zoom Controls
   const handleZoom = (delta) => {
+    if (fallbackMapRef.current) { fallbackMapRef.current.setZoom(fallbackMapRef.current.getZoom() + delta); return; }
     if (!mapInstanceRef.current) return;
     mapInstanceRef.current.setZoom(mapInstanceRef.current.getZoom() + delta);
   };
 
   const handleRecenter = () => {
+    if (fallbackMapRef.current) {
+      const pts = studiosWithTerritoryData.map((st) => [st.coords.lat, st.coords.lng]);
+      if (pts.length) fallbackMapRef.current.fitBounds(pts, { padding: [48, 48] });
+      else fallbackMapRef.current.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
+      return;
+    }
     if (!mapInstanceRef.current || !window.google?.maps) return;
     const bounds = new window.google.maps.LatLngBounds();
     studiosWithTerritoryData.forEach((st) => bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }));
