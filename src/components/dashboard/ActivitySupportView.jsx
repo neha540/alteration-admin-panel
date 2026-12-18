@@ -207,9 +207,9 @@ export default function ActivitySupportView({ networkSettings }) {
                     key={ticket.id}
                     className="p-5 sm:px-6 hover:bg-slate-50/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-xs font-bold text-slate-800">
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                        <span className="font-mono text-xs font-bold text-slate-800 min-w-0 wrap-anywhere">
                           {ticket.id}
                         </span>
                         <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${isOpen
@@ -223,23 +223,23 @@ export default function ActivitySupportView({ networkSettings }) {
                         </span>
                       </div>
 
-                      <h4 className="text-sm font-bold text-slate-900 truncate">
+                      <h4 className="text-sm font-bold text-slate-900 truncate max-w-full">
                         {ticket.subject || 'Support Inquiry'}
                       </h4>
 
-                      <p className="text-xs text-slate-600 line-clamp-2 max-w-2xl font-normal">
+                      <p className="text-xs text-slate-600 line-clamp-2 max-w-2xl font-normal min-w-0 wrap-anywhere">
                         {ticket.message}
                       </p>
 
-                      <div className="flex items-center gap-3 text-[11px] text-slate-400 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 pt-0.5 min-w-0">
                         <span className="flex items-center gap-1 text-slate-600 font-medium">
-                          <User className="w-3 h-3 text-slate-400" />
-                          <span>{ticket.customerName || 'Customer'}</span>
+                          <User className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="min-w-0 wrap-anywhere">{ticket.customerName || 'Customer'}</span>
                         </span>
                         <span>·</span>
                         <span className="flex items-center gap-1 text-slate-500">
-                          <Mail className="w-3 h-3 text-slate-400" />
-                          <span>{ticket.customerEmail}</span>
+                          <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="min-w-0 wrap-anywhere">{ticket.customerEmail}</span>
                         </span>
                       </div>
                     </div>
@@ -281,11 +281,11 @@ export default function ActivitySupportView({ networkSettings }) {
                 <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
                   <Clock className="w-3.5 h-3.5" />
                 </div>
-                <div className="flex-1">
-                  <span className="font-bold text-xs text-slate-900 block">{log.action}</span>
-                  <span className="text-xs text-slate-500 block mt-0.5">{log.detail}</span>
+                <div className="flex-1 min-w-0">
+                  <span className="font-bold text-xs text-slate-900 block min-w-0 wrap-anywhere">{log.action}</span>
+                  <span className="text-xs text-slate-500 block mt-0.5 min-w-0 wrap-anywhere">{log.detail}</span>
                 </div>
-                <span className="text-[11px] text-slate-400">{log.time}</span>
+                <span className="text-[11px] text-slate-400 shrink-0">{log.time}</span>
               </div>
             ))}
           </div>

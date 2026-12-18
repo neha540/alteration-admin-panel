@@ -278,9 +278,9 @@ export default function TerritoriesView({ networkSettings }) {
            </div>`;
 
       marker.bindPopup(`
-        <div style="font-family:sans-serif; font-size:12px; min-width:210px; padding:3px;">
+        <div style="font-family:sans-serif; font-size:12px; min-width:210px; max-width:260px; padding:3px; overflow-wrap:anywhere;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
-            <strong style="font-size:13px; color:#0F172A;">${st.name}</strong>
+            <strong style="font-size:13px; color:#0F172A; min-width:0; overflow-wrap:anywhere;">${st.name}</strong>
             <span style="font-size:10px; padding:2px 6px; border-radius:4px; font-weight:bold; background:${isConflict ? '#FEE2E2; color:#991B1B' : '#DBEAFE; color:#1E40AF'};">${st.statusLabel}</span>
           </div>
           <p style="margin:0 0 4px 0; color:#64748B; font-size:11px;">${st.locationDisplay}</p>
@@ -417,7 +417,7 @@ export default function TerritoriesView({ networkSettings }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
         {/* Left Column: Interactive Leaflet Map & Studios List */}
-        <div className="lg:col-span-7 xl:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="lg:col-span-7 xl:col-span-8 min-w-0 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -570,22 +570,22 @@ export default function TerritoriesView({ networkSettings }) {
                       selectedStudio?.id === s.id ? 'bg-blue-50/70 border border-blue-200' : ''
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
                       <span className={`w-7 h-7 shrink-0 rounded-lg text-xs font-bold flex items-center justify-center ${
                         s.hasConflict ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'
                       }`}>
                         {index + 1}
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-slate-900 truncate">{s.name}</span>
+                          <span className="font-bold text-xs text-slate-900 truncate min-w-0">{s.name}</span>
                           {s.resolvedZip && (
-                            <span className="bg-slate-100 text-slate-600 text-[10px] font-mono px-1.5 py-0.2 rounded font-semibold">
+                            <span className="bg-slate-100 text-slate-600 text-[10px] font-mono px-1.5 py-0.2 rounded font-semibold shrink-0">
                               {s.resolvedZip}
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate max-w-full">
                           {s.locationDisplay}
                         </span>
                       </div>
@@ -610,7 +610,7 @@ export default function TerritoriesView({ networkSettings }) {
         </div>
 
         {/* Right Column: Check a ZIP code & One clear rule */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-5">
+        <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-5">
           {/* Card 1: Check a ZIP code */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
             <div>
@@ -685,9 +685,9 @@ export default function TerritoriesView({ networkSettings }) {
                   ) : (
                     <Check className="w-4 h-4 text-emerald-600" />
                   )}
-                  <span>{zipResult.title}</span>
+                  <span className="min-w-0 wrap-anywhere">{zipResult.title}</span>
                 </div>
-                <p className="mt-1 text-[11.5px] leading-relaxed">{zipResult.message}</p>
+                <p className="mt-1 text-[11.5px] leading-relaxed min-w-0 wrap-anywhere">{zipResult.message}</p>
               </div>
             )}
 
@@ -754,7 +754,7 @@ export default function TerritoriesView({ networkSettings }) {
                 <p className="font-bold">Territory separation violations detected:</p>
                 <ul className="mt-1.5 space-y-1 list-disc pl-4 text-[11.5px]">
                   {territoryAudit.map((c, i) => (
-                    <li key={i}>
+                    <li key={i} className="min-w-0 wrap-anywhere">
                       <strong>{c.studio1}</strong> and <strong>{c.studio2}</strong> are only <strong>{c.distance}</strong> apart (violates {activeSpacing}-mile spacing rule).
                     </li>
                   ))}

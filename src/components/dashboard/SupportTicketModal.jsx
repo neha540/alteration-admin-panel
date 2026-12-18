@@ -80,30 +80,30 @@ export default function SupportTicketModal({
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">From</span>
-                <span className="font-semibold text-slate-900">{currentTicket.from}</span>
+              <div className="flex justify-between gap-4 min-w-0 border-b border-slate-100 pb-2">
+                <span className="text-slate-500 shrink-0">From</span>
+                <span className="font-semibold text-slate-900 min-w-0 flex-1 text-right wrap-anywhere">{currentTicket.from}</span>
               </div>
 
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Email</span>
-                <span className="font-medium text-slate-800">{currentTicket.email}</span>
+              <div className="flex justify-between gap-4 min-w-0 border-b border-slate-100 pb-2">
+                <span className="text-slate-500 shrink-0">Email</span>
+                <span className="font-medium text-slate-800 min-w-0 flex-1 text-right wrap-anywhere">{currentTicket.email}</span>
               </div>
 
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Received</span>
-                <span className="text-slate-700">{currentTicket.received}</span>
+              <div className="flex justify-between gap-4 min-w-0 border-b border-slate-100 pb-2">
+                <span className="text-slate-500 shrink-0">Received</span>
+                <span className="text-slate-700 min-w-0 flex-1 text-right wrap-anywhere">{currentTicket.received}</span>
               </div>
 
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Reference</span>
-                <span className="font-mono text-slate-700">{currentTicket.id}</span>
+              <div className="flex justify-between gap-4 min-w-0 border-b border-slate-100 pb-2">
+                <span className="text-slate-500 shrink-0">Reference</span>
+                <span className="font-mono text-slate-700 min-w-0 flex-1 text-right wrap-anywhere">{currentTicket.id}</span>
               </div>
             </div>
 
             {/* Message */}
             <div className="pt-2">
-              <p className="text-xs text-slate-800 leading-relaxed font-normal">
+              <p className="text-xs text-slate-800 leading-relaxed font-normal min-w-0 wrap-anywhere">
                 {currentTicket.message}
               </p>
             </div>
@@ -116,7 +116,7 @@ export default function SupportTicketModal({
             </h4>
 
             {isResolved ? (
-              <div className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 leading-relaxed font-normal">
+              <div className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 leading-relaxed font-normal min-w-0 wrap-anywhere">
                 {currentTicket.resolution || resolutionText}
               </div>
             ) : (

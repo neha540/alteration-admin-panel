@@ -313,7 +313,7 @@ export default function StudiosView({ networkSettings }) {
         </div>
 
         {cityLaunchError && (
-          <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{cityLaunchError}</p>
+          <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 min-w-0 wrap-anywhere">{cityLaunchError}</p>
         )}
 
         {launchCities.length === 0 ? (
@@ -324,8 +324,8 @@ export default function StudiosView({ networkSettings }) {
           <ul className="mt-4 divide-y divide-slate-100">
             {launchCities.map((item) => (
               <li key={item.key} className="py-3 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <span className="text-xs font-bold text-slate-900">{item.city}</span>
+                <div className="min-w-0 flex-1">
+                  <span className="text-xs font-bold text-slate-900 wrap-anywhere">{item.city}</span>
                   <span className="text-[11px] text-slate-400 ml-2">
                     {item.studioCount} {item.studioCount === 1 ? 'studio' : 'studios'}
                     {item.hasFlag ? '' : ' · not toggled yet'}
@@ -497,7 +497,7 @@ export default function StudiosView({ networkSettings }) {
                             ? 'No studios registered yet'
                             : `No studios found in "${filterTab === 'all' ? 'All studios' : filterTab === 'awaiting' ? 'Awaiting review' : filterTab === 'approved' ? 'Approved' : 'Paused / declined'}"`}
                         </p>
-                        <p className="text-slate-500 text-xs leading-relaxed max-w-sm">
+                        <p className="text-slate-500 text-xs leading-relaxed max-w-sm min-w-0 wrap-anywhere">
                           {allCount === 0
                             ? 'There are currently no tailoring or alteration studios registered in the network. You can register one directly or wait for businesses to apply.'
                             : (searchQuery ? `No studios match "${searchQuery}". Try clearing your search query.` : 'Try selecting another tab or clearing your filters.')}
@@ -905,9 +905,9 @@ export default function StudiosView({ networkSettings }) {
 
       {/* Floating Status Notification Toast */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 max-w-md bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 border border-slate-700">
+        <div className="fixed bottom-6 right-6 left-6 sm:left-auto z-50 max-w-md bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200 border border-slate-700">
           <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span className="flex-1 leading-snug">{toastMessage}</span>
+          <span className="flex-1 min-w-0 wrap-anywhere leading-snug">{toastMessage}</span>
           <button
             type="button"
             onClick={() => setToastMessage('')}

@@ -232,7 +232,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
         {/* Left Column: Applications to review */}
-        <div className="lg:col-span-7 xl:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
+        <div className="lg:col-span-7 xl:col-span-8 min-w-0 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
@@ -291,7 +291,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                 return (
                   <div
                     key={studio.id}
-                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
                   >
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-slate-500 shrink-0 mt-0.5">
@@ -299,7 +299,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold text-sm text-slate-900 break-words [overflow-wrap:anywhere]">
+                          <h3 className="font-bold text-sm text-slate-900 min-w-0 max-w-full wrap-anywhere">
                             {studio.name}
                           </h3>
                           {Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid') ? (
@@ -312,10 +312,10 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5 break-words [overflow-wrap:anywhere]">
+                        <p className="text-xs text-slate-500 mt-0.5 min-w-0 wrap-anywhere">
                           {getStudioLocation(studio)}
                         </p>
-                        <p className="text-xs text-slate-500 mt-0.5 break-words [overflow-wrap:anywhere]">
+                        <p className="text-xs text-slate-500 mt-0.5 min-w-0 wrap-anywhere">
                           {getStudioStatusText(studio)}
                         </p>
                       </div>
@@ -340,9 +340,9 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
         </div>
 
         {/* Right Column: Support & Territory Spacing */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-5">
+        <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-5">
           {/* Support Card */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
+          <div className="min-w-0 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
             <h2 className="text-sm sm:text-base font-bold text-slate-900">
               Support
             </h2>
@@ -362,7 +362,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                   <span>{openTickets.length} customer request awaiting response.</span>
                 </div>
                 {openTickets[0]?.message && (
-                  <p className="text-[11.5px] text-slate-500 line-clamp-1 italic pl-6">
+                  <p className="text-[11.5px] text-slate-500 line-clamp-1 italic pl-6 min-w-0 wrap-anywhere">
                     "{openTickets[0].message}"
                   </p>
                 )}
@@ -379,7 +379,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
           </div>
 
           {/* Territory Spacing Card */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
+          <div className="min-w-0 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
             {hasTerritoryConflict ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-semibold">
                 <AlertTriangle className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -395,7 +395,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
             <h3 className="text-lg font-bold text-slate-900 mt-3.5">
               {currentSpacing} miles minimum
             </h3>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed min-w-0 wrap-anywhere">
               {hasTerritoryConflict
                 ? `${conflictStudios[0]?.name || '1 studio applicant'} is within 2.1 miles of an existing studio.`
                 : 'Live studios meet the current spacing rule.'}
