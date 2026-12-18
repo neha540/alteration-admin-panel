@@ -14,29 +14,19 @@ const authHeaders = (extra = {}) => {
 let inFlightStudiosPromise = null;
 
 
-// ---- Admin payments (Stripe financial records) ----
-// Contract (backend in parallel): GET /admin/payments?type=&status=&search=&page=&limit=
-// GET /admin/payments/summary, POST /admin/payments/:id/refund, and per-type lists
-// GET /admin/payments/subscriptions|connect|payouts|manual|refunds|...
-// The list reader is tolerant about the envelope/field names, but it never
-// invents records: a failed request throws the backend's real error and an
-// empty success stays empty.
+// ---- Admin membership payments (Stripe studio membership only) ----
+// Customer order payments are offline and never appear here.
+// Contract: GET /admin/payments?type=membership|subscription&status=&search=&page=&limit=
+// and GET /admin/payments/summary. The list reader is tolerant about the
+// envelope/field names, but it never invents records: a failed request
+// throws the backend's real error and an empty success stays empty.
 
 const PAYMENT_TYPE_PATHS = {
-  order: 'orders',
-  orders: 'orders',
-  subscription: 'subscriptions',
-  subscriptions: 'subscriptions',
   membership: 'subscriptions',
-  connect: 'connect',
-  payout: 'payouts',
-  payouts: 'payouts',
-  manual: 'manual',
-  refund: 'refunds',
-  refunds: 'refunds',
-  failed: 'failed',
-  earnings: 'earnings',
-  earning: 'earnings'
+  memberships: 'subscriptions',
+  history: 'subscriptions',
+  subscription: 'subscriptions',
+  subscriptions: 'subscriptions'
 };
 
 const readJsonSafe = async (res) => {
@@ -56,9 +46,7 @@ const extractPaymentList = (data) => {
   if (!data || typeof data !== 'object') return null;
   const keys = [
     'payments', 'items', 'records', 'results', 'data', 'subscriptions',
-    'connectAccounts', 'accounts', 'payouts', 'manualTransactions',
-    'manual', 'refunds', 'failedPayments', 'earnings', 'studioEarnings',
-    'transactions', 'orders'
+    'membershipPayments', 'memberships', 'invoices', 'transactions'
   ];
   for (const key of keys) {
     if (Array.isArray(data[key])) return data[key];
@@ -624,7 +612,7 @@ export const adminDataService = {
   },
 
 
-  // 7. Payments / Stripe financial records
+  // 7. Membership payments / Stripe subscriptions (membership only)
   async getAdminPayments(params = {}) {
     const query = new URLSearchParams();
     const type = params.type && params.type !== 'all' ? String(params.type) : '';
@@ -632,8 +620,6 @@ export const adminDataService = {
     if (params.status && params.status !== 'all') query.set('status', params.status);
     if (params.search) query.set('search', params.search);
     if (params.studioId) query.set('studioId', params.studioId);
-    if (params.customerId) query.set('customerId', params.customerId);
-    if (params.orderId) query.set('orderId', params.orderId);
     query.set('page', String(params.page || 1));
     query.set('limit', String(params.limit || 20));
     const qs = query.toString();
@@ -659,40 +645,15 @@ export const adminDataService = {
     });
     const data = await readJsonSafe(res);
     if (!res.ok || data?.success === false) {
-      throw paymentError(data, res, `Could not load the financial summary (${res.status}).`);
+      throw paymentError(data, res, `Could not load the membership summary (${res.status}).`);
     }
     const summary = data?.summary || data?.totals || data?.data || data;
     if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
-      throw new Error('The financial summary endpoint returned an unexpected response shape.');
+      throw new Error('The membership summary endpoint returned an unexpected response shape.');
     }
     return summary;
   },
 
-  // Refund is never retried automatically and never falls back to another
-  // endpoint: a duplicate POST could refund twice. The caller supplies one
-  // idempotency key per confirmed refund so a manual retry can be deduped
-  // by the backend.
-  async refundPayment(paymentId, { amount, reason, note, idempotencyKey } = {}) {
-    if (!paymentId) throw new Error('This payment record has no ID to refund.');
-    const body = {};
-    if (amount !== undefined && amount !== null && amount !== '') body.amount = Number(amount);
-    if (reason) body.reason = reason;
-    if (note) body.note = note;
-    if (idempotencyKey) body.idempotencyKey = idempotencyKey;
-    const res = await fetch(`${API_BASE_URL}/admin/payments/${encodeURIComponent(paymentId)}/refund`, {
-      method: 'POST',
-      headers: authHeaders({
-        'Content-Type': 'application/json',
-        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
-      }),
-      body: JSON.stringify(body)
-    });
-    const data = await readJsonSafe(res);
-    if (!res.ok || data?.success === false) {
-      throw paymentError(data, res, `Refund failed (${res.status}).`);
-    }
-    return data;
-  },
 
   // 9. FAQ Management
   async getFaqs(params = {}) {

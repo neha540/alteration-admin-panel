@@ -5,23 +5,28 @@ import StudioMembershipModal from './StudioMembershipModal';
 import StudioReviewModal from './StudioReviewModal';
 import { downloadCsvFile, ADMIN_SUBSCRIPTION_CSV_HEADERS, formatAdminSubscriptionForCsv } from '../../utils/csvExport';
 import {
-  firstValue, formatDateTime, formatMoney, formatRecordMoney, partyEmail,
-  partyName, prettyStatus, recordAmount, recordId,
-  recordStatus, statusBadgeClass, summaryValue
+  cancelAtPeriodEnd, firstValue, formatDateTime, formatMoney,
+  formatRecordMoney, membershipStatusInfo, partyEmail, partyName,
+  prettyStatus, recordAmount, recordId, recordStatus, statusBadgeClass,
+  summaryValue
 } from '../../utils/financial';
 
-const PAID_STATUSES = ['active', 'paid', 'trialing', 'complete', 'completed', 'succeeded'];
+const PAID_STATUSES = ['active', 'paid', 'complete', 'completed', 'succeeded'];
+const ACTIVE_STATUSES = [...PAID_STATUSES, 'trialing'];
 const LIMIT = 20;
 
 // Strict membership state from explicit record fields only. An approved
 // studio is NOT assumed to have paid.
 function studioMembershipState(s) {
   if (s.pilotWaiver || s.waiverApproved || s.waiverGranted) return 'Pilot waiver';
-  // Backend-computed effective state first: trial active, paid active, or
-  // expired/basic. Raw flags alone mask an ended trial/cancelled period.
-  if (s.trialActive) return 'Free trial';
-  if (s.membershipActive === true) return 'Paid';
-  if (s.membershipExpired || s.effectiveMembershipStatus === 'expired') return 'Expired (basic)';
+  // Backend-computed effective state first: trialing, paid active, past due,
+  // canceled, or expired/basic. Raw flags alone mask an ended trial.
+  const info = membershipStatusInfo(s);
+  if (info.status === 'trialing') return 'Trialing';
+  if (info.status === 'past_due') return 'Past due';
+  if (info.status === 'canceled') return 'Canceled';
+  if (info.status === 'expired') return 'Expired (basic)';
+  if (s.membershipActive === true || info.status === 'active') return 'Paid';
   if (s.membershipActive === false) return 'Payment required (basic)';
   if (s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid') return 'Paid';
   if (s.membership && s.membership !== 'Paid') return s.membership;
@@ -71,7 +76,8 @@ export default function SubscriptionsView({ networkSettings }) {
         const studioId = firstValue(record, ['studioId']) ||
           (record.studio && typeof record.studio === 'object' ? record.studio.id : undefined);
         const isLegacy = Boolean(record.legacyActive || record.source === 'legacy');
-        const isTrial = Boolean(record.trialActive || record.source === 'trial');
+        const info = membershipStatusInfo(record);
+        const isTrial = info.status === 'trialing';
         return {
           key: recordId(record) || `${studioId || partyName(record)}-${status}`,
           record,
@@ -81,19 +87,15 @@ export default function SubscriptionsView({ networkSettings }) {
           amountText: formatRecordMoney(record),
           isLegacy,
           isStripe: Boolean(record.isStripeSubscription || record.source === 'stripe'),
-          status: isTrial ? `Free trial (${record.trialDaysRemaining || 0} days left)`
-            : isLegacy ? 'Active (legacy)'
-            : (record.expired || status === 'expired') ? 'Expired (basic)'
-            : record.membershipPaid === false && ['inactive', 'canceled', 'cancelled', 'unpaid'].includes(status.toLowerCase())
-              ? 'Payment required (basic)' : status,
-          // After a re-pay the new period end wins; the old trial end must
-          // never be shown as the next billing/expiry date.
-          nextBilling: isTrial
-            ? firstValue(record, ['trialEndsAt', 'expiryDate'])
-            : firstValue(record, ['currentPeriodEnd', 'expiryDate', 'nextBillingDate', 'renewalDate', 'periodEnd', 'trialEndsAt']),
-          expiryDate: record.expiryDate || record.currentPeriodEnd || record.trialEndsAt || null,
+          status: isLegacy && info.status === 'active' ? 'Active (legacy)' : info.label,
+          statusKey: info.status,
+          cancelAtPeriodEnd: info.cancelAtPeriodEnd,
+          dateLabel: info.dateLabel,
+          nextBilling: info.dateValue,
+          expiryDate: info.periodEnd || info.trialEnd || null,
+          trialEndsAt: info.trialEnd,
           membershipActive: record.membershipActive ?? record.membershipPaid,
-          membershipExpired: Boolean(record.expired),
+          membershipExpired: info.status === 'expired',
           trialActive: isTrial,
           rawStudio: {
             ...(record.studio && typeof record.studio === 'object' ? record.studio : {}),
@@ -101,8 +103,14 @@ export default function SubscriptionsView({ networkSettings }) {
             name: partyName(record),
             email: partyEmail(record),
             billingEmail: partyEmail(record),
-            membership: PAID_STATUSES.includes(status.toLowerCase()) ? 'Paid' : status,
-            subscriptionStatus: status,
+            membership: ACTIVE_STATUSES.includes(info.status) ? 'Paid' : info.label,
+            subscriptionStatus: info.status,
+            trialActive: isTrial,
+            trialEndsAt: info.trialEnd,
+            currentPeriodEnd: info.periodEnd,
+            expiryDate: info.periodEnd || info.trialEnd,
+            membershipExpired: info.status === 'expired',
+            cancelAtPeriodEnd: info.cancelAtPeriodEnd,
             subscriptionId: firstValue(record, ['stripeSubscriptionId', 'subscriptionId', 'id'])
           }
         };
@@ -125,14 +133,21 @@ export default function SubscriptionsView({ networkSettings }) {
             email: s.email || s.contactEmail || '',
             amountText: paidAmount ? formatMoney(paidAmount) : (planFee ? `${formatMoney(planFee)} plan` : '—'),
             status,
-            nextBilling: s.membershipExpiryDate || s.nextBillingDate || s.membershipCurrentPeriodEnd || s.currentPeriodEnd || s.trialEndsAt || null,
+            statusKey: membershipStatusInfo(s).status,
+            cancelAtPeriodEnd: cancelAtPeriodEnd(s),
+            dateLabel: membershipStatusInfo(s).dateLabel,
+            trialEndsAt: s.trialEndsAt || null,
+            nextBilling: membershipStatusInfo(s).dateValue || s.membershipExpiryDate || s.nextBillingDate || s.membershipCurrentPeriodEnd || s.currentPeriodEnd || s.trialEndsAt || null,
             listing: s.status === 'Approved' ? 'Listing live' : 'Listing not live',
             rawStudio: {
               ...s,
               approval: s.status || s.reviewStatus || '',
               listing: s.status === 'Approved' ? 'Live' : 'Not live',
               billingEmail: s.email || s.contactEmail || '',
-              membership: status
+              membership: status,
+              subscriptionStatus: membershipStatusInfo(s).status,
+              trialActive: membershipStatusInfo(s).status === 'trialing',
+              cancelAtPeriodEnd: cancelAtPeriodEnd(s)
             }
           };
         });
@@ -141,8 +156,11 @@ export default function SubscriptionsView({ networkSettings }) {
             const wanted = statusFilter.toLowerCase();
             const actual = row.status.toLowerCase();
             const matches = wanted === 'active'
-              ? PAID_STATUSES.includes(actual)
-              : actual === wanted || (wanted === 'past_due' && actual === 'payment required');
+              ? PAID_STATUSES.includes(actual) || row.statusKey === 'active'
+              : row.statusKey === wanted || actual === wanted ||
+                (wanted === 'trialing' && actual.startsWith('trial')) ||
+                (wanted === 'expired' && actual.startsWith('expired')) ||
+                (wanted === 'past_due' && (actual === 'past due' || actual === 'payment required'));
             if (!matches) return false;
           }
           if (search) {
@@ -175,7 +193,7 @@ export default function SubscriptionsView({ networkSettings }) {
     return () => { cancelled = true; };
   }, []);
 
-  const paidOnPage = rows.filter((r) => PAID_STATUSES.includes(r.status.toLowerCase())).length;
+  const paidOnPage = rows.filter((r) => PAID_STATUSES.includes(r.status.toLowerCase()) || r.statusKey === 'active').length;
   const waiverOnPage = rows.filter((r) => r.status === 'Pilot waiver').length;
   const summaryActive = summaryValue(summary, ['activeSubscriptions', 'activeMemberships', 'paidMemberships', 'subscriptionsActive']);
   const summaryLegacy = summaryValue(summary, ['legacyActiveSubscriptions']);
@@ -183,7 +201,7 @@ export default function SubscriptionsView({ networkSettings }) {
   // Page revenue counts Stripe subscriptions only; legacy amounts are not
   // Stripe revenue.
   const pageRevenue = rows
-    .filter((r) => r.isStripe && PAID_STATUSES.includes(r.status.toLowerCase()))
+    .filter((r) => r.isStripe && (PAID_STATUSES.includes(r.status.toLowerCase()) || r.statusKey === 'active'))
     .reduce((sum, r) => sum + (recordAmount(r.record) || 0), 0);
 
   const handleExport = () => {
@@ -203,7 +221,7 @@ export default function SubscriptionsView({ networkSettings }) {
         <div>
           <h1 className="text-2xl sm:text-[32px] font-bold text-slate-900 tracking-tight leading-tight">Subscriptions</h1>
           <p className="text-[13.5px] text-slate-500 mt-1">
-            Monthly memberships{planFee ? ` (current plan ${formatMoney(planFee)}/month from network settings)` : ''} and approved fee waivers.
+            Monthly Stripe memberships{planFee ? ` (current plan ${formatMoney(planFee)}/month from network settings)` : ''}: card taken upfront, free trial first, then auto-debit every month until the studio cancels in the Stripe billing portal.
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -265,6 +283,7 @@ export default function SubscriptionsView({ networkSettings }) {
               <option value="past_due">Past due / payment required</option>
               <option value="incomplete">Incomplete</option>
               <option value="canceled">Canceled</option>
+              <option value="expired">Expired</option>
             </select>
           </div>
         </div>
@@ -276,7 +295,7 @@ export default function SubscriptionsView({ networkSettings }) {
                 <th className="py-3.5 px-6">STUDIO</th>
                 <th className="py-3.5 px-6">AMOUNT</th>
                 <th className="py-3.5 px-6">MEMBERSHIP</th>
-                <th className="py-3.5 px-6">EXPIRY / NEXT BILLING</th>
+                <th className="py-3.5 px-6">TRIAL END / EXPIRY</th>
                 <th className="py-3.5 px-6 text-right">MANAGE</th>
               </tr>
             </thead>
@@ -321,8 +340,12 @@ export default function SubscriptionsView({ networkSettings }) {
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass(row.status)}`}>
                         {prettyStatus(row.status)}
                       </span>
+                      {row.cancelAtPeriodEnd && (
+                        <span className="text-[11px] text-amber-700 block mt-1">Cancels at period end</span>
+                      )}
                     </td>
                     <td className="py-4 px-6 text-slate-600">
+                      {row.dateLabel && <span className="text-[11px] text-slate-400 block">{row.dateLabel}</span>}
                       {row.nextBilling ? formatDateTime(row.nextBilling) : '—'}
                     </td>
                     <td className="py-4 px-6 text-right">
@@ -374,7 +397,7 @@ export default function SubscriptionsView({ networkSettings }) {
           </div>
           <p className="text-xs text-slate-500 mt-2.5">
             {summaryActive !== null
-              ? `Active Stripe subscriptions${summaryLegacy ? ` (+${summaryLegacy} legacy/manual, not Stripe)` : ''}`
+              ? `Active Stripe subscriptions${summaryLegacy ? ` (+${summaryLegacy} legacy, not Stripe)` : ''}`
               : 'Active / paid memberships on this page'}
           </p>
         </div>

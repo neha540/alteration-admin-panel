@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { adminDataService } from '../../services/adminDataService';
 import { Search, Plus, Eye, Check, X, Building2, Upload } from 'lucide-react';
 import { formatStudioLocation } from '../../utils/locationHelper';
+import { membershipStatusInfo } from '../../utils/financial';
 import StudioRegistrationModal from '../modals/StudioRegistrationModal';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
@@ -122,6 +123,7 @@ export default function StudiosView({ networkSettings }) {
     const isApproved = s.status === 'Approved';
     const isSuspended = s.status === 'Suspended' || s.status === 'Declined';
     return {
+      ...s,
       id: s.id,
       name: s.name,
       owner: s.owner || 'Owner',
@@ -139,20 +141,27 @@ export default function StudiosView({ networkSettings }) {
         : isSuspended
           ? 'bg-rose-50 text-rose-700 border-rose-200/80'
           : 'bg-amber-50 text-amber-700 border-amber-200/80',
-      // Backend effective state: trial = premium until trial end, expired =
-      // basic, paid = active with its expiry/renewal date.
-      membership: s.trialActive
-        ? `Free trial${s.trialEndsAt ? ` (ends ${new Date(s.trialEndsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})` : ''}`
-        : s.membershipActive === true
-          ? `Paid${s.paidAmount || s.membershipFee ? ` ($${s.paidAmount || s.membershipFee})` : ''}${s.membershipExpiryDate ? ` · expires ${new Date(s.membershipExpiryDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}`
-          : (s.membershipExpired || s.effectiveMembershipStatus === 'expired')
-            ? `Expired (basic)${s.membershipExpiryDate ? ` · ${new Date(s.membershipExpiryDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}`
-            : s.membershipActive === false
-              ? 'Not paid (basic)'
-              : Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')
-                ? (s.paidAmount || s.membershipFee ? `Paid ($${s.paidAmount || s.membershipFee})` : 'Paid')
-                : 'Not paid',
+      // Backend effective state: trialing (trial end date), active/paid
+      // (expiry date), past due, canceled, or expired/basic.
+      membership: (() => {
+        const info = membershipStatusInfo(s);
+        const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const cancelNote = info.cancelAtPeriodEnd ? ' - cancels at period end' : '';
+        if (info.status === 'trialing') return `Trialing${info.trialEnd ? ` (trial ends ${fmt(info.trialEnd)})` : ''}${cancelNote}`;
+        if (info.status === 'past_due') return 'Past due (basic)';
+        if (info.status === 'canceled') return 'Canceled (basic)';
+        if (info.status === 'expired') return `Expired (basic)${info.periodEnd ? ` - ${fmt(info.periodEnd)}` : ''}`;
+        if (s.membershipActive === true || info.status === 'active') {
+          return `Paid${s.paidAmount || s.membershipFee ? ` ($${s.paidAmount || s.membershipFee})` : ''}${info.periodEnd ? ` - expires ${fmt(info.periodEnd)}` : ''}${cancelNote}`;
+        }
+        if (s.membershipActive === false) return 'Not paid (basic)';
+        if (s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid') {
+          return s.paidAmount || s.membershipFee ? `Paid ($${s.paidAmount || s.membershipFee})` : 'Paid';
+        }
+        return 'Not paid';
+      })(),
       membershipColor: (s.trialActive || s.membershipActive === true ||
+          membershipStatusInfo(s).status === 'trialing' ||
           (s.membershipActive === undefined && Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')))
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
         : 'bg-rose-50 text-rose-700 border-rose-200/80 font-bold',
@@ -164,8 +173,7 @@ export default function StudiosView({ networkSettings }) {
       address: s.address,
       bio: s.bio,
       specialties: s.specialties,
-      hasConflict: Boolean(s.hasConflict),
-      ...s
+      hasConflict: Boolean(s.hasConflict)
     };
   });
 
@@ -787,6 +795,7 @@ export default function StudiosView({ networkSettings }) {
           fetchStudios();
         }}
         membershipFee={networkSettings?.membershipFee || '300'}
+        trialDays={networkSettings?.trialDays}
         studioSpacing={networkSettings?.studioSpacing || '5'}
       />
 

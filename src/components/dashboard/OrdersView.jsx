@@ -98,14 +98,19 @@ export default function OrdersView() {
   }, [statusFilter, studioFilter, searchQuery]);
 
   const currentOrders = (liveOrders || []).map(o => {
-    const rawStatus = o.status || 'Quote requested';
-    const displayStatus = 
+    // Offline flow: quote accepted means the order is simply In progress.
+    // Legacy 'Paid'/'Quote accepted' statuses are shown as In progress and
+    // no payment status is displayed -- the customer pays the studio offline.
+    const backendStatus = o.status || 'Quote requested';
+    const rawStatus = ['Paid', 'Quote accepted', 'Accepted'].includes(backendStatus)
+      ? 'In progress' : backendStatus;
+    const displayStatus =
       rawStatus === 'Quote requested' ? 'New request' :
       rawStatus === 'Quote ready' ? 'Quote sent' :
       rawStatus;
 
     const statusColor = 
-      (rawStatus === 'Completed' || rawStatus === 'Paid') ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' :
+      rawStatus === 'Completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' :
       rawStatus === 'Ready for pickup' ? 'bg-purple-50 text-purple-700 border-purple-200/80' :
       rawStatus === 'In progress' ? 'bg-sky-50 text-sky-700 border-sky-200/80' :
       (rawStatus === 'Quote ready' || rawStatus === 'Quote sent') ? 'bg-blue-50 text-blue-700 border-blue-200/80' :
@@ -122,7 +127,7 @@ export default function OrdersView() {
       displayStatus: displayStatus,
       statusColor: statusColor,
       amount: o.price ? ('$' + o.price) : 'Pending',
-      subStatus: o.isPaid || o.paymentStatus === 'paid' ? 'Paid' : o.paymentStatus ? `Payment ${o.paymentStatus}` : (o.fittingDate ? `Fitting: ${o.fittingDate}` : ''),
+      subStatus: o.fittingDate ? `Fitting: ${o.fittingDate}` : '',
       raw: {
         ...o,
         amount: o.price ? ('$' + o.price) : 'Pending quote',
@@ -178,7 +183,7 @@ export default function OrdersView() {
             All orders
           </h1>
           <p className="text-[13.5px] text-slate-500 font-normal mt-1 leading-relaxed">
-            A network-wide view of requests, payments, and fulfillment.
+            A network-wide view of quote requests and fulfillment. Customer payment is offline, directly with the studio.
           </p>
         </div>
 
@@ -234,8 +239,8 @@ export default function OrdersView() {
             <option value="quote requested">Quote requested</option>
             <option value="quote ready">Quote ready</option>
             <option value="quote sent">Quote sent</option>
-            <option value="paid">Paid</option>
             <option value="in progress">In progress</option>
+            <option value="ready for pickup">Ready for pickup</option>
             <option value="completed">Completed</option>
           </select>
 

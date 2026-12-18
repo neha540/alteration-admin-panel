@@ -52,6 +52,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const [targetSuspendStudioId, setTargetSuspendStudioId] = useState(null);
   const [networkSettings, setNetworkSettings] = useState({
     membershipFee: '300',
+    trialDays: 14,
     studioSpacing: '5',
     supportEmail: 'support@alterationconnect.example'
   });
@@ -75,11 +76,13 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
     adminDataService.getSettings().then(s => {
       if (s) {
         const nextFee = String(s.membershipFee || '300');
+        const nextTrialDays = s.trialDays !== undefined && s.trialDays !== null ? Number(s.trialDays) : 14;
         const nextSpacing = String(s.studioSpacing || '5');
         const nextEmail = s.supportEmail || 'support@alterationconnect.example';
         setNetworkSettings(prev => {
           if (
             prev.membershipFee === nextFee &&
+            prev.trialDays === nextTrialDays &&
             prev.studioSpacing === nextSpacing &&
             prev.supportEmail === nextEmail
           ) {
@@ -87,6 +90,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
           }
           return {
             membershipFee: nextFee,
+            trialDays: nextTrialDays,
             studioSpacing: nextSpacing,
             supportEmail: nextEmail
           };
@@ -109,6 +113,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
       if (e?.detail) {
         setNetworkSettings({
           membershipFee: String(e.detail.membershipFee || '300'),
+          trialDays: e.detail.trialDays !== undefined && e.detail.trialDays !== null ? Number(e.detail.trialDays) : 14,
           studioSpacing: String(e.detail.studioSpacing || '5'),
           supportEmail: e.detail.supportEmail || 'support@alterationconnect.example'
         });
@@ -163,7 +168,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
     { key: 'orders', label: 'All orders', icon: FileText, breadcrumb: 'All orders' },
     { key: 'territories', label: 'Territories', icon: Map, breadcrumb: 'Territories' },
     { key: 'subscriptions', label: 'Subscriptions', icon: CreditCard, breadcrumb: 'Subscriptions' },
-    { key: 'payments', label: 'Payments', icon: CreditCard, breadcrumb: 'Payments' },
+    { key: 'payments', label: 'Membership payments', icon: CreditCard, breadcrumb: 'Membership payments' },
     { key: 'customers', label: 'Customers', icon: Users, breadcrumb: 'Customers' },
     { key: 'reviews', label: 'Reviews', icon: Star, breadcrumb: 'Reviews' },
     { key: 'faqs', label: 'FAQs & Help', icon: HelpCircle, breadcrumb: 'FAQs & Help' },

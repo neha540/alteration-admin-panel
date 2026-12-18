@@ -33,9 +33,9 @@ export default function OrderDetailModal({
     title: order?.title || rawOrder.title || 'Alteration order',
     studio: order?.studio || rawOrder.studioName || '—',
     amount: order?.amount || (rawOrder.price ? `$${rawOrder.price}` : 'Pending quote'),
-    status: order?.status || rawOrder.status || 'Quote requested',
-    isPaid: Boolean(order?.isPaid || rawOrder.isPaid || rawOrder.paymentStatus === 'paid'),
-    paymentStatus: order?.paymentStatus || rawOrder.paymentStatus || '',
+    // Offline flow: legacy 'Paid'/'Quote accepted' means In progress.
+    status: ['Paid', 'Quote accepted', 'Accepted'].includes(order?.status || rawOrder.status)
+      ? 'In progress' : (order?.status || rawOrder.status || 'Quote requested'),
     completionDate: order?.completionDate || rawOrder.completionDate || rawOrder.targetCompletion || ''
   };
 
@@ -59,7 +59,6 @@ export default function OrderDetailModal({
   const getStatusColor = (status) => {
     switch (status) {
       case 'Completed':
-      case 'Paid':
         return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
       case 'In progress':
         return 'bg-sky-50 text-sky-700 border-sky-200/80';
@@ -76,10 +75,10 @@ export default function OrderDetailModal({
   };
 
   const isStep1Done = true;
-  const isStep2Done = ['Quote ready', 'Quote sent', 'In progress', 'Paid', 'Ready for pickup', 'Completed'].includes(orderStatus);
+  const isStep2Done = ['Quote ready', 'Quote sent', 'In progress', 'Ready for pickup', 'Completed'].includes(orderStatus);
   const isStep2Active = ['Quote ready', 'Quote sent'].includes(orderStatus);
   const isStep3Done = ['Ready for pickup', 'Completed'].includes(orderStatus);
-  const isStep3Active = ['In progress', 'Paid'].includes(orderStatus);
+  const isStep3Active = orderStatus === 'In progress';
   const isStep4Done = orderStatus === 'Completed';
   const isStep4Active = orderStatus === 'Ready for pickup';
 
@@ -137,7 +136,7 @@ export default function OrderDetailModal({
               {currentOrder.amount}
             </span>
             <span className="text-xs text-slate-400 font-medium">
-              {currentOrder.isPaid ? 'Paid' : currentOrder.paymentStatus ? `Payment ${currentOrder.paymentStatus}` : orderStatus === 'Completed' ? 'Completed order' : 'Payment not recorded'}
+              {orderStatus === 'Completed' ? 'Completed order' : 'Customer pays the studio offline'}
             </span>
           </div>
 
@@ -203,7 +202,7 @@ export default function OrderDetailModal({
                 </span>
               </div>
 
-              {/* Step 3: Payment / Work */}
+              {/* Step 3: In progress (quote accepted) */}
               <div className="flex flex-col items-center relative z-10">
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-2xs ${isStep3Done
                   ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
@@ -214,7 +213,7 @@ export default function OrderDetailModal({
                   {isStep3Done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : '3'}
                 </div>
                 <span className={`text-[11px] mt-1.5 ${isStep3Active ? 'text-slate-900 font-bold' : 'text-slate-500 font-medium'}`}>
-                  Payment
+                  In progress
                 </span>
               </div>
 

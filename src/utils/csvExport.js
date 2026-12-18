@@ -30,7 +30,6 @@ export function downloadCsvFile(filename, headers, rows) {
 export function formatAdminOrderForCsv(order) {
   const o = order?.raw || order || {};
   const price = o.price ? (String(o.price).startsWith('$') ? o.price : `$${o.price}`) : 'Pending';
-  const isPaid = Boolean(o.isPaid || o.paymentStatus === 'paid');
   const title = o.title || (o.garment && o.alterationType ? `${o.garment} - ${o.alterationType}` : (o.garment || 'Alteration request'));
   
   let formattedDate = 'N/A';
@@ -49,9 +48,8 @@ export function formatAdminOrderForCsv(order) {
     o.customerEmail || '',
     o.customerPhone || '',
     title,
-    o.status || 'New request',
+    ['Paid', 'Quote accepted', 'Accepted'].includes(o.status) ? 'In progress' : (o.status || 'New request'),
     price,
-    isPaid ? 'Paid' : 'Unpaid',
     o.fittingDate || 'N/A',
     o.completionDate || o.targetCompletion || 'N/A',
     formattedDate,
@@ -68,7 +66,6 @@ export const ADMIN_ORDER_CSV_HEADERS = [
   'Garment / Service',
   'Order Status',
   'Amount',
-  'Payment Status',
   'Fitting Appointment',
   'Target Completion',
   'Created Date',
@@ -105,7 +102,7 @@ export const ADMIN_SUBSCRIPTION_CSV_HEADERS = [
   'Postal Code',
   'Membership Fee',
   'Billing Cycle',
-  'Payment Status',
+  'Membership Status',
   'Studio Approval Status',
   'Joined Date'
 ];

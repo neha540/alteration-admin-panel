@@ -3,8 +3,9 @@ import { ArrowLeft, Download, Loader2, X } from 'lucide-react';
 import { adminDataService } from '../../services/adminDataService';
 import { downloadReceipt } from '../../utils/receipt';
 import {
-  formatDateTime, formatMoney, formatRecordMoney, prettyStatus, recordDate,
-  recordId, recordStatus, statusBadgeClass
+  formatDateTime, formatMoney, formatRecordMoney, isMembershipRecord,
+  membershipStatusInfo, prettyStatus, recordDate, recordId, recordStatus,
+  statusBadgeClass
 } from '../../utils/financial';
 
 export default function StudioMembershipModal({
@@ -29,33 +30,26 @@ export default function StudioMembershipModal({
       .filter(Boolean).join(', ') || '—';
 
   const hasWaiver = Boolean(currentStudio.pilotWaiver || currentStudio.waiverApproved || currentStudio.waiverGranted);
-  const subscriptionStatus = String(currentStudio.subscriptionStatus || '').toLowerCase();
-  // Paid only from explicit payment/subscription state — approval alone is not payment.
-  const isTrial = Boolean(currentStudio.trialActive);
-  const isExpired = Boolean(currentStudio.membershipExpired || currentStudio.expired ||
-    subscriptionStatus === 'expired' || currentStudio.effectiveMembershipStatus === 'expired');
-  const isPaid = Boolean(
-    currentStudio.membershipActive === true ||
-    (currentStudio.membershipActive === undefined && !isExpired && (
-      currentStudio.membershipPaid === true ||
-      currentStudio.paymentStatus === 'paid' ||
-      currentStudio.membership === 'Paid' ||
-      ['active', 'paid', 'trialing'].includes(subscriptionStatus)))
-  );
+  const info = membershipStatusInfo(currentStudio);
+  const isTrial = info.status === 'trialing';
+  const isExpired = info.status === 'expired';
+  const isPastDue = info.status === 'past_due';
+  const isCanceled = info.status === 'canceled';
+  const isPaid = info.status === 'active' || currentStudio.membershipActive === true;
   const membershipStatus = hasWaiver && !isPaid && !isTrial
     ? 'Pilot waiver'
     : isTrial
-      ? 'Free trial'
+      ? 'Trialing'
       : isPaid
-        ? 'Paid'
-        : isExpired
-          ? 'Expired (basic)'
-          : prettyStatus(currentStudio.subscriptionStatus || currentStudio.membership || 'Payment required');
-  const expiryRaw = currentStudio.membershipExpiryDate || currentStudio.expiryDate ||
+        ? 'Active'
+        : info.label;
+  const expiryRaw = info.dateValue || currentStudio.membershipExpiryDate || currentStudio.expiryDate ||
     currentStudio.currentPeriodEnd || currentStudio.membershipCurrentPeriodEnd ||
     currentStudio.trialEndsAt || null;
   const expiryText = expiryRaw
     ? formatDateTime(expiryRaw) : null;
+  const expiryLabel = info.dateLabel ||
+    (isTrial ? 'Trial ends' : isExpired ? 'Membership expired' : 'Membership expiry / renewal');
 
   const approvalStatus = currentStudio.approval || currentStudio.status || currentStudio.reviewStatus || '—';
   const listingText = currentStudio.listing === 'Live' || currentStudio.listing === 'Listing live'
@@ -82,7 +76,7 @@ export default function StudioMembershipModal({
         // Keep only records that actually belong to this studio when the
         // backend returns identifying fields; never show another studio's
         // payment as this studio's receipt.
-        const mine = result.items.filter((record) => {
+        const mine = result.items.filter(isMembershipRecord).filter((record) => {
           const recordStudioId = record.studioId || (record.studio && typeof record.studio === 'object' ? record.studio.id : undefined);
           const recordEmail = record.studioEmail || record.billingEmail || record.email ||
             (record.studio && typeof record.studio === 'object' ? record.studio.email : undefined);
@@ -174,10 +168,29 @@ export default function StudioMembershipModal({
             {expiryText && (
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <span className="text-slate-500 font-medium">
-                  {isTrial ? 'Free trial ends' : isExpired ? 'Membership expired' : 'Membership expiry / renewal'}
+                  {expiryLabel}
                 </span>
                 <span className="font-bold text-slate-900">{expiryText}</span>
               </div>
+            )}
+            {info.cancelAtPeriodEnd && (
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <span className="text-slate-500 font-medium">Cancellation</span>
+                <span className="font-bold text-amber-700">Cancels at period end</span>
+              </div>
+            )}
+            {(isTrial || isPaid) && !info.cancelAtPeriodEnd && (
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                {isTrial
+                  ? 'Card is on file from Stripe Checkout. The monthly fee auto-debits when the trial ends, then every month until the studio cancels in the Stripe billing portal.'
+                  : 'The monthly fee auto-debits from the card on file until the studio cancels in the Stripe billing portal.'}
+              </p>
+            )}
+            {isPastDue && (
+              <p className="text-[11px] text-rose-600 leading-relaxed">The latest auto-debit failed. The studio must update its card in the Stripe billing portal.</p>
+            )}
+            {isCanceled && (
+              <p className="text-[11px] text-slate-500 leading-relaxed">Subscription canceled. The studio is on the basic listing unless it subscribes again.</p>
             )}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Monthly plan fee</span>

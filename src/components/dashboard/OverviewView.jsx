@@ -11,7 +11,7 @@ import {
 import { adminDataService } from '../../services/adminDataService';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
-import { formatMoney, summaryValue } from '../../utils/financial';
+import { formatMoney, membershipStatusInfo, summaryValue } from '../../utils/financial';
 
 export default function OverviewView({ onNavigateTab, networkSettings }) {
   const [studios, setStudios] = useState([]);
@@ -115,16 +115,14 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   const currentSpacing = liveSettings?.studioSpacing || networkSettings?.studioSpacing || '5';
   // Financial figures come only from the backend summary; never estimated
   // from studio count x plan fee.
-  const totalCollected = summaryValue(financialSummary, ['totalCollected', 'totalRevenue', 'grossRevenue', 'revenue', 'collected']);
+  const totalCollected = summaryValue(financialSummary, ['membershipRevenueTotal', 'subscriptionRevenueTotal', 'membershipRevenue', 'subscriptionRevenue', 'subscriptionsTotal', 'totalCollected']);
   const financialCards = [
-    { label: 'Order payments', value: summaryValue(financialSummary, ['orderPaymentsTotal', 'orderRevenue', 'ordersTotal', 'orderPayments']) },
-    { label: 'Subscription revenue', value: summaryValue(financialSummary, ['subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue']) },
-    { label: 'Studio earnings', value: summaryValue(financialSummary, ['studioEarningsTotal', 'totalStudioEarnings', 'studioEarnings', 'earningsTotal']) },
-    { label: 'Pending payouts', value: summaryValue(financialSummary, ['pendingPayoutsTotal', 'pendingPayoutsAmount', 'pendingPayouts']) },
-    { label: 'Completed payouts', value: summaryValue(financialSummary, ['completedPayoutsTotal', 'paidPayoutsTotal', 'completedPayouts', 'payoutsTotal']) },
-    { label: 'Refunds', value: summaryValue(financialSummary, ['refundsTotal', 'totalRefunded', 'refundTotal', 'refundsAmount']) },
-    { label: 'Failed payments', value: summaryValue(financialSummary, ['failedPaymentsCount', 'failedCount', 'failedPayments']), count: true },
-    { label: 'Manual transactions', value: summaryValue(financialSummary, ['manualTransactionsTotal', 'manualTotal', 'manualTransactions']) }
+    { label: 'Membership revenue', value: totalCollected },
+    { label: 'Active subscriptions', value: summaryValue(financialSummary, ['activeSubscriptions', 'activeMemberships', 'paidMemberships', 'subscriptionsActive', 'activeCount']), count: true },
+    { label: 'Trialing', value: summaryValue(financialSummary, ['trialingSubscriptions', 'trialingCount', 'trialSubscriptions', 'freeTrialCount', 'trialsActive']), count: true },
+    { label: 'Past due', value: summaryValue(financialSummary, ['pastDueSubscriptions', 'pastDueCount', 'past_dueCount']), count: true },
+    { label: 'Canceled / expired', value: summaryValue(financialSummary, ['canceledSubscriptions', 'cancelledSubscriptions', 'expiredSubscriptions', 'canceledOrExpiredCount', 'expiredCount']), count: true },
+    { label: 'Failed membership payments', value: summaryValue(financialSummary, ['failedPaymentsCount', 'failedCount', 'failedPayments']), count: true }
   ];
   const customersCount = customers.length;
 
@@ -142,9 +140,15 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
 
   const getStudioStatusText = (studio) => {
     const isConflict = Boolean(studio.hasConflict);
-    const isPaid = Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid');
+    const info = membershipStatusInfo(studio);
     const territoryText = isConflict ? 'Territory conflict' : 'Territory clear';
-    const membershipText = isPaid ? 'Membership paid' : 'Not paid';
+    const membershipText = info.status === 'trialing'
+      ? `Trialing${info.trialEnd ? ` (trial ends ${new Date(info.trialEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})` : ''}`
+      : info.status === 'active' ? 'Membership active'
+      : info.status === 'past_due' ? 'Membership past due'
+      : info.status === 'canceled' ? 'Membership canceled'
+      : info.status === 'expired' ? 'Membership expired'
+      : 'Not paid';
     return `${territoryText} · ${membershipText}`;
   };
 
@@ -446,7 +450,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
             </span>
           </div>
           <span className="text-xs text-slate-500 block mt-1.5 font-medium">
-            Total collected (payments summary)
+            Membership revenue (Stripe)
           </span>
         </div>
 
@@ -468,28 +472,28 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
         </div>
       </div>
 
-      {/* Financial summary from backend payments summary */}
+      {/* Membership summary from backend summary (Stripe membership only) */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-2xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">Financial summary</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Live figures from the payments backend. “—” means not reported.</p>
+            <h2 className="text-sm sm:text-base font-bold text-slate-900">Membership payments</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Stripe studio membership only. Customer order payments are offline.</p>
           </div>
           <button
             type="button"
             onClick={() => onNavigateTab && onNavigateTab('payments')}
             className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition cursor-pointer inline-flex items-center gap-1 self-start sm:self-auto"
           >
-            <span>Open payments</span>
+            <span>Open membership payments</span>
             <span>→</span>
           </button>
         </div>
         {financialError && (
           <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-            Financial summary unavailable: {financialError}
+            Membership summary unavailable: {financialError}
           </p>
         )}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-5">
           {financialCards.map((card) => (
             <div key={card.label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
               <div className="text-lg font-bold text-slate-900">

@@ -27,11 +27,14 @@ import {
 
 /**
  * Membership step (admin-created studio). No card is collected here: the
- * studio is registered unpaid with a basic listing and activates the monthly
- * subscription itself through Stripe Hosted Checkout in the Studio Panel.
- * Premium unlocks only after Stripe confirms payment to the backend.
+ * studio is registered unpaid with a basic listing. The owner then adds a
+ * card upfront through Stripe Checkout in the Studio Panel, gets the free
+ * trial, and the monthly fee auto-debits after the trial until the studio
+ * cancels in the Stripe billing portal.
  */
-function StudioMembershipStep({ formData, fee, spacing = '5', setStep, handleExecuteRegistration, isSubmitting }) {
+function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', setStep, handleExecuteRegistration, isSubmitting }) {
+  const trial = Number(trialDays);
+  const hasTrial = Number.isFinite(trial) && trial > 0;
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
       <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1">
@@ -46,12 +49,13 @@ function StudioMembershipStep({ formData, fee, spacing = '5', setStep, handleExe
           </div>
           <div className="pt-2 border-t border-blue-200/60 text-xs text-slate-700 space-y-1.5 font-normal">
             <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{spacing}-mile protected territory radius spacing</span></div>
-            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>Monthly subscription managed securely through Stripe</span></div>
+            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `${trial}-day free trial, card taken upfront in Stripe Checkout` : 'Card taken upfront in Stripe Checkout, first payment due at checkout'}</span></div>
+            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `Then $${fee}/month auto-debits after the trial, every month until the studio cancels in the Stripe billing portal` : `$${fee}/month auto-debits every month until the studio cancels in the Stripe billing portal`}</span></div>
           </div>
         </div>
         <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2 text-xs text-slate-600 leading-relaxed font-normal">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <span>This studio will be registered <strong>unpaid</strong> with a basic public listing. The studio owner activates premium membership through Stripe Hosted Checkout in the Studio Panel.</span>
+          <span>This studio will be registered <strong>unpaid</strong> with a basic public listing. No card is collected in admin. The studio owner starts {hasTrial ? `the ${trial}-day free trial` : 'the membership'} by adding a card in Stripe Checkout in the Studio Panel; premium unlocks after Stripe confirms the subscription.</span>
         </div>
       </div>
       <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
@@ -71,6 +75,7 @@ export default function StudioRegistrationModal({
   isOpen,
   onClose,
   membershipFee = '300',
+  trialDays = 14,
   studioSpacing = '5'
 }) {
   const fileInputRef = useRef(null);
@@ -94,6 +99,7 @@ export default function StudioRegistrationModal({
   };
 
   const [fee, setFee] = useState(membershipFee || '300');
+  const [trial, setTrial] = useState(trialDays !== undefined && trialDays !== null ? Number(trialDays) : 14);
   const [spacing, setSpacing] = useState(studioSpacing || '5');
   const [step, setStep] = useState('details'); // 'details' | 'payment'
   const [formData, setFormData] = useState(initialFormState);
@@ -191,12 +197,16 @@ export default function StudioRegistrationModal({
       if (studioSpacing) {
         setSpacing(String(studioSpacing));
       }
+      if (trialDays !== undefined && trialDays !== null) {
+        setTrial(Number(trialDays));
+      }
       studioService.getSettings().then((s) => {
         if (s?.membershipFee) setFee(String(s.membershipFee));
+        if (s?.trialDays !== undefined && s?.trialDays !== null) setTrial(Number(s.trialDays));
         if (s?.studioSpacing) setSpacing(String(s.studioSpacing));
       });
     }
-  }, [isOpen, membershipFee, studioSpacing]);
+  }, [isOpen, membershipFee, trialDays, studioSpacing]);
 
   if (!isOpen) return null;
 
@@ -443,6 +453,7 @@ export default function StudioRegistrationModal({
             <StudioMembershipStep
                 formData={formData}
                 fee={fee}
+                trialDays={trial}
                 spacing={spacing}
                 setStep={setStep}
                 handleExecuteRegistration={handleExecuteRegistration}
@@ -464,7 +475,7 @@ export default function StudioRegistrationModal({
                   <Briefcase className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold text-slate-900">${fee}/month</span> for your studio
-                    listing, quotes, chat, and order management. Your listing goes live after
+                    listing, quotes, chat, and order management.{trial > 0 ? ` Includes a ${trial}-day free trial: the owner adds a card upfront in Stripe Checkout, then the fee auto-debits monthly after the trial until canceled in the Stripe billing portal.` : ' The owner adds a card upfront in Stripe Checkout and the fee auto-debits monthly until canceled in the Stripe billing portal.'} Your listing goes live after
                     approval, a clear territory, and an active membership.
                   </div>
                 </div>
@@ -762,7 +773,7 @@ export default function StudioRegistrationModal({
                     className="text-xs text-slate-600 leading-tight cursor-pointer"
                   >
                     My business operates in the United States. I understand the {spacing}-mile minimum
-                    spacing and the ${fee}/month membership.
+                    spacing and the ${fee}/month membership{trial > 0 ? ` after the ${trial}-day free trial (card upfront, auto-debit monthly until canceled in the Stripe billing portal)` : ' (card upfront, auto-debit monthly until canceled in the Stripe billing portal)'}.
                   </label>
                 </div>
               </div>

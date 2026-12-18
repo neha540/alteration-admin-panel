@@ -128,6 +128,7 @@ export default function NetworkSettingsView() {
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+            <p className="text-[11px] text-slate-500 mt-1.5">Charged by Stripe auto-debit every month after the free trial, until the studio cancels in the Stripe billing portal.</p>
           </div>
 
           {/* Free trial days */}
@@ -145,7 +146,7 @@ export default function NetworkSettingsView() {
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
-            <p className="text-[11px] text-slate-500 mt-1.5">New and claimed studios get premium free for these days. 0 = no trial. Applies to new trials.</p>
+            <p className="text-[11px] text-slate-500 mt-1.5">The studio adds its card upfront in Stripe Checkout, pays nothing during the trial, then the monthly membership fee is auto-debited when the trial ends. 0 = no trial (first payment at checkout). Applies to new trials.</p>
           </div>
 
           {/* Default discovery radius (miles) */}
@@ -196,7 +197,7 @@ export default function NetworkSettingsView() {
 
         {/* Notice Card matching Figma */}
         <div className="p-4 rounded-xl bg-[#F4F7F2] border border-[#DFE6DC] text-xs text-slate-600 leading-relaxed">
-          Membership price changes apply to <strong className="font-semibold text-slate-800">new studio applications only</strong>; existing studio plans, quotes, and payments are not changed. Every listing still needs admin approval.
+          Membership fee and trial-day changes apply to <strong className="font-semibold text-slate-800">new studio applications only</strong>; existing subscriptions keep their current terms until they cancel in the Stripe billing portal. Stripe is used only for studio membership -- customer order payments are offline. Every listing still needs admin approval.
         </div>
 
         {/* Action Button matching Image 19 */}

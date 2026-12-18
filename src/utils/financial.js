@@ -23,9 +23,8 @@ export const parseMoneyValue = (value) => {
 // Returns major-unit number or null when the record carries no amount.
 export const recordAmount = (record, extraKeys = []) => {
   if (!record || typeof record !== 'object') return null;
-  // Explicit keys win first: earnings rows carry amountCents (gross/net) plus
-  // stripeFees/pendingBalance/availableBalance -- reading amountCents first
-  // made Fees/Pending/Available all show the earnings amount ($30).
+  // Explicit keys win first so a caller asking for a specific amount field
+  // never silently gets a different amount from the same record.
   for (const key of extraKeys) {
     const raw = record[key];
     if (raw === undefined || raw === null || raw === '') continue;
@@ -48,8 +47,7 @@ export const recordAmount = (record, extraKeys = []) => {
   }
   return parseMoneyValue(firstValue(record, [
     'amount', 'total', 'totalAmount', 'paidAmount', 'amountPaid', 'fee',
-    'membershipFee', 'subscriptionFee', 'price', 'grossAmount', 'gross',
-    'netAmount', 'net', 'value', 'balance'
+    'membershipFee', 'subscriptionFee', 'price', 'value'
   ]));
 };
 
@@ -119,13 +117,12 @@ export const recordDate = (record) => firstValue(record, [
 export const recordId = (record) => firstValue(record, [
   'id', '_id', 'paymentId', 'stripePaymentIntentId', 'paymentIntentId',
   'stripeChargeId', 'chargeId', 'stripeSubscriptionId', 'subscriptionId',
-  'stripeAccountId', 'connectAccountId', 'accountId', 'payoutId',
-  'stripePayoutId', 'refundId', 'stripeRefundId', 'transactionId', 'reference'
+  'stripeInvoiceId', 'invoiceId', 'transactionId', 'reference'
 ]);
 
 export const recordStatus = (record) => String(firstValue(record, [
-  'status', 'paymentStatus', 'subscriptionStatus', 'payoutStatus',
-  'onboardingStatus', 'connectStatus', 'state'
+  'subscriptionStatus', 'membershipSubscriptionStatus', 'status',
+  'paymentStatus', 'effectiveMembershipStatus', 'state'
 ]) || '').trim();
 
 export const prettyStatus = (status) => {
@@ -136,17 +133,14 @@ export const prettyStatus = (status) => {
 
 export const statusBadgeClass = (status) => {
   const s = String(status || '').toLowerCase();
-  if (/(succeed|paid|complete|active|enabled|verified|approved|collected|settled)/.test(s)) {
-    return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
+  if (/(trialing|free trial|cancels at period end|pending|processing|incomplete|required|action|review|scheduled)/.test(s)) {
+    return 'bg-amber-50 text-amber-700 border-amber-200/80';
   }
-  if (/(fail|declin|error|cancel|rejected|past_due|past due|unpaid|disabled|restricted)/.test(s)) {
+  if (/(fail|declin|error|cancel|rejected|past_due|past due|unpaid|expired|disabled|restricted)/.test(s)) {
     return 'bg-rose-50 text-rose-700 border-rose-200/80';
   }
-  if (/(refund|partial)/.test(s)) {
-    return 'bg-purple-50 text-purple-700 border-purple-200/80';
-  }
-  if (/(pending|processing|incomplete|trial|required|action|onboarding|review|scheduled|in_transit|in transit)/.test(s)) {
-    return 'bg-amber-50 text-amber-700 border-amber-200/80';
+  if (/(succeed|paid|complete|active|enabled|verified|approved|collected|settled)/.test(s)) {
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
   }
   return 'bg-slate-50 text-slate-700 border-slate-200';
 };
@@ -175,3 +169,83 @@ export const partyEmail = (record) => {
 export const recordType = (record, fallback = '') => String(firstValue(record, [
   'type', 'category', 'kind', 'paymentType', 'recordType', 'source'
 ]) || fallback || '').trim();
+
+// ---- Studio membership (the only Stripe flow; customer orders are offline) ----
+
+const truthyFlag = (value) => value === true || value === 'true' || value === 1;
+
+export const cancelAtPeriodEnd = (record) => truthyFlag(firstValue(record, [
+  'cancelAtPeriodEnd', 'cancel_at_period_end', 'cancelsAtPeriodEnd',
+  'membershipCancelAtPeriodEnd', 'subscriptionCancelAtPeriodEnd'
+]));
+
+export const trialEndDate = (record) => firstValue(record, [
+  'trialEndsAt', 'trialEnd', 'trial_end', 'trialEndDate', 'membershipTrialEndsAt'
+]);
+
+export const periodEndDate = (record) => firstValue(record, [
+  'currentPeriodEnd', 'membershipCurrentPeriodEnd', 'membershipExpiryDate',
+  'expiryDate', 'nextBillingDate', 'renewalDate', 'periodEnd',
+  'current_period_end', 'cancelAt', 'canceledAt', 'cancelledAt'
+]);
+
+// Normalised membership state, tolerant of missing/renamed backend fields.
+// Returns the raw status, a display label, and the date that matters for
+// that state (trial end while trialing, period end otherwise).
+export const membershipStatusInfo = (record) => {
+  const raw = String(firstValue(record, [
+    'subscriptionStatus', 'membershipSubscriptionStatus',
+    'effectiveMembershipStatus', 'status', 'membershipStatus'
+  ]) || '').trim().toLowerCase();
+  const trialEnd = trialEndDate(record) || null;
+  const periodEnd = periodEndDate(record) || null;
+  const cancels = cancelAtPeriodEnd(record);
+  const isTrial = truthyFlag(record?.trialActive) || raw === 'trialing' || raw === 'trial' || record?.source === 'trial';
+  const isExpired = truthyFlag(record?.membershipExpired) || truthyFlag(record?.expired) || raw === 'expired';
+
+  let status = raw;
+  let label;
+  if (isTrial) { status = 'trialing'; label = 'Trialing'; }
+  else if (isExpired) { status = 'expired'; label = 'Expired (basic)'; }
+  else if (raw === 'past_due' || raw === 'past due') { status = 'past_due'; label = 'Past due'; }
+  else if (raw === 'canceled' || raw === 'cancelled') { status = 'canceled'; label = 'Canceled'; }
+  else if (raw === 'active' || raw === 'paid' || truthyFlag(record?.membershipActive) ||
+      truthyFlag(record?.membershipPaid) || record?.paymentStatus === 'paid' ||
+      record?.membership === 'Paid') {
+    // Note: a studio record's generic status may be its approval state
+    // ('Approved'), so explicit paid flags must win over that raw value.
+    status = 'active'; label = 'Active';
+  } else if (raw && !['approved', 'pending', 'in review', 'suspended', 'declined'].includes(raw)) {
+    label = prettyStatus(raw);
+  } else { status = 'inactive'; label = 'Payment required (basic)'; }
+
+  let dateLabel = '';
+  let dateValue = null;
+  if (status === 'trialing') { dateLabel = 'Trial ends'; dateValue = trialEnd || periodEnd; }
+  else if (cancels && (status === 'active' || status === 'trialing')) {
+    dateLabel = 'Cancels on'; dateValue = periodEnd || trialEnd;
+  } else if (status === 'expired') { dateLabel = 'Expired on'; dateValue = periodEnd || trialEnd; }
+  else if (status === 'canceled') { dateLabel = 'Ended on'; dateValue = periodEnd; }
+  else if (status === 'past_due') { dateLabel = 'Period ended'; dateValue = periodEnd; }
+  else if (status === 'active') { dateLabel = 'Renews / expires'; dateValue = periodEnd; }
+
+  return {
+    status,
+    label,
+    trialEnd,
+    periodEnd,
+    cancelAtPeriodEnd: cancels,
+    dateLabel,
+    dateValue
+  };
+};
+
+// Membership-only filter: drops any non-membership payment record an older
+// backend might still return (order/manual/other types). Records with no
+// type are kept -- the endpoint itself is membership-scoped.
+export const isMembershipRecord = (record) => {
+  if (!record || typeof record !== 'object') return false;
+  const type = String(firstValue(record, ['type', 'category', 'kind', 'paymentType', 'recordType']) || '').toLowerCase();
+  if (!type) return true;
+  return /(membership|subscription|trial|invoice)/.test(type);
+};
