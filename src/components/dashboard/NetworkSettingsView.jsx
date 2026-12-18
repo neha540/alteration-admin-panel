@@ -195,11 +195,6 @@ export default function NetworkSettingsView() {
           </div>
         </div>
 
-        {/* Notice Card matching Figma */}
-        <div className="p-4 rounded-xl bg-[#F4F7F2] border border-[#DFE6DC] text-xs text-slate-600 leading-relaxed">
-          Membership fee and trial-day changes apply to <strong className="font-semibold text-slate-800">new studio applications only</strong>; existing subscriptions keep their current terms until they cancel in the Stripe billing portal. Stripe is used only for studio membership -- customer order payments are offline. Every listing still needs admin approval.
-        </div>
-
         {/* Action Button matching Image 19 */}
         <div className="pt-5 border-t border-slate-100 flex justify-end">
           <button
