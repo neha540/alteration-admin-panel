@@ -139,10 +139,21 @@ export default function StudiosView({ networkSettings }) {
         : isSuspended
           ? 'bg-rose-50 text-rose-700 border-rose-200/80'
           : 'bg-amber-50 text-amber-700 border-amber-200/80',
-      membership: Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')
-        ? (s.paidAmount || s.membershipFee ? `Paid ($${s.paidAmount || s.membershipFee})` : 'Paid')
-        : 'Not paid',
-      membershipColor: Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')
+      // Backend effective state: trial = premium until trial end, expired =
+      // basic, paid = active with its expiry/renewal date.
+      membership: s.trialActive
+        ? `Free trial${s.trialEndsAt ? ` (ends ${new Date(s.trialEndsAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})` : ''}`
+        : s.membershipActive === true
+          ? `Paid${s.paidAmount || s.membershipFee ? ` ($${s.paidAmount || s.membershipFee})` : ''}${s.membershipExpiryDate ? ` · expires ${new Date(s.membershipExpiryDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}`
+          : (s.membershipExpired || s.effectiveMembershipStatus === 'expired')
+            ? `Expired (basic)${s.membershipExpiryDate ? ` · ${new Date(s.membershipExpiryDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}`
+            : s.membershipActive === false
+              ? 'Not paid (basic)'
+              : Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')
+                ? (s.paidAmount || s.membershipFee ? `Paid ($${s.paidAmount || s.membershipFee})` : 'Paid')
+                : 'Not paid',
+      membershipColor: (s.trialActive || s.membershipActive === true ||
+          (s.membershipActive === undefined && Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')))
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
         : 'bg-rose-50 text-rose-700 border-rose-200/80 font-bold',
       listing: isApproved ? 'Live' : 'Hidden',

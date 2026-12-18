@@ -31,17 +31,31 @@ export default function StudioMembershipModal({
   const hasWaiver = Boolean(currentStudio.pilotWaiver || currentStudio.waiverApproved || currentStudio.waiverGranted);
   const subscriptionStatus = String(currentStudio.subscriptionStatus || '').toLowerCase();
   // Paid only from explicit payment/subscription state — approval alone is not payment.
+  const isTrial = Boolean(currentStudio.trialActive);
+  const isExpired = Boolean(currentStudio.membershipExpired || currentStudio.expired ||
+    subscriptionStatus === 'expired' || currentStudio.effectiveMembershipStatus === 'expired');
   const isPaid = Boolean(
-    currentStudio.membershipPaid === true ||
-    currentStudio.paymentStatus === 'paid' ||
-    currentStudio.membership === 'Paid' ||
-    ['active', 'paid', 'trialing'].includes(subscriptionStatus)
+    currentStudio.membershipActive === true ||
+    (currentStudio.membershipActive === undefined && !isExpired && (
+      currentStudio.membershipPaid === true ||
+      currentStudio.paymentStatus === 'paid' ||
+      currentStudio.membership === 'Paid' ||
+      ['active', 'paid', 'trialing'].includes(subscriptionStatus)))
   );
-  const membershipStatus = hasWaiver && !isPaid
+  const membershipStatus = hasWaiver && !isPaid && !isTrial
     ? 'Pilot waiver'
-    : isPaid
-      ? 'Paid'
-      : prettyStatus(currentStudio.subscriptionStatus || currentStudio.membership || 'Payment required');
+    : isTrial
+      ? 'Free trial'
+      : isPaid
+        ? 'Paid'
+        : isExpired
+          ? 'Expired (basic)'
+          : prettyStatus(currentStudio.subscriptionStatus || currentStudio.membership || 'Payment required');
+  const expiryRaw = currentStudio.membershipExpiryDate || currentStudio.expiryDate ||
+    currentStudio.currentPeriodEnd || currentStudio.membershipCurrentPeriodEnd ||
+    currentStudio.trialEndsAt || null;
+  const expiryText = expiryRaw
+    ? formatDateTime(expiryRaw) : null;
 
   const approvalStatus = currentStudio.approval || currentStudio.status || currentStudio.reviewStatus || '—';
   const listingText = currentStudio.listing === 'Live' || currentStudio.listing === 'Listing live'
@@ -157,6 +171,14 @@ export default function StudioMembershipModal({
                 {membershipStatus}
               </span>
             </div>
+            {expiryText && (
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <span className="text-slate-500 font-medium">
+                  {isTrial ? 'Free trial ends' : isExpired ? 'Membership expired' : 'Membership expiry / renewal'}
+                </span>
+                <span className="font-bold text-slate-900">{expiryText}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Monthly plan fee</span>
               <span className="font-bold text-slate-900">{planFee ? formatMoney(planFee) : '—'}</span>

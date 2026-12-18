@@ -10,13 +10,19 @@ import {
   recordStatus, statusBadgeClass, summaryValue
 } from '../../utils/financial';
 
-const PAID_STATUSES = ['active', 'paid', 'trialing', 'trial', 'complete', 'completed', 'succeeded'];
+const PAID_STATUSES = ['active', 'paid', 'trialing', 'complete', 'completed', 'succeeded'];
 const LIMIT = 20;
 
 // Strict membership state from explicit record fields only. An approved
 // studio is NOT assumed to have paid.
 function studioMembershipState(s) {
   if (s.pilotWaiver || s.waiverApproved || s.waiverGranted) return 'Pilot waiver';
+  // Backend-computed effective state first: trial active, paid active, or
+  // expired/basic. Raw flags alone mask an ended trial/cancelled period.
+  if (s.trialActive) return 'Free trial';
+  if (s.membershipActive === true) return 'Paid';
+  if (s.membershipExpired || s.effectiveMembershipStatus === 'expired') return 'Expired (basic)';
+  if (s.membershipActive === false) return 'Payment required (basic)';
   if (s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid') return 'Paid';
   if (s.membership && s.membership !== 'Paid') return s.membership;
   return 'Payment required';
@@ -75,8 +81,20 @@ export default function SubscriptionsView({ networkSettings }) {
           amountText: formatRecordMoney(record),
           isLegacy,
           isStripe: Boolean(record.isStripeSubscription || record.source === 'stripe'),
-          status: isTrial ? `Free trial (${record.trialDaysRemaining || 0} days left)` : isLegacy ? 'Active (legacy)' : status,
-          nextBilling: firstValue(record, ['trialEndsAt', 'currentPeriodEnd', 'nextBillingDate', 'renewalDate', 'periodEnd']),
+          status: isTrial ? `Free trial (${record.trialDaysRemaining || 0} days left)`
+            : isLegacy ? 'Active (legacy)'
+            : (record.expired || status === 'expired') ? 'Expired (basic)'
+            : record.membershipPaid === false && ['inactive', 'canceled', 'cancelled', 'unpaid'].includes(status.toLowerCase())
+              ? 'Payment required (basic)' : status,
+          // After a re-pay the new period end wins; the old trial end must
+          // never be shown as the next billing/expiry date.
+          nextBilling: isTrial
+            ? firstValue(record, ['trialEndsAt', 'expiryDate'])
+            : firstValue(record, ['currentPeriodEnd', 'expiryDate', 'nextBillingDate', 'renewalDate', 'periodEnd', 'trialEndsAt']),
+          expiryDate: record.expiryDate || record.currentPeriodEnd || record.trialEndsAt || null,
+          membershipActive: record.membershipActive ?? record.membershipPaid,
+          membershipExpired: Boolean(record.expired),
+          trialActive: isTrial,
           rawStudio: {
             ...(record.studio && typeof record.studio === 'object' ? record.studio : {}),
             id: studioId,
@@ -107,7 +125,7 @@ export default function SubscriptionsView({ networkSettings }) {
             email: s.email || s.contactEmail || '',
             amountText: paidAmount ? formatMoney(paidAmount) : (planFee ? `${formatMoney(planFee)} plan` : '—'),
             status,
-            nextBilling: s.nextBillingDate || s.currentPeriodEnd || null,
+            nextBilling: s.membershipExpiryDate || s.nextBillingDate || s.membershipCurrentPeriodEnd || s.currentPeriodEnd || s.trialEndsAt || null,
             listing: s.status === 'Approved' ? 'Listing live' : 'Listing not live',
             rawStudio: {
               ...s,
@@ -258,7 +276,7 @@ export default function SubscriptionsView({ networkSettings }) {
                 <th className="py-3.5 px-6">STUDIO</th>
                 <th className="py-3.5 px-6">AMOUNT</th>
                 <th className="py-3.5 px-6">MEMBERSHIP</th>
-                <th className="py-3.5 px-6">NEXT BILLING</th>
+                <th className="py-3.5 px-6">EXPIRY / NEXT BILLING</th>
                 <th className="py-3.5 px-6 text-right">MANAGE</th>
               </tr>
             </thead>
