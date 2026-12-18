@@ -53,8 +53,8 @@ export default function AdminActivateAccountScreen({
       setError('Password cannot contain spaces.');
       return;
     }
-    if (password.length < 12) {
-      setError('Password must be at least 12 characters long.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
       return;
     }
     if (password.length > 64) {
@@ -179,7 +179,7 @@ export default function AdminActivateAccountScreen({
           </div>
           {/* Helper note */}
           <p className="text-[11.5px] text-slate-500 mt-1.5">
-            Use at least 12 characters. Avoid reusing a password.
+            Use at least 8 characters. Avoid reusing a password.
           </p>
         </div>
 
