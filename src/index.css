@@ -325,3 +325,33 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* ===== UI polish: dark teal / gold / cream (visual only, no logic) ===== */
+::selection { background: #F5EAD0; color: #102D33; }
+html { scroll-behavior: smooth; }
+h1, h2, h3 { letter-spacing: -0.01em; }
+button, a, input, select, textarea {
+  transition: background-color .18s ease, border-color .18s ease,
+              box-shadow .18s ease, color .18s ease, transform .12s ease;
+}
+button:not(:disabled):active { transform: translateY(1px); }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid #C8A653; outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(200, 166, 83, .35);
+}
+.shadow-sm { box-shadow: 0 1px 2px rgba(16,45,51,.05), 0 10px 28px -20px rgba(16,45,51,.38) !important; }
+.shadow { box-shadow: 0 2px 6px rgba(16,45,51,.06), 0 16px 36px -22px rgba(16,45,51,.42) !important; }
+.shadow-md { box-shadow: 0 4px 12px rgba(16,45,51,.08), 0 20px 42px -24px rgba(16,45,51,.45) !important; }
+.shadow-lg, .shadow-xl, .shadow-2xl { box-shadow: 0 18px 48px -20px rgba(16,45,51,.5) !important; }
+table tbody tr { transition: background-color .15s ease; }
+table tbody tr:hover { background-color: rgba(245, 234, 208, .55); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D2C9B4; border-radius: 999px; border: 2px solid #FAF8F2; }
+::-webkit-scrollbar-thumb:hover { background: #9A7B2D; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  button, a, input, select, textarea, table tbody tr { transition: none; }
+}
