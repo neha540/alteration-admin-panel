@@ -18,7 +18,7 @@ export default function AdminPasswordResetCompleteScreen({ onReturnToSignIn }) {
         <button
           type="button"
           onClick={onReturnToSignIn}
-          className="w-full py-2.5 sm:py-3 px-4 bg-[#16473A] hover:bg-[#0F3A2F] active:bg-[#0B2E26] text-white font-medium text-xs sm:text-sm rounded-lg transition shadow-xs cursor-pointer text-center"
+          className="w-full py-2.5 sm:py-3 px-4 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white font-medium text-xs sm:text-sm rounded-lg transition shadow-xs cursor-pointer text-center"
         >
           Back to sign in
         </button>

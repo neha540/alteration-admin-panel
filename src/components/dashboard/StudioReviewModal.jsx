@@ -224,7 +224,7 @@ export default function StudioReviewModal({
     name: studio.name || 'Tailoring Studio',
     tagline: studio.tagline || (isPending ? 'A new studio applying to join the network.' : 'Thoughtful tailoring. A beautiful fit.'),
     initials: studio.initials || (studio.name ? studio.name.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'ST'),
-    avatarBg: studio.avatarBg || 'bg-[#EAF1E7] text-[#3D5639]',
+    avatarBg: studio.avatarBg || 'bg-[#E6F0EF] text-[#2F554A]',
     owner: studio.owner || 'Owner',
     email: studio.email || 'studio@example.com',
     phone: studio.phone || '(512) 555-0100',
@@ -360,7 +360,7 @@ export default function StudioReviewModal({
               {/* Status Badges matching Figma Image 21 & 22 */}
               <div className="flex items-center gap-2 mt-2.5">
                 {isApproved ? (
-                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E6F4EA] text-[#137333] border border-emerald-200">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E2F1EC] text-[#14705C] border border-emerald-200">
                     Approved
                   </span>
                 ) : isDeclined ? (
@@ -372,17 +372,17 @@ export default function StudioReviewModal({
                     Suspended
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#F2F6EF] text-[#3D5639] border border-[#CBDCC0]">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#F0F6F4] text-[#2F554A] border border-[#BED8D1]">
                     In review
                   </span>
                 )}
 
                 {membershipActive ? (
-                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E6F4EA] text-[#137333] border border-emerald-200">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E2F1EC] text-[#14705C] border border-emerald-200">
                     Paid
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#F2F6EF] text-[#3D5639] border border-[#CBDCC0]">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#F0F6F4] text-[#2F554A] border border-[#BED8D1]">
                     Payment required
                   </span>
                 )}
@@ -443,7 +443,7 @@ export default function StudioReviewModal({
 
             {/* Right Column: Publication Requirements Box matching Figma Image 21 & 22 */}
             <div className="md:col-span-6 flex min-w-0">
-              <div className="w-full h-full bg-[#F7FAF9] border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5 min-w-0">
+              <div className="w-full h-full bg-[#F4F9F8] border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5 min-w-0">
                 <h4 className="text-xs font-bold text-slate-600">
                   Publication requirements
                 </h4>
@@ -452,12 +452,12 @@ export default function StudioReviewModal({
                   {/* 1. DYNAMIC TERRITORY CHECK */}
                   <div className="flex items-start gap-3">
                     {territoryInfo.hasConflict ? (
-                      <ShieldAlert className="w-5 h-5 text-[#4C6B45] shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <ShieldAlert className="w-5 h-5 text-[#3B685A] shrink-0 mt-0.5" strokeWidth={1.75} />
                     ) : (
-                      <CheckCircle2 className="w-5 h-5 text-[#137333] shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-5 h-5 text-[#14705C] shrink-0 mt-0.5" strokeWidth={1.75} />
                     )}
                     <div className="flex-1 min-w-0">
-                      <span className={`font-semibold block leading-tight ${territoryInfo.hasConflict ? 'text-[#4C6B45]' : 'text-[#137333]'}`}>
+                      <span className={`font-semibold block leading-tight ${territoryInfo.hasConflict ? 'text-[#3B685A]' : 'text-[#14705C]'}`}>
                         {territoryInfo.territoryLabel}
                       </span>
                       <span className="text-[11.5px] text-slate-500 block mt-0.5 leading-relaxed wrap-anywhere">
@@ -469,12 +469,12 @@ export default function StudioReviewModal({
                   {/* 2. DYNAMIC MEMBERSHIP CHECK */}
                   <div className="flex items-start gap-3">
                     {membershipActive ? (
-                      <CheckCircle2 className="w-5 h-5 text-[#137333] shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-5 h-5 text-[#14705C] shrink-0 mt-0.5" strokeWidth={1.75} />
                     ) : (
-                      <CreditCard className="w-5 h-5 text-[#4C6B45] shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <CreditCard className="w-5 h-5 text-[#3B685A] shrink-0 mt-0.5" strokeWidth={1.75} />
                     )}
                     <div>
-                      <span className={`font-semibold block leading-tight ${membershipActive ? 'text-[#137333]' : 'text-[#4C6B45]'}`}>
+                      <span className={`font-semibold block leading-tight ${membershipActive ? 'text-[#14705C]' : 'text-[#3B685A]'}`}>
                         {membershipActive ? 'Membership paid' : 'Membership is not active'}
                       </span>
                       <span className="text-[11.5px] text-slate-500 block mt-0.5">
@@ -486,14 +486,14 @@ export default function StudioReviewModal({
                   {/* 3. DYNAMIC STUDIO APPROVAL CHECK */}
                   <div className="flex items-start gap-3">
                     {isApproved ? (
-                      <CheckCircle2 className="w-5 h-5 text-[#137333] shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <CheckCircle2 className="w-5 h-5 text-[#14705C] shrink-0 mt-0.5" strokeWidth={1.75} />
                     ) : isDeclined ? (
                       <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" strokeWidth={1.75} />
                     ) : (
-                      <Eye className="w-5 h-5 text-[#4C6B45] shrink-0 mt-0.5" strokeWidth={1.75} />
+                      <Eye className="w-5 h-5 text-[#3B685A] shrink-0 mt-0.5" strokeWidth={1.75} />
                     )}
                     <div>
-                      <span className={`font-semibold block leading-tight ${isApproved ? 'text-[#137333]' : isDeclined ? 'text-rose-700' : 'text-[#4C6B45]'
+                      <span className={`font-semibold block leading-tight ${isApproved ? 'text-[#14705C]' : isDeclined ? 'text-rose-700' : 'text-[#3B685A]'
                         }`}>
                         {isApproved
                           ? 'Studio approved'
@@ -586,7 +586,7 @@ export default function StudioReviewModal({
                   type="button"
                   disabled={isDeclining || isApproving}
                   onClick={handleDecline}
-                  className="text-xs font-semibold text-[#4C6B45] hover:text-rose-700 transition cursor-pointer disabled:opacity-50"
+                  className="text-xs font-semibold text-[#3B685A] hover:text-rose-700 transition cursor-pointer disabled:opacity-50"
                 >
                   {isDeclining ? 'Declining...' : 'Decline'}
                 </button>
@@ -594,7 +594,7 @@ export default function StudioReviewModal({
                   type="button"
                   disabled={isApproving || isDeclining}
                   onClick={handleApprovePublish}
-                  className="px-5 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isApproving ? (
                     <>
@@ -618,7 +618,7 @@ export default function StudioReviewModal({
                   type="button"
                   disabled={isApproving}
                   onClick={handleApprovePublish}
-                  className="px-5 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isApproving ? (
                     <>
@@ -660,7 +660,7 @@ export default function StudioReviewModal({
 
       {/* Suspend Listing Confirmation Overlay (Screen 30) */}
       {showSuspendConfirm && (
-        <div className="fixed inset-0 z-[60] bg-[#F6F8F5] overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-[#F4F8F8] overflow-y-auto">
           <SuspendStudioModal
             isSuspending={isSuspending}
             onClose={() => setShowSuspendConfirm(false)}

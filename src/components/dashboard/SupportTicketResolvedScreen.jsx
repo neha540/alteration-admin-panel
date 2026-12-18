@@ -7,7 +7,7 @@ export default function SupportTicketResolvedScreen({
   onBackToSupport 
 }) {
   return (
-    <div className="min-h-screen bg-[#F6F8F5] text-slate-800 flex flex-col justify-between p-3 sm:p-6 lg:p-10 select-none font-['Arial',sans-serif]">
+    <div className="min-h-screen bg-[#F4F8F8] text-slate-800 flex flex-col justify-between p-3 sm:p-6 lg:p-10 select-none font-['Arial',sans-serif]">
       {/* Top Figma Frame Label */}
       <div className="w-full max-w-[1080px] mx-auto mb-2 px-2 sm:px-3">
         <div className="text-[13px] font-semibold text-slate-400 tracking-tight">
@@ -35,7 +35,7 @@ export default function SupportTicketResolvedScreen({
         {/* Center Content Area */}
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center my-auto">
           {/* Green Check Box */}
-          <div className="w-12 h-12 rounded-xl bg-[#EAF7EE] text-[#16A34A] flex items-center justify-center shadow-2xs">
+          <div className="w-12 h-12 rounded-xl bg-[#E4F3EE] text-[#12805F] flex items-center justify-center shadow-2xs">
             <Check className="w-6 h-6 stroke-[2.5]" />
           </div>
 
@@ -53,7 +53,7 @@ export default function SupportTicketResolvedScreen({
           <button
             type="button"
             onClick={onBackToSupport}
-            className="mt-6 px-8 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] active:bg-[#0B2E26] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
+            className="mt-6 px-8 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
           >
             Back to support
           </button>

@@ -257,7 +257,7 @@ export default function OrdersView() {
 
           <button
             type="button"
-            className="px-5 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer"
+            className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer"
           >
             Apply
           </button>
@@ -433,7 +433,7 @@ export default function OrdersView() {
               name: ord.customer || ord.customerName || 'Customer',
               email: ord.customerEmail || '',
               initials: (ord.customer || ord.customerName || 'CU').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase(),
-              avatarBg: 'bg-[#EAF1E7] text-[#3D5639]',
+              avatarBg: 'bg-[#E6F0EF] text-[#2F554A]',
               ordersCount: customerOrders.length || 1,
               paidValue: ord.amount || '$0',
               completedCount: customerOrders.filter(o => o.status === 'Completed').length,

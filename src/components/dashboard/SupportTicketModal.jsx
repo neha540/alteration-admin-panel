@@ -69,7 +69,7 @@ export default function SupportTicketModal({
                 Support request
               </h3>
               {isResolved ? (
-                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E6F4EA] text-[#137333] border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#E2F1EC] text-[#14705C] border border-emerald-200">
                   Resolved
                 </span>
               ) : (
@@ -165,7 +165,7 @@ export default function SupportTicketModal({
               <button
                 type="button"
                 onClick={handleResolve}
-                className="w-full py-2.5 px-4 bg-[#16473A] hover:bg-[#0F3A2F] active:bg-[#0B2E26] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-4 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4 stroke-[2]" />
                 <span>Resolve request</span>

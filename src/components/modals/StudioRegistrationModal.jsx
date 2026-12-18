@@ -41,7 +41,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', se
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
       <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1">
-        <div className="bg-[#F2F6EF] border border-[#CBDCC0] rounded-2xl p-5 space-y-3">
+        <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-2xl p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded border border-blue-200">Studio Membership</span>
@@ -481,8 +481,8 @@ export default function StudioRegistrationModal({
               {/* Scrollable Form Body */}
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
                 {/* 1. Membership Pricing Banner matching user image */}
-                <div className="bg-[#F2F6EF] border border-[#CBDCC0] rounded-lg p-3 text-xs text-[#16473A] flex items-start gap-2.5 leading-relaxed">
-                  <Briefcase className="w-4 h-4 text-[#16473A] shrink-0 mt-0.5" />
+                <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
+                  <Briefcase className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold text-slate-900">${fee}/month</span> for your studio
                     listing, quotes, chat, and order management.{trial > 0 ? ` Includes a ${trial}-day free trial: the owner adds a card upfront in Stripe Checkout, then the fee auto-debits monthly after the trial until canceled in the Stripe billing portal.` : ' The owner adds a card upfront in Stripe Checkout and the fee auto-debits monthly until canceled in the Stripe billing portal.'} Your listing goes live after
@@ -597,8 +597,8 @@ export default function StudioRegistrationModal({
                 </div>
 
                 {/* 5. Blue Territory Hint Box matching user image */}
-                <div className="bg-[#F2F6EF] border border-[#CBDCC0] rounded-lg p-3 text-xs text-[#16473A] flex items-start gap-2.5 leading-relaxed">
-                  <MapPin className="w-4 h-4 text-[#16473A] shrink-0 mt-0.5" />
+                <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
+                  <MapPin className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
                   <div>
                     Choose a ZIP to check the sample territory. Try 78664 (Round Rock) for an
                     available area or 78704 for a territory conflict.
@@ -805,7 +805,7 @@ export default function StudioRegistrationModal({
                 <button
                   type="submit"
                   disabled={!formData.agreed || isSubmitting}
-                  className="px-6 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] disabled:bg-slate-300 text-white font-medium text-xs sm:text-sm rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] disabled:bg-slate-300 text-white font-medium text-xs sm:text-sm rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <span>Submit studio application</span>
                   <ArrowRight className="w-3.5 h-3.5" />

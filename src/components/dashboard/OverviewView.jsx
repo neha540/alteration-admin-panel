@@ -330,7 +330,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                       onClick={() => setReviewModalStudio(studio)}
                       className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer shrink-0 ${
                         !isConflict
-                          ? 'bg-[#16473A] hover:bg-[#0F3A2F] text-white shadow-2xs'
+                          ? 'bg-[#0E3F48] hover:bg-[#0A333C] text-white shadow-2xs'
                           : 'bg-white border border-slate-300 hover:bg-slate-50 text-slate-800'
                       }`}
                     >
@@ -529,7 +529,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
 
       {/* Studio Approved Confirmation Screen with Generated Credentials */}
       {approvedModalData && (
-        <div className="fixed inset-0 z-50 bg-[#F6F8F5] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#F4F8F8] overflow-y-auto">
           <StudioApprovedScreen
             studio={approvedModalData.studio}
             credentials={approvedModalData.credentials}

@@ -9,7 +9,7 @@ export default function SuspendStudioModal({
   isSuspending = false
 }) {
   return (
-    <div className="min-h-screen bg-[#F6F8F5] text-slate-800 flex items-center justify-center p-4 sm:p-6 lg:p-10 select-none font-['Arial',sans-serif]">
+    <div className="min-h-screen bg-[#F4F8F8] text-slate-800 flex items-center justify-center p-4 sm:p-6 lg:p-10 select-none font-['Arial',sans-serif]">
       {/* Main Full-Size Confirmation Card matching Figma 30 */}
       <div className="w-full max-w-[1040px] mx-auto bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-200/70 overflow-hidden flex flex-col min-h-[600px]">
         {/* Top Navbar */}
@@ -31,7 +31,7 @@ export default function SuspendStudioModal({
         {/* Center Content Area */}
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center my-auto">
           {/* Amber Info Icon Box */}
-          <div className="w-12 h-12 rounded-xl bg-[#F2F6EF] text-[#2F6B4F] flex items-center justify-center shadow-2xs">
+          <div className="w-12 h-12 rounded-xl bg-[#F0F6F4] text-[#1E6A56] flex items-center justify-center shadow-2xs">
             <Info className="w-5 h-5 stroke-[2.2]" />
           </div>
 
@@ -51,7 +51,7 @@ export default function SuspendStudioModal({
               type="button"
               disabled={isSuspending}
               onClick={onConfirmSuspension}
-              className="w-full py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] active:bg-[#0B2E26] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+              className="w-full py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
             >
               {isSuspending ? (
                 <>
@@ -67,7 +67,7 @@ export default function SuspendStudioModal({
               type="button"
               disabled={isSuspending}
               onClick={onKeepActive || onClose}
-              className="w-full py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-[#16473A] text-xs font-semibold rounded-lg transition shadow-2xs cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-[#0E3F48] text-xs font-semibold rounded-lg transition shadow-2xs cursor-pointer disabled:opacity-60"
             >
               Keep studio active
             </button>
