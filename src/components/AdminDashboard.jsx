@@ -179,12 +179,12 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const currentItem = navItems.find((n) => n.key === activeNav) || navItems[0];
 
   return (
-    <div className="h-screen w-full flex bg-[#F5F7FB] text-slate-800 font-['Arial',sans-serif] antialiased select-none overflow-hidden">
+    <div className="h-screen w-full flex bg-[#FAF8F2] text-slate-800 font-['Arial',sans-serif] antialiased select-none overflow-hidden">
       
-      {/* ==================== LEFT DARK FOREST GREEN SIDEBAR (ADMIN EXCLUSIVE) ==================== */}
+      {/* ==================== LEFT DARK TEAL SIDEBAR (ADMIN EXCLUSIVE) ==================== */}
       <aside 
-        style={{ backgroundColor: '#072E22' }}
-        className="w-64 xl:w-72 text-white shrink-0 flex flex-col justify-between p-5 select-none h-screen sticky top-0 overflow-y-auto no-scrollbar border-r border-[#0A3D2E]"
+        style={{ backgroundColor: '#0A2E35' }}
+        className="w-64 xl:w-72 text-white shrink-0 flex flex-col justify-between p-5 select-none h-screen sticky top-0 overflow-y-auto no-scrollbar border-r border-[#0A2E35]"
       >
         <div>
           {/* Brand Logo & Operations Header */}
@@ -223,7 +223,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
                   onClick={() => handleNavClick(item.key)}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition cursor-pointer ${
                     isActive
-                      ? 'bg-[#0E4E3B] text-white font-semibold shadow-xs'
+                      ? 'bg-[#14424C] text-white font-semibold shadow-xs'
                       : 'text-emerald-100/80 hover:text-white hover:bg-white/10'
                   }`}
                 >
@@ -245,7 +245,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         {/* Sidebar Bottom Box & Footer */}
         <div className="pt-6 mt-6 border-t border-emerald-800/40 space-y-3.5">
           {/* Thoughtfully Local Box */}
-          <div className="bg-[#041F17]/90 border border-emerald-900/60 rounded-xl p-3.5">
+          <div className="bg-[#062026]/90 border border-emerald-900/60 rounded-xl p-3.5">
             <div className="flex items-center gap-1.5 text-white font-bold text-xs">
               <ShieldCheck className="w-4 h-4 text-emerald-400 stroke-[2.2]" />
               <span>Thoughtfully local</span>
@@ -281,7 +281,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
       </aside>
 
       {/* ==================== RIGHT MAIN DASHBOARD CONTENT ==================== */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-hidden bg-[#F5F7FB]">
+      <div className="flex-1 flex flex-col h-screen overflow-y-auto overflow-x-hidden bg-[#FAF8F2]">
         {/* Top Bar Header */}
         <header className="bg-white border-b border-slate-100 sticky top-0 z-30 shrink-0 px-6 sm:px-10 h-16 flex items-center justify-between">
           {/* Breadcrumb with Back button */}
@@ -351,7 +351,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         </header>
 
         {/* Dynamic View Content Slot */}
-        <main className="flex-1 p-6 sm:p-10 bg-[#F5F7FB]">
+        <main className="flex-1 p-6 sm:p-10 bg-[#FAF8F2]">
           {activeNav === 'overview' && <OverviewView onNavigateTab={handleNavClick} networkSettings={networkSettings} />}
           {activeNav === 'studios' && <StudiosView networkSettings={networkSettings} />}
           {activeNav === 'orders' && <OrdersView networkSettings={networkSettings} />}
@@ -366,7 +366,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
         </main>
 
         {/* Bottom Footer */}
-        <footer className="px-6 sm:px-10 py-4 border-t border-slate-200/60 bg-[#F5F7FB] flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 shrink-0">
+        <footer className="px-6 sm:px-10 py-4 border-t border-slate-200/60 bg-[#FAF8F2] flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 shrink-0">
           <span className="font-medium text-slate-500">
             Alteration Connect
           </span>
@@ -540,7 +540,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
 
       {/* Screen 29: Studio approved confirmation */}
       {activeModal === '29-approved' && (
-        <div className="fixed inset-0 z-50 bg-[#F4F6F9] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#FAF8F2] overflow-y-auto">
           <StudioApprovedScreen
             onClose={() => setActiveModal(null)}
             onViewStudios={() => {
@@ -553,7 +553,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
 
       {/* Screen 30: Suspend studio confirmation */}
       {activeModal === '30-suspend' && (
-        <div className="fixed inset-0 z-50 bg-[#F4F6F9] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#FAF8F2] overflow-y-auto">
           <SuspendStudioModal
             onClose={() => setActiveModal(null)}
             onConfirmSuspension={async () => {
@@ -575,7 +575,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
 
       {/* Screen 31: Support ticket resolved confirmation */}
       {activeModal === '31-resolved' && (
-        <div className="fixed inset-0 z-50 bg-[#F4F6F9] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#FAF8F2] overflow-y-auto">
           <SupportTicketResolvedScreen
             onClose={() => setActiveModal(null)}
             onBackToSupport={() => {

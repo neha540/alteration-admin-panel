@@ -257,7 +257,7 @@ export default function OrdersView() {
 
           <button
             type="button"
-            className="px-5 py-2.5 bg-[#2361E9] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer"
+            className="px-5 py-2.5 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer"
           >
             Apply
           </button>

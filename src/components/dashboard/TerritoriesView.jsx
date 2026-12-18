@@ -127,7 +127,7 @@ export default function TerritoriesView({ networkSettings }) {
         nearestStudioName,
         statusLabel,
         statusColor: hasConflict
-          ? 'bg-[#FFF1EB] text-[#E05638] border border-[#FCD9CF]'
+          ? 'bg-[#FBEAEA] text-[#B42318] border border-[#F3C6C6]'
           : (isLive ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80' : 'bg-amber-50 text-amber-700 border-amber-200/80')
       };
     });
@@ -184,7 +184,7 @@ export default function TerritoriesView({ networkSettings }) {
   }, [studiosWithTerritoryData, activeSpacing]);
 
   // Google Map with a pin for every filtered studio; conflict studios get
-  // a red pin, others blue, with the territory spacing circle around each.
+  // a red pin, others dark green, with the territory spacing circle around each.
   useEffect(() => {
     let cancelled = false;
     loadGoogleMaps().then((maps) => {
@@ -206,16 +206,16 @@ export default function TerritoriesView({ networkSettings }) {
         const marker = new maps.Marker({
           map, position, title: st.name || 'Studio',
           label: { text: String(idx + 1), color: '#ffffff', fontSize: '11px', fontWeight: 'bold' },
-          icon: { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: st.hasConflict ? '#DC2626' : '#2563EB', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
+          icon: { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: st.hasConflict ? '#DC2626' : '#16473A', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
         });
         const circle = new maps.Circle({
           map, center: position, radius: activeSpacing * 1609.34,
-          strokeColor: st.hasConflict ? '#DC2626' : '#2563EB', strokeOpacity: 0.5, strokeWeight: 1,
-          fillColor: st.hasConflict ? '#DC2626' : '#2563EB', fillOpacity: 0.06,
+          strokeColor: st.hasConflict ? '#DC2626' : '#16473A', strokeOpacity: 0.5, strokeWeight: 1,
+          fillColor: st.hasConflict ? '#DC2626' : '#16473A', fillOpacity: 0.06,
         });
         marker.addListener('click', () => {
           setSelectedStudio(st);
-          info.setContent('<div style="font-family:sans-serif;font-size:12px;max-width:260px;overflow-wrap:anywhere"><strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#64748B">' + (st.locationDisplay || '') + '</p></div>');
+          info.setContent('<div style="font-family:sans-serif;font-size:12px;max-width:260px;overflow-wrap:anywhere"><strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#7D7462">' + (st.locationDisplay || '') + '</p></div>');
           info.open(map, marker);
         });
         markersLayerRef.current.push(marker, circle);
@@ -243,10 +243,10 @@ export default function TerritoriesView({ networkSettings }) {
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
       const bounds = [];
       filteredStudios.forEach((st) => {
-        const color = st.hasConflict ? '#DC2626' : '#2563EB';
+        const color = st.hasConflict ? '#DC2626' : '#16473A';
         L.circleMarker([st.coords.lat, st.coords.lng], { radius: 11, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1 })
           .addTo(map)
-          .bindPopup('<strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#64748B">' + (st.locationDisplay || '') + '</p>')
+          .bindPopup('<strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#7D7462">' + (st.locationDisplay || '') + '</p>')
           .on('click', () => setSelectedStudio(st));
         L.circle([st.coords.lat, st.coords.lng], { radius: activeSpacing * 1609.34, color, weight: 1, fillColor: color, fillOpacity: 0.06 }).addTo(map);
         bounds.push([st.coords.lat, st.coords.lng]);
@@ -364,7 +364,7 @@ export default function TerritoriesView({ networkSettings }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-[#0F172A]">
+                <h2 className="text-base font-bold text-[#1D2A26]">
                   The local picture
                 </h2>
                 {activeFilterPin && (
@@ -557,7 +557,7 @@ export default function TerritoriesView({ networkSettings }) {
           {/* Card 1: Check a ZIP code */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
             <div>
-              <h2 className="text-base font-bold text-[#0F172A]">
+              <h2 className="text-base font-bold text-[#1D2A26]">
                 Check a ZIP code
               </h2>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -593,7 +593,7 @@ export default function TerritoriesView({ networkSettings }) {
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 px-4 bg-[#2361E9] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Search className="w-3.5 h-3.5" />
                   <span>Check territory</span>
@@ -641,7 +641,7 @@ export default function TerritoriesView({ networkSettings }) {
 
           {/* Card 2: One clear rule (Dynamic Minimum Spacing) */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
-            <div className="w-9 h-9 rounded-xl bg-slate-100/80 border border-slate-200/70 text-[#64748B] flex items-center justify-center mb-4">
+            <div className="w-9 h-9 rounded-xl bg-slate-100/80 border border-slate-200/70 text-[#7D7462] flex items-center justify-center mb-4">
               <ShieldCheck className="w-4 h-4 stroke-[1.8]" />
             </div>
 
@@ -649,7 +649,7 @@ export default function TerritoriesView({ networkSettings }) {
               One clear rule
             </span>
 
-            <h3 className="text-[28px] leading-tight font-semibold text-[#476885] mt-1">
+            <h3 className="text-[28px] leading-tight font-semibold text-[#16473A] mt-1">
               {activeSpacing} miles
             </h3>
 

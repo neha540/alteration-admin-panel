@@ -24,7 +24,7 @@ export default function StudioApprovedScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-800 flex items-center justify-center p-4 sm:p-6 select-none font-['Arial',sans-serif]">
+    <div className="min-h-screen bg-[#FAF8F2] text-slate-800 flex items-center justify-center p-4 sm:p-6 select-none font-['Arial',sans-serif]">
       {/* Main Full-Size Card */}
       <div className="w-full max-w-xl mx-auto bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-200/70 overflow-hidden flex flex-col">
         {/* Top Navbar with Logo & Close Button */}
@@ -101,7 +101,7 @@ export default function StudioApprovedScreen({
             <button
               type="button"
               onClick={onViewStudios || onClose}
-              className="px-6 py-2.5 bg-[#2361E9] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
+              className="px-6 py-2.5 bg-[#16473A] hover:bg-[#102D33] active:bg-[#0B2429] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
             >
               View studio directory
             </button>

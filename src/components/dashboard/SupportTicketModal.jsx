@@ -165,7 +165,7 @@ export default function SupportTicketModal({
               <button
                 type="button"
                 onClick={handleResolve}
-                className="w-full py-2.5 px-4 bg-[#2361E9] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-4 bg-[#16473A] hover:bg-[#102D33] active:bg-[#0B2429] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4 stroke-[2]" />
                 <span>Resolve request</span>

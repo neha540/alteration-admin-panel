@@ -200,7 +200,7 @@ export default function FaqsView() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#2361E9] hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#16473A] hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4 stroke-[2.2]" />
           <span>Add new question</span>
@@ -522,7 +522,7 @@ export default function FaqsView() {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2 text-xs font-semibold bg-[#2361E9] hover:bg-blue-700 text-white rounded-lg transition disabled:opacity-50 cursor-pointer shadow-xs"
+                className="px-5 py-2 text-xs font-semibold bg-[#16473A] hover:bg-blue-700 text-white rounded-lg transition disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {isSaving ? 'Saving...' : editingFaq ? 'Save Changes' : 'Create FAQ'}
               </button>

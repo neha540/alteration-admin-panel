@@ -7,7 +7,7 @@ export default function SupportTicketResolvedScreen({
   onBackToSupport 
 }) {
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-800 flex flex-col justify-between p-3 sm:p-6 lg:p-10 select-none font-['Arial',sans-serif]">
+    <div className="min-h-screen bg-[#FAF8F2] text-slate-800 flex flex-col justify-between p-3 sm:p-6 lg:p-10 select-none font-['Arial',sans-serif]">
       {/* Top Figma Frame Label */}
       <div className="w-full max-w-[1080px] mx-auto mb-2 px-2 sm:px-3">
         <div className="text-[13px] font-semibold text-slate-400 tracking-tight">
@@ -53,7 +53,7 @@ export default function SupportTicketResolvedScreen({
           <button
             type="button"
             onClick={onBackToSupport}
-            className="mt-6 px-8 py-2.5 bg-[#2361E9] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
+            className="mt-6 px-8 py-2.5 bg-[#16473A] hover:bg-[#102D33] active:bg-[#0B2429] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
           >
             Back to support
           </button>

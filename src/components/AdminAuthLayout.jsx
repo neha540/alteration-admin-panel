@@ -13,8 +13,8 @@ export default function AdminAuthLayout({
       
       {/* ==================== LEFT DARK FOREST GREEN PANEL (ADMIN EXCLUSIVE) ==================== */}
       <aside 
-        style={{ backgroundColor: '#072E22' }}
-        className="w-full lg:w-[440px] xl:w-[480px] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-14 select-none shrink-0 min-h-screen relative overflow-hidden border-r border-[#0A3D2E]"
+        style={{ backgroundColor: '#0A2E35' }}
+        className="w-full lg:w-[440px] xl:w-[480px] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-14 select-none shrink-0 min-h-screen relative overflow-hidden border-r border-[#0A2E35]"
       >
         {/* Subtle decorative glow */}
         <div className="absolute top-0 left-0 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -38,9 +38,9 @@ export default function AdminAuthLayout({
 
           {/* 3 Teal Dashes Indicator */}
           <div className="flex items-center gap-2 pt-4">
-            <span className="w-6 h-1 rounded-full bg-[#087F83]" />
-            <span className="w-6 h-1 rounded-full bg-[#087F83]" />
-            <span className="w-6 h-1 rounded-full bg-[#087F83]" />
+            <span className="w-6 h-1 rounded-full bg-[#9A7B2D]" />
+            <span className="w-6 h-1 rounded-full bg-[#9A7B2D]" />
+            <span className="w-6 h-1 rounded-full bg-[#9A7B2D]" />
           </div>
         </div>
 

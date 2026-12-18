@@ -141,7 +141,7 @@ export default function OrderDetailModal({
           </div>
 
           {/* Callout Card matching Image 25 */}
-          <div className="p-5 rounded-2xl bg-[#F0F5FA] border border-slate-200/80 space-y-1">
+          <div className="p-5 rounded-2xl bg-[#FAF8F2] border border-slate-200/80 space-y-1">
             <h4 className="font-bold text-xs sm:text-sm text-slate-900">
               {orderStatus === 'Quote requested'
                 ? 'Quotation request pending studio review.'
@@ -284,7 +284,7 @@ export default function OrderDetailModal({
                 onClose();
                 if (onReviewStudio) onReviewStudio(currentOrder);
               }}
-              className="w-full py-3 bg-[#2361E9] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer text-center"
+              className="w-full py-3 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer text-center"
             >
               Review studio
             </button>

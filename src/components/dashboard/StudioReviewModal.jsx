@@ -372,7 +372,7 @@ export default function StudioReviewModal({
                     Suspended
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#FBF6E9] text-[#7C6124] border border-[#EAD9AE]">
                     In review
                   </span>
                 )}
@@ -382,7 +382,7 @@ export default function StudioReviewModal({
                     Paid
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#FBF6E9] text-[#7C6124] border border-[#EAD9AE]">
                     Payment required
                   </span>
                 )}
@@ -594,7 +594,7 @@ export default function StudioReviewModal({
                   type="button"
                   disabled={isApproving || isDeclining}
                   onClick={handleApprovePublish}
-                  className="px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isApproving ? (
                     <>
@@ -618,7 +618,7 @@ export default function StudioReviewModal({
                   type="button"
                   disabled={isApproving}
                   onClick={handleApprovePublish}
-                  className="px-5 py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {isApproving ? (
                     <>
@@ -660,7 +660,7 @@ export default function StudioReviewModal({
 
       {/* Suspend Listing Confirmation Overlay (Screen 30) */}
       {showSuspendConfirm && (
-        <div className="fixed inset-0 z-[60] bg-[#F4F6F9] overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-[#FAF8F2] overflow-y-auto">
           <SuspendStudioModal
             isSuspending={isSuspending}
             onClose={() => setShowSuspendConfirm(false)}

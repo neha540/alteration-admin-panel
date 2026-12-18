@@ -901,7 +901,7 @@ export default function StudiosView({ networkSettings }) {
 
       {/* Studio Approved Confirmation Screen with Generated Credentials */}
       {approvedConfirmationData && (
-        <div className="fixed inset-0 z-50 bg-[#F4F6F9] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#FAF8F2] overflow-y-auto">
           <StudioApprovedScreen
             studio={approvedConfirmationData.studio}
             credentials={approvedConfirmationData.credentials}

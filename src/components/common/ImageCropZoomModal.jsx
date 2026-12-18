@@ -97,7 +97,7 @@ export default function ImageCropZoomModal({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#1D2A26';
     ctx.fillRect(0, 0, targetWidth, targetHeight);
 
     const img = imageRef.current;

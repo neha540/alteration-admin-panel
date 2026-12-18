@@ -109,7 +109,7 @@ export default function ReviewsView() {
         ) : (
           /* Empty State Card matching Image 17 */
           <div className="bg-white border border-slate-200/80 rounded-2xl py-14 sm:py-16 px-6 flex flex-col items-center justify-center text-center shadow-2xs">
-            <div className="w-11 h-11 rounded-xl bg-[#F4F6F9] border border-slate-200/70 flex items-center justify-center text-slate-400 mb-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#FAF8F2] border border-slate-200/70 flex items-center justify-center text-slate-400 mb-3.5">
               <Scissors className="w-5 h-5 -rotate-45" />
             </div>
 
@@ -209,7 +209,7 @@ export default function ReviewsView() {
 
             {filteredReviews.length === 0 ? (
               <div className="p-12 sm:p-16 flex flex-col items-center justify-center text-center">
-                <div className="w-11 h-11 rounded-xl bg-[#F4F6F9] border border-slate-200/70 flex items-center justify-center text-slate-400 mb-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#FAF8F2] border border-slate-200/70 flex items-center justify-center text-slate-400 mb-3.5">
                   <Scissors className="w-5 h-5 -rotate-45" />
                 </div>
 

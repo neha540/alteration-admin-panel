@@ -74,7 +74,7 @@ export default function OrderTimelineModal({
               {timelineEvents.map((evt, idx) => (
                 <div key={idx} className="relative flex items-start">
                   {/* Circle Dot */}
-                  <div className="absolute -left-[24px] top-1 w-3 h-3 rounded-full bg-[#0F766E] ring-4 ring-white shrink-0" />
+                  <div className="absolute -left-[24px] top-1 w-3 h-3 rounded-full bg-[#16473A] ring-4 ring-white shrink-0" />
                   
                   {/* Event Details */}
                   <div className="pl-2">
