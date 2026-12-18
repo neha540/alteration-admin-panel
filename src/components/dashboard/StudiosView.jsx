@@ -363,9 +363,13 @@ export default function StudiosView({ networkSettings }) {
                     aria-label={`Launch ${item.city} for customers`}
                     disabled={cityLaunchBusyKey === item.key}
                     onClick={() => handleToggleCityLaunch(item.city, !item.launched)}
-                    className={`relative w-11 h-6 rounded-full transition cursor-pointer disabled:opacity-50 ${item.launched ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                    style={{ width: 44, height: 24, minWidth: 44, minHeight: 24, maxWidth: 44, maxHeight: 24, padding: 0, flex: '0 0 44px', borderRadius: 999, boxSizing: 'border-box' }}
+                    className={`relative rounded-full transition cursor-pointer disabled:opacity-50 ${item.launched ? 'bg-emerald-500' : 'bg-slate-300'}`}
                   >
-                    <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${item.launched ? 'left-[22px]' : 'left-0.5'}`} />
+                    <span
+                      style={{ width: 20, height: 20, top: 2, left: item.launched ? 22 : 2, borderRadius: 999, boxSizing: 'border-box' }}
+                      className="absolute rounded-full bg-white shadow transition-all"
+                    />
                   </button>
                 </div>
               </li>
