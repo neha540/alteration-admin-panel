@@ -128,7 +128,7 @@ export default function StudiosView({ networkSettings }) {
       name: s.name,
       owner: s.owner || 'Owner',
       initials: s.initials || (s.name ? s.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'ST'),
-      avatarBg: s.bgTeal ? 'bg-[#F5EFE6] text-[#78593C]' : 'bg-slate-100 text-slate-700',
+      avatarBg: s.bgTeal ? 'bg-[#EAF1E7] text-[#3D5639]' : 'bg-slate-100 text-slate-700',
       city: s.city || '',
       zip: s.zip || ((s.address && s.address.match(/\b\d{5,6}\b/)) ? s.address.match(/\b\d{5,6}\b/)[0] : (s.city && s.city.match(/\b\d{5,6}\b/) ? s.city.match(/\b\d{5,6}\b/)[0] : '')),
       startingPrice: s.startingPrice,
@@ -901,7 +901,7 @@ export default function StudiosView({ networkSettings }) {
 
       {/* Studio Approved Confirmation Screen with Generated Credentials */}
       {approvedConfirmationData && (
-        <div className="fixed inset-0 z-50 bg-[#FAF8F2] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#F6F8F5] overflow-y-auto">
           <StudioApprovedScreen
             studio={approvedConfirmationData.studio}
             credentials={approvedConfirmationData.credentials}

@@ -10,7 +10,7 @@ export default function CustomerDetailsModal({
     name: 'Customer',
     email: 'customer@example.com',
     initials: 'CU',
-    avatarBg: 'bg-[#F5EFE6] text-[#78593C]',
+    avatarBg: 'bg-[#EAF1E7] text-[#3D5639]',
     ordersCount: 0,
     paidValue: '$0',
     completedCount: 0

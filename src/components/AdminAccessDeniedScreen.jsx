@@ -36,7 +36,7 @@ export default function AdminAccessDeniedScreen({
         <button
           type="button"
           onClick={onReturnToSignIn}
-          className="w-full py-2.5 sm:py-3 px-4 bg-[#16473A] hover:bg-[#102D33] active:bg-[#0B2429] text-white font-medium text-xs sm:text-sm rounded-lg transition shadow-xs cursor-pointer text-center"
+          className="w-full py-2.5 sm:py-3 px-4 bg-[#16473A] hover:bg-[#0F3A2F] active:bg-[#0B2E26] text-white font-medium text-xs sm:text-sm rounded-lg transition shadow-xs cursor-pointer text-center"
         >
           Return to sign in
         </button>

@@ -88,7 +88,7 @@ export default function CustomersView() {
           name: u.fullName || u.name || 'Customer',
           email: u.email,
           initials: u.initials || (u.name || u.fullName || 'CU').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase(),
-          avatarBg: 'bg-[#F5EFE6] text-[#78593C]',
+          avatarBg: 'bg-[#EAF1E7] text-[#3D5639]',
           ordersCount: count,
           studiosVisited: u.studiosVisited !== undefined ? u.studiosVisited : (count > 0 ? 1 : 0),
           paidValue: u.paidValue || '$0',

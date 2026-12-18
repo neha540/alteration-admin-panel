@@ -200,7 +200,7 @@ export default function NetworkSettingsView() {
           <button
             type="submit"
             disabled={isSaving}
-            className="px-5 py-2.5 bg-[#16473A] hover:bg-[#102D33] active:bg-[#0B2429] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] active:bg-[#0B2E26] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSaving ? (
               <>

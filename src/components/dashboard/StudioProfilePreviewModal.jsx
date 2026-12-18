@@ -174,7 +174,7 @@ export default function StudioProfilePreviewModal({
                 Suspended
               </span>
             ) : (
-              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-md text-xs font-semibold bg-[#FBF6E9] text-[#7C6124] border border-[#EAD9AE]">
+              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-md text-xs font-semibold bg-[#F2F6EF] text-[#3D5639] border border-[#CBDCC0]">
                 Pending Review
               </span>
             )}
@@ -193,7 +193,7 @@ export default function StudioProfilePreviewModal({
         <div className="p-6 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0 bg-slate-50/40">
 
           {/* 1. Hero Cover Banner */}
-          <div className="relative rounded-2xl overflow-hidden min-h-[220px] sm:min-h-[260px] p-6 sm:p-8 flex flex-col justify-between gap-6 text-white select-none shadow-sm bg-[#102D33]">
+          <div className="relative rounded-2xl overflow-hidden min-h-[220px] sm:min-h-[260px] p-6 sm:p-8 flex flex-col justify-between gap-6 text-white select-none shadow-sm bg-[#0F3A2F]">
             {image ? (
               <>
                 <img
@@ -204,7 +204,7 @@ export default function StudioProfilePreviewModal({
                 <div className="absolute inset-0 bg-linear-to-t from-slate-950/95 to-slate-950/70" />
               </>
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#102D33] via-[#1D2A26] to-[#16473A]">
+              <div className="absolute inset-0 bg-gradient-to-br from-[#0F3A2F] via-[#1C2A22] to-[#16473A]">
                 {/* Subtle initials watermark */}
                 <span className="absolute right-6 -bottom-6 sm:right-10 sm:-bottom-8 text-white/10 font-bold text-[130px] sm:text-[180px] leading-none select-none pointer-events-none font-mono">
                   {initials}
@@ -603,7 +603,7 @@ export default function StudioProfilePreviewModal({
                   onDecline();
                   onClose();
                 }}
-                className="px-4 py-2 text-xs font-semibold text-[#966027] hover:text-rose-700 transition cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#4C6B45] hover:text-rose-700 transition cursor-pointer"
               >
                 Decline
               </button>
@@ -616,7 +616,7 @@ export default function StudioProfilePreviewModal({
                   onApprove();
                   onClose();
                 }}
-                className="px-5 py-2.5 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                className="px-5 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>Approve &amp; publish</span>

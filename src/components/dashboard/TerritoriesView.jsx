@@ -364,7 +364,7 @@ export default function TerritoriesView({ networkSettings }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-[#1D2A26]">
+                <h2 className="text-base font-bold text-[#1C2A22]">
                   The local picture
                 </h2>
                 {activeFilterPin && (
@@ -557,7 +557,7 @@ export default function TerritoriesView({ networkSettings }) {
           {/* Card 1: Check a ZIP code */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
             <div>
-              <h2 className="text-base font-bold text-[#1D2A26]">
+              <h2 className="text-base font-bold text-[#1C2A22]">
                 Check a ZIP code
               </h2>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
@@ -593,7 +593,7 @@ export default function TerritoriesView({ networkSettings }) {
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 px-4 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 bg-[#16473A] hover:bg-[#0F3A2F] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Search className="w-3.5 h-3.5" />
                   <span>Check territory</span>

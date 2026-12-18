@@ -294,7 +294,7 @@ export default function StudioMembershipModal({
                 onClose();
                 if (onReviewStudio) onReviewStudio(currentStudio);
               }}
-              className="px-5 py-2.5 bg-[#16473A] hover:bg-[#102D33] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
+              className="px-5 py-2.5 bg-[#16473A] hover:bg-[#0F3A2F] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
             >
               Review studio
             </button>
