@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { adminDataService } from '../../services/adminDataService';
+import { loadGoogleMaps } from '../../utils/googleMaps';
 import { 
   getStudioCoordinates, 
   calculateDistanceKm, 
@@ -32,7 +33,7 @@ export default function TerritoriesView({ networkSettings }) {
   const [cityFilter, setCityFilter] = useState('all');
   const [liveStudios, setLiveStudios] = useState([]);
   const [liveSettings, setLiveSettings] = useState(networkSettings || null);
-  const [isLeafletReady, setIsLeafletReady] = useState(typeof window !== 'undefined' && !!window.L);
+  const [mapError, setMapError] = useState('');
   const [selectedStudio, setSelectedStudio] = useState(null);
 
   const mapContainerRef = useRef(null);
@@ -76,38 +77,6 @@ export default function TerritoriesView({ networkSettings }) {
       .catch(() => {});
   }, []);
 
-  // Dynamically load Leaflet if not present
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (window.L) {
-      setIsLeafletReady(true);
-      return;
-    }
-
-    if (!document.getElementById('leaflet-css')) {
-      const link = document.createElement('link');
-      link.id = 'leaflet-css';
-      link.rel = 'stylesheet';
-      link.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
-      document.head.appendChild(link);
-    }
-    if (!document.getElementById('leaflet-js')) {
-      const script = document.createElement('script');
-      script.id = 'leaflet-js';
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-      script.onload = () => setIsLeafletReady(true);
-      document.body.appendChild(script);
-    }
-
-    const checkTimer = setInterval(() => {
-      if (window.L) {
-        setIsLeafletReady(true);
-        clearInterval(checkTimer);
-      }
-    }, 200);
-
-    return () => clearInterval(checkTimer);
-  }, []);
 
   // Compute resolved coordinates, distances & conflict for each studio
   const studiosWithTerritoryData = useMemo(() => {
@@ -211,120 +180,53 @@ export default function TerritoriesView({ networkSettings }) {
     return conflicts;
   }, [studiosWithTerritoryData, activeSpacing]);
 
-  // Initialize and update Leaflet Map
+  // Google Map with a pin for every filtered studio; conflict studios get
+  // a red pin, others blue, with the territory spacing circle around each.
   useEffect(() => {
-    if (!isLeafletReady || !window.L || !mapContainerRef.current) return;
-    const L = window.L;
-
-    if (!mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current, {
-        center: [PLATFORM_CENTER.lat, PLATFORM_CENTER.lng],
-        zoom: 10,
-        zoomControl: false,
-        attributionControl: false
+    let cancelled = false;
+    loadGoogleMaps().then((maps) => {
+      if (cancelled || !mapContainerRef.current) return;
+      if (!mapInstanceRef.current) {
+        mapInstanceRef.current = new maps.Map(mapContainerRef.current, {
+          center: { lat: PLATFORM_CENTER.lat, lng: PLATFORM_CENTER.lng },
+          zoom: 10, mapTypeControl: false, streetViewControl: false,
+        });
+      }
+      const map = mapInstanceRef.current;
+      (markersLayerRef.current || []).forEach((m) => m.setMap(null));
+      markersLayerRef.current = [];
+      const bounds = new maps.LatLngBounds();
+      const info = new maps.InfoWindow();
+      filteredStudios.forEach((st, idx) => {
+        const position = { lat: st.coords.lat, lng: st.coords.lng };
+        bounds.extend(position);
+        const marker = new maps.Marker({
+          map, position, title: st.name || 'Studio',
+          label: { text: String(idx + 1), color: '#ffffff', fontSize: '11px', fontWeight: 'bold' },
+          icon: { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: st.hasConflict ? '#DC2626' : '#2563EB', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 2 },
+        });
+        const circle = new maps.Circle({
+          map, center: position, radius: activeSpacing * 1609.34,
+          strokeColor: st.hasConflict ? '#DC2626' : '#2563EB', strokeOpacity: 0.5, strokeWeight: 1,
+          fillColor: st.hasConflict ? '#DC2626' : '#2563EB', fillOpacity: 0.06,
+        });
+        marker.addListener('click', () => {
+          setSelectedStudio(st);
+          info.setContent('<div style="font-family:sans-serif;font-size:12px;max-width:260px;overflow-wrap:anywhere"><strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#64748B">' + (st.locationDisplay || '') + '</p></div>');
+          info.open(map, marker);
+        });
+        markersLayerRef.current.push(marker, circle);
       });
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19
-      }).addTo(map);
-
-      const markersGroup = L.layerGroup().addTo(map);
-      markersLayerRef.current = markersGroup;
-      mapInstanceRef.current = map;
-
-      setTimeout(() => map.invalidateSize(), 150);
-      setTimeout(() => map.invalidateSize(), 400);
-    }
-
-    const map = mapInstanceRef.current;
-    const markersGroup = markersLayerRef.current;
-    markersGroup.clearLayers();
-
-    const allPoints = [];
-
-    // 1. Plot filtered studios (or ALL studios if no PIN filter)
-    filteredStudios.forEach((st, idx) => {
-      allPoints.push([st.coords.lat, st.coords.lng]);
-
-      const isConflict = st.hasConflict;
-      const pinColor = isConflict ? '#DC2626' : '#2563EB';
-      const badgeIcon = isConflict ? '⚠️' : `${idx + 1}`;
-
-      const pinHtml = `
-        <div style="position:relative; width:34px; height:34px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 3px 6px rgba(0,0,0,0.3)); cursor:pointer;">
-          <div style="width:34px; height:34px; border-radius:50% 50% 50% 0; background:${pinColor}; transform:rotate(-45deg); display:flex; align-items:center; justify-content:center; border:2.5px solid #FFFFFF;">
-            <div style="transform:rotate(45deg); color:#FFFFFF; font-size:11px; font-weight:800; font-family:sans-serif;">${badgeIcon}</div>
-          </div>
-          ${isConflict ? '<div style="position:absolute; width:44px; height:44px; border-radius:50%; border:2px dashed #DC2626; animation:ping 2s cubic-bezier(0,0,0.2,1) infinite;"></div>' : ''}
-        </div>
-      `;
-
-      const customIcon = L.divIcon({
-        html: pinHtml,
-        className: 'studio-territory-pin',
-        iconSize: [34, 34],
-        iconAnchor: [17, 34]
-      });
-
-      const marker = L.marker([st.coords.lat, st.coords.lng], { icon: customIcon }).addTo(markersGroup);
-      marker.on('click', () => setSelectedStudio(st));
-
-      const conflictInfo = isConflict 
-        ? `<div style="background:#FEF2F2; color:#991B1B; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:bold; margin-top:6px; border:1px solid #FECACA;">
-             ⚠️ Conflict: Within ${activeSpacing}-mi spacing of ${st.nearestStudioName || 'another studio'} (${st.nearestDistanceMiles?.toFixed(1) || '?'} mi away)
-           </div>`
-        : `<div style="background:#ECFDF5; color:#065F46; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:bold; margin-top:6px; border:1px solid #A7F3D0;">
-             ✓ Meets ${activeSpacing}-mile separation rule
-           </div>`;
-
-      marker.bindPopup(`
-        <div style="font-family:sans-serif; font-size:12px; min-width:210px; max-width:260px; padding:3px; overflow-wrap:anywhere;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
-            <strong style="font-size:13px; color:#0F172A; min-width:0; overflow-wrap:anywhere;">${st.name}</strong>
-            <span style="font-size:10px; padding:2px 6px; border-radius:4px; font-weight:bold; background:${isConflict ? '#FEE2E2; color:#991B1B' : '#DBEAFE; color:#1E40AF'};">${st.statusLabel}</span>
-          </div>
-          <p style="margin:0 0 4px 0; color:#64748B; font-size:11px;">${st.locationDisplay}</p>
-          ${st.resolvedZip ? `<p style="margin:0 0 4px 0; color:#2563EB; font-weight:bold; font-size:11px;">PIN: ${st.resolvedZip}</p>` : ''}
-          ${conflictInfo}
-        </div>
-      `, { offset: [0, -28] });
-    });
-
-    // Auto-fit bounds
-    if (allPoints.length > 0) {
-      if (allPoints.length === 1) {
-        map.setView(allPoints[0], 14);
-      } else {
-        const bounds = L.latLngBounds(allPoints);
-        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
+      if (filteredStudios.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(14); }
+      else if (filteredStudios.length > 1) map.fitBounds(bounds, 48);
+      else if (activeFilterPin) {
+        const target = getCoordinatesFromPinOrText(activeFilterPin);
+        if (target && target.lat && target.lng) { map.setCenter({ lat: target.lat, lng: target.lng }); map.setZoom(12); }
       }
-    } else if (activeFilterPin) {
-      // If PIN is searched but no studios exist in it: no marker is placed on the map.
-      // Pan to region coordinates if available so the user sees the area.
-      const targetCoords = getCoordinatesFromPinOrText(activeFilterPin);
-      if (targetCoords && targetCoords.lat && targetCoords.lng) {
-        map.setView([targetCoords.lat, targetCoords.lng], 12);
-      } else {
-        map.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
-      }
-    } else {
-      map.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
-    }
-
-    setTimeout(() => {
-      if (mapInstanceRef.current) mapInstanceRef.current.invalidateSize();
-    }, 150);
-  }, [isLeafletReady, filteredStudios, activeFilterPin, activeSpacing]);
-
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      if (mapInstanceRef.current) {
-        try { mapInstanceRef.current.remove(); } catch { }
-        mapInstanceRef.current = null;
-      }
-    };
-  }, []);
+      setMapError('');
+    }).catch(() => { if (!cancelled) setMapError('Google Map could not load. Please check the Maps API key configuration.'); });
+    return () => { cancelled = true; };
+  }, [filteredStudios, activeFilterPin, activeSpacing]);
 
   // Handle PIN / ZIP Territory Check & Search
   const handleCheckZip = (e) => {
@@ -392,13 +294,11 @@ export default function TerritoriesView({ networkSettings }) {
   };
 
   const handleRecenter = () => {
-    if (!mapInstanceRef.current || !window.L) return;
-    const all = studiosWithTerritoryData.map(s => [s.coords.lat, s.coords.lng]);
-    if (all.length > 0) {
-      mapInstanceRef.current.fitBounds(window.L.latLngBounds(all), { padding: [50, 50], maxZoom: 13 });
-    } else {
-      mapInstanceRef.current.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
-    }
+    if (!mapInstanceRef.current || !window.google?.maps) return;
+    const bounds = new window.google.maps.LatLngBounds();
+    studiosWithTerritoryData.forEach((st) => bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }));
+    if (!bounds.isEmpty()) mapInstanceRef.current.fitBounds(bounds, 48);
+    else { mapInstanceRef.current.setCenter({ lat: PLATFORM_CENTER.lat, lng: PLATFORM_CENTER.lng }); mapInstanceRef.current.setZoom(10); }
   };
 
   return (
@@ -416,7 +316,7 @@ export default function TerritoriesView({ networkSettings }) {
       {/* Main Grid: Left Local Picture (65%), Right ZIP Check & Rule (35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
-        {/* Left Column: Interactive Leaflet Map & Studios List */}
+        {/* Left Column: Interactive Google Map & Studios List */}
         <div className="lg:col-span-7 xl:col-span-8 min-w-0 bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -465,10 +365,10 @@ export default function TerritoriesView({ networkSettings }) {
             </div>
           </div>
 
-          {/* Interactive Leaflet Map Container */}
+          {/* Interactive Google Map Container */}
           <div className="relative w-full h-[360px] bg-slate-100 rounded-xl border border-slate-200/80 overflow-hidden shadow-2xs">
-            {/* Real OpenStreetMap Leaflet Container */}
-            <div ref={mapContainerRef} className="w-full h-full z-0" />
+            {/* Google Map with studio pins Container */}
+            <div ref={mapContainerRef} className="w-full h-full" aria-label="Google Map with studio pins" />{mapError && <p role="alert" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-white border border-rose-200 text-rose-600 text-xs px-3 py-2 rounded-lg shadow">{mapError}</p>}
 
             {/* When PIN filter has no studios: show clean overlay message on map (no markers) */}
             {activeFilterPin && filteredStudios.length === 0 && (
