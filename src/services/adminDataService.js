@@ -152,6 +152,12 @@ export const adminDataService = {
     return inFlightStudiosPromise;
   },
 
+  async getStudioDocuments(id) {
+    const res = await fetch(`${API_BASE_URL}/admin/studios/${encodeURIComponent(id)}/documents`, { headers: authHeaders() });
+    const data = await res.json().catch(() => ({}));
+    return res.ok && data.success && Array.isArray(data.documents) ? data.documents : [];
+  },
+
   async updateStudioStatus(id, status, hasConflict = false) {
     // 1. Try Admin Endpoint with timeout so requests never hang indefinitely
     try {

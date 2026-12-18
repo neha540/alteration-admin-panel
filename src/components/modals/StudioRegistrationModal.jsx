@@ -3,6 +3,8 @@ import { studioService } from '../../services/studioService';
 import { geocodeAddress } from '../../utils/locationHelper';
 import ImageCropZoomModal from '../common/ImageCropZoomModal';
 import CountryPhoneInput from '../common/CountryPhoneInput';
+import AddressAutocomplete from '../common/AddressAutocomplete';
+import StudioLocationPicker from '../common/StudioLocationPicker';
 import {
   ArrowLeft,
   X,
@@ -85,6 +87,7 @@ export default function StudioRegistrationModal({
     primarySpecialty: 'Everyday',
     about: '',
     image: '',
+    businessDocuments: [],
     latitude: null,
     longitude: null,
     agreed: false
@@ -95,6 +98,9 @@ export default function StudioRegistrationModal({
   const [step, setStep] = useState('details'); // 'details' | 'payment'
   const [formData, setFormData] = useState(initialFormState);
   const [imageError, setImageError] = useState('');
+  const [documentsError, setDocumentsError] = useState('');
+  const documentsInputRef = useRef(null);
+  const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [submittedStudio, setSubmittedStudio] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -207,6 +213,14 @@ export default function StudioRegistrationModal({
   };
 
   // Drag & drop handlers
+  const handleDocumentFiles = (files) => {
+    const selected = Array.from(files || []);
+    const valid = selected.filter((f) => /^(image\/(png|jpe?g|webp)|application\/pdf)$/.test(f.type) && f.size <= 2 * 1024 * 1024);
+    if (valid.length !== selected.length) { setDocumentsError('Documents must be PDF or image files, 2 MB or smaller each.'); return; }
+    Promise.all(valid.map((file) => new Promise((resolve) => { const r = new FileReader(); r.onload = (e) => resolve({ name: file.name, type: file.type, size: file.size, dataUrl: e.target.result }); r.readAsDataURL(file); })))
+      .then((docs) => setFormData((prev) => { const merged = [...(prev.businessDocuments || []), ...docs].slice(0, 5); if (merged.length >= 2) setDocumentsError(''); return { ...prev, businessDocuments: merged }; }));
+  };
+
   const handleDragOver = (e) => {
     e.preventDefault();
     setIsDraggingOver(true);
@@ -230,6 +244,11 @@ export default function StudioRegistrationModal({
     e.preventDefault();
     if (!formData.agreed) return;
 
+    if (!formData.businessDocuments || formData.businessDocuments.length < 2) {
+      setDocumentsError('Please upload at least 2 business documents for verification.');
+      return;
+    }
+    setDocumentsError('');
     // Validate required studio storefront image
     if (!formData.image || !formData.image.trim()) {
       setImageError('Studio image is required. Please upload a storefront or workshop photo.');
@@ -265,6 +284,7 @@ export default function StudioRegistrationModal({
         turnaround: '2â€“3 business days',
         hours: 'Monâ€“Sat 9:30 AM â€“ 7:30 PM',
         image: formData.image,
+        businessDocuments: formData.businessDocuments || [],
         bio: formData.about.trim(),
         latitude: formData.latitude,
         longitude: formData.longitude,
@@ -526,15 +546,12 @@ export default function StudioRegistrationModal({
                     <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                       Street address
                     </label>
-                    <input
-                      type="text"
+                    <AddressAutocomplete
                       required
                       value={formData.streetAddress}
-                      onChange={(e) => {
-                        setFormData({ ...formData, streetAddress: e.target.value });
-                        lookupCoordinates(e.target.value, formData.zipCode);
-                      }}
-                      placeholder="e.g. 245 Lafayette St, SoHo, NY"
+                      onChange={(value) => { setFormData((prev) => ({ ...prev, streetAddress: value })); lookupCoordinates(value, formData.zipCode); }}
+                      onPlaceSelect={(place) => { setFormData((prev) => ({ ...prev, streetAddress: place.address || prev.streetAddress, zipCode: place.zip ? String(place.zip).replace(/\D/g, '').slice(0, 10) : prev.zipCode, city: place.city || prev.city, state: place.state || prev.state, latitude: place.latitude, longitude: place.longitude })); setIsLocationPickerOpen(true); }}
+                      placeholder="Start typing your address..."
                       className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white"
                     />
                   </div>
@@ -675,6 +692,26 @@ export default function StudioRegistrationModal({
                       }
                     }}
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-700">Shop location (optional)</span>
+                    <button type="button" onClick={() => setIsLocationPickerOpen((o) => !o)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-blue-700">{isLocationPickerOpen ? 'Hide map' : 'Select on map'}</button>
+                  </div>
+                  {isLocationPickerOpen && <StudioLocationPicker latitude={formData.latitude} longitude={formData.longitude} address={formData.streetAddress} zip={formData.zipCode} onConfirm={({ lat, lng }) => { setFormData((prev) => ({ ...prev, latitude: lat, longitude: lng })); setIsLocationPickerOpen(false); }} />}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <input type="number" step="any" aria-label="Latitude (optional)" value={formData.latitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, latitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Latitude (optional)" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm" />
+                    <input type="number" step="any" aria-label="Longitude (optional)" value={formData.longitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, longitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Longitude (optional)" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm" />
+                  </div>
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  <label className="block text-xs font-semibold text-slate-700">Business documents for verification <span className="text-rose-500 font-bold">*</span></label>
+                  <p className="text-[11px] text-slate-500">Upload at least 2 business documents. PDF or image, max 2 MB each.</p>
+                  <button type="button" onClick={() => documentsInputRef.current?.click()} className="w-full border-2 border-dashed border-slate-200 rounded-xl p-4 text-center cursor-pointer"><Upload className="w-5 h-5 mx-auto text-blue-600" /><p className="text-xs font-semibold mt-1">Upload documents ({formData.businessDocuments?.length || 0}/2 minimum)</p></button>
+                  <input ref={documentsInputRef} type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf" className="hidden" onChange={(e) => { handleDocumentFiles(e.target.files); e.target.value = ''; }} />
+                  {(formData.businessDocuments || []).map((doc, index) => (<div key={index} className="flex items-center justify-between gap-2 border border-slate-200 rounded-lg px-3 py-2"><span className="text-xs truncate">{doc.name}</span><button type="button" aria-label="Remove document" onClick={() => setFormData((prev) => ({ ...prev, businessDocuments: prev.businessDocuments.filter((_, i) => i !== index) }))} className="text-rose-600"><Trash2 className="w-4 h-4" /></button></div>))}
+                  {documentsError && <p role="alert" className="text-xs text-rose-600">{documentsError}</p>}
                 </div>
 
                 {/* 7. Primary specialty dropdown matching user image */}

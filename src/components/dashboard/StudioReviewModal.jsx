@@ -41,6 +41,7 @@ export default function StudioReviewModal({
   const [showSuspendConfirm, setShowSuspendConfirm] = useState(false);
   const [waiverActive, setWaiverActive] = useState(Boolean(studio.waiverGranted));
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [businessDocuments, setBusinessDocuments] = useState(null);
 
   // Snapshot the studios list once per reviewed studio. Parent polling
   // recreates the allStudios array, and re-syncing on every identity change
@@ -57,6 +58,12 @@ export default function StudioReviewModal({
       }).catch(() => { });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studio.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    adminDataService.getStudioDocuments(studio.id).then((docs) => { if (!cancelled) setBusinessDocuments(docs); }).catch(() => { if (!cancelled) setBusinessDocuments([]); });
+    return () => { cancelled = true; };
   }, [studio.id]);
 
   useEffect(() => {
@@ -505,7 +512,18 @@ export default function StudioReviewModal({
 
           </div>
 
-          {/* About the studio Section matching Figma Image 21 & 22 */}
+                    <div className="mt-5 border border-slate-200 rounded-2xl p-5">
+            <h4 className="text-sm font-bold text-slate-900">Business documents for verification ({businessDocuments === null ? '...' : businessDocuments.length})</h4>
+            {businessDocuments === null ? <p className="text-xs text-slate-500 mt-2">Loading documents...</p>
+              : businessDocuments.length === 0 ? <p className="text-xs text-amber-700 mt-2">No documents uploaded. At least 2 business documents are required for new registrations.</p>
+              : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">{businessDocuments.map((doc, i) => (
+                  <a key={i} href={doc.dataUrl} target="_blank" rel="noreferrer" download={doc.name || undefined} className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-blue-400 min-w-0">
+                    {String(doc.type || '').startsWith('image/') ? <img src={doc.dataUrl} alt={doc.name || 'Business document'} className="w-12 h-12 object-cover rounded-lg shrink-0" /> : <span className="w-12 h-12 rounded-lg bg-red-50 text-red-600 text-xs font-bold flex items-center justify-center shrink-0">PDF</span>}
+                    <span className="text-xs font-semibold text-slate-700 break-all min-w-0">{doc.name || `Document ${i + 1}`}</span>
+                  </a>))}</div>}
+          </div>
+
+{/* About the studio Section matching Figma Image 21 & 22 */}
           <div className="space-y-2 pt-2">
             <h4 className="text-xs font-bold text-slate-900">
               About the studio
