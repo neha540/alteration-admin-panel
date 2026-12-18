@@ -10,7 +10,7 @@ import {
   recordStatus, statusBadgeClass, summaryValue
 } from '../../utils/financial';
 
-const PAID_STATUSES = ['active', 'paid', 'trialing', 'complete', 'completed', 'succeeded'];
+const PAID_STATUSES = ['active', 'paid', 'trialing', 'trial', 'complete', 'completed', 'succeeded'];
 const LIMIT = 20;
 
 // Strict membership state from explicit record fields only. An approved
@@ -65,6 +65,7 @@ export default function SubscriptionsView({ networkSettings }) {
         const studioId = firstValue(record, ['studioId']) ||
           (record.studio && typeof record.studio === 'object' ? record.studio.id : undefined);
         const isLegacy = Boolean(record.legacyActive || record.source === 'legacy');
+        const isTrial = Boolean(record.trialActive || record.source === 'trial');
         return {
           key: recordId(record) || `${studioId || partyName(record)}-${status}`,
           record,
@@ -74,8 +75,8 @@ export default function SubscriptionsView({ networkSettings }) {
           amountText: formatRecordMoney(record),
           isLegacy,
           isStripe: Boolean(record.isStripeSubscription || record.source === 'stripe'),
-          status: isLegacy ? 'Active (legacy)' : status,
-          nextBilling: firstValue(record, ['currentPeriodEnd', 'nextBillingDate', 'renewalDate', 'periodEnd']),
+          status: isTrial ? `Free trial (${record.trialDaysRemaining || 0} days left)` : isLegacy ? 'Active (legacy)' : status,
+          nextBilling: firstValue(record, ['trialEndsAt', 'currentPeriodEnd', 'nextBillingDate', 'renewalDate', 'periodEnd']),
           rawStudio: {
             ...(record.studio && typeof record.studio === 'object' ? record.studio : {}),
             id: studioId,

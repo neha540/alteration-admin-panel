@@ -4,6 +4,7 @@ import { adminDataService } from '../../services/adminDataService';
 
 export default function NetworkSettingsView() {
   const [membershipFee, setMembershipFee] = useState('');
+  const [trialDays, setTrialDays] = useState('14');
   const [discoveryRadius, setDiscoveryRadius] = useState('');
   const [studioSpacing, setStudioSpacing] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
@@ -21,6 +22,7 @@ export default function NetworkSettingsView() {
         const settings = await adminDataService.getSettings();
         if (mounted && settings) {
           if (settings.membershipFee !== undefined) setMembershipFee(String(settings.membershipFee));
+          if (settings.trialDays !== undefined) setTrialDays(String(settings.trialDays));
           if (settings.discoveryRadius !== undefined) setDiscoveryRadius(String(settings.discoveryRadius));
           if (settings.studioSpacing !== undefined) setStudioSpacing(String(settings.studioSpacing));
           if (settings.supportEmail !== undefined) setSupportEmail(String(settings.supportEmail));
@@ -44,6 +46,7 @@ export default function NetworkSettingsView() {
     try {
       const payload = {
         membershipFee: String(membershipFee),
+        trialDays: Math.min(365, Math.max(0, Math.floor(Number(trialDays) || 0))),
         discoveryRadius: String(discoveryRadius),
         studioSpacing: String(studioSpacing),
         supportEmail: String(supportEmail)
@@ -125,6 +128,24 @@ export default function NetworkSettingsView() {
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+          </div>
+
+          {/* Free trial days */}
+          <div>
+            <label className="text-xs font-semibold text-slate-800 block mb-2">
+              Free trial for new studios (days)
+            </label>
+            <input
+              type="number"
+              min="0"
+              max="365"
+              value={trialDays}
+              onChange={(e) => setTrialDays(e.target.value)}
+              required
+              disabled={isSaving}
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
+            />
+            <p className="text-[11px] text-slate-500 mt-1.5">New and claimed studios get premium free for these days. 0 = no trial. Applies to new trials.</p>
           </div>
 
           {/* Default discovery radius (miles) */}
