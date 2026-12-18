@@ -25,6 +25,9 @@ import {
   Building2
 } from 'lucide-react';
 
+const ABOUT_WORD_LIMIT = 100;
+const countWords = (value) => (value || '').trim().split(/\s+/).filter(Boolean).length;
+
 /**
  * Membership step (admin-created studio). No card is collected here: the
  * studio is registered unpaid with a basic listing. The owner then adds a
@@ -105,6 +108,7 @@ export default function StudioRegistrationModal({
   const [formData, setFormData] = useState(initialFormState);
   const [imageError, setImageError] = useState('');
   const [documentsError, setDocumentsError] = useState('');
+  const [aboutError, setAboutError] = useState('');
   const documentsInputRef = useRef(null);
   const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -253,6 +257,12 @@ export default function StudioRegistrationModal({
   const handleProceedToPayment = (e) => {
     e.preventDefault();
     if (!formData.agreed) return;
+    const aboutWords = countWords(formData.about);
+    if (aboutWords > ABOUT_WORD_LIMIT) {
+      setAboutError(`About your studio must be ${ABOUT_WORD_LIMIT} words or fewer (currently ${aboutWords} words).`);
+      return;
+    }
+    setAboutError('');
 
     if (!formData.businessDocuments || formData.businessDocuments.length < 2) {
       setDocumentsError('Please upload at least 2 business documents for verification.');
@@ -752,10 +762,14 @@ export default function StudioRegistrationModal({
                   <textarea
                     rows={3}
                     value={formData.about}
-                    onChange={(e) => setFormData({ ...formData, about: e.target.value })}
+                    onChange={(e) => { setFormData({ ...formData, about: e.target.value }); if (countWords(e.target.value) <= ABOUT_WORD_LIMIT) setAboutError(''); }}
                     placeholder="Your craft, experience, and the garments you specialize in."
                     className="w-full border border-slate-200 rounded-lg p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 transition resize-none"
                   />
+                  <p className={`text-[11px] mt-1 text-right ${countWords(formData.about) >= ABOUT_WORD_LIMIT ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'}`}>
+                    {countWords(formData.about)}/{ABOUT_WORD_LIMIT} words
+                  </p>
+                  {aboutError && <p className="text-[11px] mt-1 text-rose-600 font-semibold">{aboutError}</p>}
                 </div>
 
                 {/* 9. Agreement Checkbox matching user image */}
