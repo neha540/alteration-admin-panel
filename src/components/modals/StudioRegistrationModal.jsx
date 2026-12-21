@@ -41,7 +41,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', se
   const hasTrial = Number.isFinite(trial) && trial > 0;
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
-      <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1">
+      <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable]">
         <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-2xl p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -64,7 +64,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', se
       </div>
       <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
         <button type="button" onClick={() => setStep('details')} className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer self-start sm:self-center inline-flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" /><span>Back to details</span></button>
-        <button type="button" disabled={isSubmitting} onClick={() => handleExecuteRegistration(false)} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
+        <button type="button" disabled={isSubmitting} onClick={() => handleExecuteRegistration(false)} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
           {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Submitting...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>Register studio (unpaid)</span></>)}
         </button>
       </div>
@@ -343,10 +343,10 @@ export default function StudioRegistrationModal({
     <>
       <div
         style={{ fontFamily: "'Helvetica', 'HelveticaCustom', Arial, sans-serif" }}
-        className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
+        className="fixed inset-0 z-[100] bg-slate-900/60 flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
       >
         <div
-          className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden m-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+          className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden m-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top Header Bar matching user's image */}
@@ -354,7 +354,7 @@ export default function StudioRegistrationModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 transition cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Back"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -367,7 +367,7 @@ export default function StudioRegistrationModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 transition cursor-pointer shrink-0"
+              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Close"
             >
               <X className="w-4 h-4" />
@@ -378,7 +378,7 @@ export default function StudioRegistrationModal({
               SCREEN 1: SUBMITTED SUCCESS / CONFIRMATION SCREEN (PROFESSIONAL MESSAGE)
              ========================================================================= */}
           {submittedStudio ? (
-            <div className="p-4 sm:p-8 text-center space-y-5 overflow-y-auto overscroll-contain flex-1 min-h-0">
+            <div className="p-4 sm:p-8 text-center space-y-5 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable] min-h-0">
               {/* Success Badge & Icon */}
               <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto shadow-sm">
                 <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
@@ -453,7 +453,7 @@ export default function StudioRegistrationModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer shadow-sm"
+                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold cursor-pointer shadow-sm"
                 >
                   Understood, Return to Home
                 </button>
@@ -482,7 +482,7 @@ export default function StudioRegistrationModal({
               className="flex flex-col flex-1 min-h-0 overflow-hidden"
             >
               {/* Scrollable Form Body */}
-              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0">
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable] min-h-0">
                 {/* 1. Membership Pricing Banner matching user image */}
                 <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
                   <Briefcase className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
@@ -505,7 +505,7 @@ export default function StudioRegistrationModal({
                       value={formData.studioName}
                       onChange={(e) => setFormData({ ...formData, studioName: e.target.value })}
                       placeholder=""
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
                   </div>
 
@@ -522,7 +522,7 @@ export default function StudioRegistrationModal({
                         setFormData({ ...formData, ownerName: val });
                       }}
                       placeholder=""
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
                   </div>
                 </div>
@@ -539,7 +539,7 @@ export default function StudioRegistrationModal({
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder=""
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
                   </div>
 
@@ -576,7 +576,7 @@ export default function StudioRegistrationModal({
                       onChange={(value) => { setFormData((prev) => ({ ...prev, streetAddress: value })); lookupCoordinates(value, formData.zipCode); }}
                       onPlaceSelect={(place) => { setFormData((prev) => ({ ...prev, streetAddress: place.address || prev.streetAddress, zipCode: place.zip ? String(place.zip).replace(/\D/g, '').slice(0, 10) : prev.zipCode, city: place.city || prev.city, state: place.state || prev.state, latitude: place.latitude, longitude: place.longitude })); setIsLocationPickerOpen(true); }}
                       placeholder="Start typing your address..."
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
                   </div>
 
@@ -594,7 +594,7 @@ export default function StudioRegistrationModal({
                         lookupCoordinates(formData.streetAddress, val);
                       }}
                       placeholder="e.g. 10012 or 90210"
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white"
+                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
                   </div>
                 </div>
@@ -629,14 +629,14 @@ export default function StudioRegistrationModal({
                         alt="Studio preview"
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2.5">
+                      <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2.5">
                         <button
                           type="button"
                           onClick={() => {
                             setRawImageForCrop(formData.image);
                             setIsCropModalOpen(true);
                           }}
-                          className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
                         >
                           <Crop className="w-3.5 h-3.5 text-blue-600" />
                           <span>Edit & Zoom</span>
@@ -644,7 +644,7 @@ export default function StudioRegistrationModal({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
                         >
                           <Upload className="w-3.5 h-3.5 text-slate-600" />
                           <span>Replace</span>
@@ -655,7 +655,7 @@ export default function StudioRegistrationModal({
                             setFormData({ ...formData, image: '' });
                             setImageError('Studio image is required.');
                           }}
-                          className="p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-sm transition cursor-pointer"
+                          className="p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-sm cursor-pointer"
                           title="Remove photo"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -674,7 +674,7 @@ export default function StudioRegistrationModal({
                           : imageError
                           ? 'border-rose-400 bg-rose-50/30'
                           : 'border-slate-200 hover:border-blue-400 bg-slate-50/60 hover:bg-blue-50/20'
-                      } rounded-xl p-4 sm:p-5 text-center cursor-pointer transition flex flex-col items-center justify-center group`}
+                      } rounded-xl p-4 sm:p-5 text-center cursor-pointer flex flex-col items-center justify-center group`}
                     >
                       <div
                         className={`w-10 h-10 rounded-full ${
@@ -683,7 +683,7 @@ export default function StudioRegistrationModal({
                             : isDraggingOver
                             ? 'bg-blue-200 text-blue-700'
                             : 'bg-blue-50 group-hover:bg-blue-100 text-blue-600'
-                        } flex items-center justify-center transition mb-2`}
+                        } flex items-center justify-center mb-2`}
                       >
                         <Upload className="w-5 h-5" />
                       </div>
@@ -725,8 +725,8 @@ export default function StudioRegistrationModal({
                   </div>
                   {isLocationPickerOpen && <StudioLocationPicker latitude={formData.latitude} longitude={formData.longitude} address={formData.streetAddress} zip={formData.zipCode} onConfirm={({ lat, lng }) => { setFormData((prev) => ({ ...prev, latitude: lat, longitude: lng })); setIsLocationPickerOpen(false); }} />}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <input type="number" step="any" aria-label="Latitude (optional)" value={formData.latitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, latitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Latitude (optional)" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm" />
-                    <input type="number" step="any" aria-label="Longitude (optional)" value={formData.longitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, longitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Longitude (optional)" className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm" />
+                    <input type="number" step="any" aria-label="Latitude (optional)" value={formData.latitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, latitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Latitude (optional)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm" />
+                    <input type="number" step="any" aria-label="Longitude (optional)" value={formData.longitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, longitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Longitude (optional)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm" />
                   </div>
                 </div>
                 <div className="space-y-1.5 pt-1">
@@ -734,7 +734,7 @@ export default function StudioRegistrationModal({
                   <p className="text-[11px] text-slate-500">Upload at least 2 business documents. PDF or image, max 2 MB each.</p>
                   <button type="button" onClick={() => documentsInputRef.current?.click()} className="w-full border-2 border-dashed border-slate-200 rounded-xl p-4 text-center cursor-pointer"><Upload className="w-5 h-5 mx-auto text-blue-600" /><p className="text-xs font-semibold mt-1">Upload documents ({formData.businessDocuments?.length || 0}/2 minimum)</p></button>
                   <input ref={documentsInputRef} type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf" className="hidden" onChange={(e) => { handleDocumentFiles(e.target.files); e.target.value = ''; }} />
-                  {(formData.businessDocuments || []).map((doc, index) => (<div key={index} className="flex items-center justify-between gap-2 border border-slate-200 rounded-lg px-3 py-2"><span className="text-xs truncate">{doc.name}</span><button type="button" aria-label="Remove document" onClick={() => setFormData((prev) => ({ ...prev, businessDocuments: prev.businessDocuments.filter((_, i) => i !== index) }))} className="text-rose-600"><Trash2 className="w-4 h-4" /></button></div>))}
+                  {(formData.businessDocuments || []).map((doc, index) => (<div key={index} className="flex items-center justify-between gap-2 border border-slate-300 rounded-lg px-3 py-2"><span className="text-xs truncate">{doc.name}</span><button type="button" aria-label="Remove document" onClick={() => setFormData((prev) => ({ ...prev, businessDocuments: prev.businessDocuments.filter((_, i) => i !== index) }))} className="text-rose-600"><Trash2 className="w-4 h-4" /></button></div>))}
                   {documentsError && <p role="alert" className="text-xs text-rose-600">{documentsError}</p>}
                 </div>
 
@@ -746,7 +746,7 @@ export default function StudioRegistrationModal({
                   <select
                     value={formData.primarySpecialty}
                     onChange={(e) => setFormData({ ...formData, primarySpecialty: e.target.value })}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 transition bg-white cursor-pointer"
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white cursor-pointer"
                   >
                     <option value="Everyday">Everyday</option>
                     <option value="Suits">Suits</option>
@@ -767,7 +767,7 @@ export default function StudioRegistrationModal({
                     value={formData.about}
                     onChange={(e) => { setFormData({ ...formData, about: e.target.value }); if (countWords(e.target.value) <= ABOUT_WORD_LIMIT) setAboutError(''); }}
                     placeholder="Your craft, experience, and the garments you specialize in."
-                    className="w-full border border-slate-200 rounded-lg p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 transition resize-none"
+                    className="w-full border border-slate-300 rounded-lg p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 resize-none"
                   />
                   <p className={`text-[11px] mt-1 text-right ${countWords(formData.about) >= ABOUT_WORD_LIMIT ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'}`}>
                     {countWords(formData.about)}/{ABOUT_WORD_LIMIT} words
@@ -800,7 +800,7 @@ export default function StudioRegistrationModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 border border-slate-200 hover:bg-white text-slate-700 font-medium text-xs sm:text-sm rounded-lg transition cursor-pointer"
+                  className="px-5 py-2.5 border border-slate-200 hover:bg-white text-slate-700 font-medium text-xs sm:text-sm rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -808,7 +808,7 @@ export default function StudioRegistrationModal({
                 <button
                   type="submit"
                   disabled={!formData.agreed || isSubmitting}
-                  className="px-6 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] disabled:bg-slate-300 text-white font-medium text-xs sm:text-sm rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] disabled:bg-slate-300 text-white font-medium text-xs sm:text-sm rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <span>Submit studio application</span>
                   <ArrowRight className="w-3.5 h-3.5" />
