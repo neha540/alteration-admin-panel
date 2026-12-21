@@ -311,6 +311,7 @@ export default function StudioRegistrationModal({
       return;
     }
     setImageError('');
+    setCheckoutError('');
     setStep('payment');
   };
 
@@ -432,7 +433,7 @@ export default function StudioRegistrationModal({
                 fee={fee}
                 trialDays={trial}
                 spacing={spacing}
-                setStep={setStep}
+                setStep={(nextStep) => { setCheckoutError(''); setStep(nextStep); }}
                 handleRegisterAndCheckout={handleRegisterAndCheckout}
                 isSubmitting={isSubmitting}
                 checkoutError={checkoutError}
@@ -502,7 +503,7 @@ export default function StudioRegistrationModal({
                       type="email"
                       required
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setCheckoutError(''); }}
                       placeholder=""
                       className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
