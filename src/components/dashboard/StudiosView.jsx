@@ -7,6 +7,7 @@ import StudioRegistrationModal from '../modals/StudioRegistrationModal';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
+import { PHONE_MAX_DIGITS, phoneDigitCount } from '../common/CountryPhoneInput';
 
 
 const PRELOAD_MIN = 12;
@@ -46,10 +47,13 @@ function analyzePreloadCsv(csv) {
     Object.fromEntries(headers.map((header, index) => [header, cells[index] || ''])));
   const cities = [...new Set(entries.map((entry) => (entry.city || '').trim()).filter(Boolean))];
   let problem = '';
+  const badPhoneRow = entries.findIndex((entry) => phoneDigitCount(entry.phone) > PHONE_MAX_DIGITS);
   if (['name', 'email', 'city'].some((header) => !headers.includes(header))) {
     problem = 'CSV headers must include name, email, and city.';
   } else if (entries.length < PRELOAD_MIN || entries.length > PRELOAD_MAX) {
     problem = `Add ${PRELOAD_MIN}–${PRELOAD_MAX} businesses for one city (currently ${entries.length}).`;
+  } else if (badPhoneRow >= 0) {
+    problem = `Phone numbers can have at most ${PHONE_MAX_DIGITS} digits, not counting the country code. Check row ${badPhoneRow + 2}.`;
   } else if (cities.length !== 1) {
     problem = 'Import one city per batch; every row must have the same city.';
   }

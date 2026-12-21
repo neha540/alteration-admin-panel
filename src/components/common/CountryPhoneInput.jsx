@@ -38,6 +38,37 @@ export const COUNTRIES = [
   { name: 'Sri Lanka', code: '+94', iso: 'lk', format: '71 234 5678' }
 ];
 
+// Phone rule: the country code lives in the dropdown, so the number field
+// itself accepts at most 16 digits. Extra digits are blocked/truncated
+// (typing and paste) instead of showing an error at or below 16 digits.
+export const PHONE_MAX_DIGITS = 16;
+
+export function limitPhoneDigits(value, maxDigits = PHONE_MAX_DIGITS) {
+  let digits = 0;
+  let result = '';
+  for (const char of String(value || '')) {
+    if (char >= '0' && char <= '9') {
+      if (digits >= maxDigits) return result.replace(/[\s-]+$/, '');
+      digits += 1;
+    }
+    result += char;
+  }
+  return result;
+}
+
+// Digits in a stored/CSV phone, not counting a leading +country code.
+export function phoneDigitCount(value) {
+  const trimmed = String(value || '').trim();
+  let withoutCode = trimmed;
+  if (trimmed.startsWith('+')) {
+    const matched = [...COUNTRIES]
+      .sort((a, b) => b.code.length - a.code.length)
+      .find((country) => trimmed.startsWith(country.code));
+    withoutCode = trimmed.slice(matched ? matched.code.length : 1);
+  }
+  return withoutCode.replace(/\D/g, '').length;
+}
+
 export default function CountryPhoneInput({
   phone = '',
   countryCode = '+1',
@@ -92,7 +123,7 @@ export default function CountryPhoneInput({
       const trimmed = val.trim();
       const matched = COUNTRIES.find(c => trimmed.startsWith(c.code));
       if (matched) {
-        const rest = trimmed.slice(matched.code.length).trim().replace(/[^0-9\s-]/g, '');
+        const rest = limitPhoneDigits(trimmed.slice(matched.code.length).trim().replace(/[^0-9\s-]/g, ''));
         onChange?.({
           phone: rest,
           countryCode: matched.code,
@@ -101,7 +132,7 @@ export default function CountryPhoneInput({
         return;
       }
     }
-    const clean = val.replace(/[^0-9\s-]/g, '');
+    const clean = limitPhoneDigits(val.replace(/[^0-9\s-]/g, ''));
     onChange?.({
       phone: clean,
       countryCode: activeCountry.code,
@@ -111,7 +142,7 @@ export default function CountryPhoneInput({
 
   const handleSelectCountry = (country) => {
     onChange?.({
-      phone,
+      phone: limitPhoneDigits(phone),
       countryCode: country.code,
       countryIso: country.iso
     });
@@ -149,9 +180,12 @@ export default function CountryPhoneInput({
         {/* Phone Input Field */}
         <input
           type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          data-phone-max-digits={PHONE_MAX_DIGITS}
           required={required}
           disabled={disabled}
-          value={phone}
+          value={limitPhoneDigits(phone)}
           onChange={handleInputChange}
           placeholder={placeholder || activeCountry.format || 'Phone number'}
           className="h-full min-w-0 flex-1 px-3 py-0 text-xs sm:text-sm leading-5 text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
