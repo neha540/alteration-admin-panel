@@ -399,7 +399,7 @@ export default function StudioRegistrationModal({
           <div className="register-stable-header px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
             <button
               type="button"
-              onClick={handleClose}
+              onClick={() => { if (step === 'payment') { setCheckoutError(''); setStep('details'); } else { handleClose(); } } }
               className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Back"
             >
