@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   X,
@@ -305,15 +306,17 @@ export default function StudioReviewModal({
     setIsPreviewOpen(true);
   };
 
-  return (
-    <div className="fixed inset-0 bg-slate-900/45 flex items-center justify-center p-3 sm:p-6 z-50 overflow-hidden select-none font-['Inter',Arial,sans-serif]">
+  // Portal to <body>: the page-entrance animation on <main> children creates a
+  // stacking context that traps this fixed overlay under the sticky header.
+  return createPortal(
+    <div className="fixed inset-0 bg-slate-900/45 flex p-3 sm:p-6 z-[100] overflow-y-auto overscroll-contain select-none font-['Inter',Arial,sans-serif]">
       <div
-        className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[92vh]"
+        className="bg-white rounded-3xl max-w-3xl w-full m-auto shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]"
         onClick={(e) => e.stopPropagation()}
       >
 
         {/* Modal Top Header Bar matching Figma Image 21 & 22 */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -337,7 +340,7 @@ export default function StudioReviewModal({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0">
+        <div className="p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0">
 
           {/* Studio Profile Top Header matching Figma Image 21 & 22 */}
           <div className="flex items-start gap-4 min-w-0">
@@ -542,9 +545,9 @@ export default function StudioReviewModal({
         </div>
 
         {/* Modal Bottom Actions Bar matching Figma Image 21 & 22 */}
-        <div className="px-6 sm:px-8 py-4 bg-white border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-8 py-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
           {/* Left Action Buttons: Preview profile & Grant pilot waiver */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handlePreviewProfile}
@@ -696,6 +699,7 @@ export default function StudioReviewModal({
           onDecline={isPending ? handleDecline : undefined}
         />
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
