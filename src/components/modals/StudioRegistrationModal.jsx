@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { studioService } from '../../services/studioService';
 import { geocodeAddress } from '../../utils/locationHelper';
 import ImageCropZoomModal from '../common/ImageCropZoomModal';
@@ -336,18 +337,20 @@ export default function StudioRegistrationModal({
     }
   };
 
-  return (
+  // Portal to <body>: the page-entrance animation on <main> children creates a
+  // stacking context that traps this fixed overlay under the sticky header.
+  return createPortal(
     <>
       <div
         style={{ fontFamily: "'Helvetica', 'HelveticaCustom', Arial, sans-serif" }}
-        className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+        className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
       >
         <div
-          className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+          className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden m-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col animate-in fade-in zoom-in-95 duration-200"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top Header Bar matching user's image */}
-          <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+          <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
             <button
               type="button"
               onClick={onClose}
@@ -357,7 +360,7 @@ export default function StudioRegistrationModal({
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            <h2 className="font-bold text-base sm:text-lg text-slate-900 tracking-tight text-center px-2 truncate">
+            <h2 className="font-bold text-base sm:text-lg text-slate-900 tracking-tight text-center px-2 truncate min-w-0">
               Bring your craft to the neighborhood
             </h2>
 
@@ -375,7 +378,7 @@ export default function StudioRegistrationModal({
               SCREEN 1: SUBMITTED SUCCESS / CONFIRMATION SCREEN (PROFESSIONAL MESSAGE)
              ========================================================================= */}
           {submittedStudio ? (
-            <div className="p-6 sm:p-8 text-center space-y-5 overflow-y-auto max-h-[82vh]">
+            <div className="p-4 sm:p-8 text-center space-y-5 overflow-y-auto overscroll-contain flex-1 min-h-0">
               {/* Success Badge & Icon */}
               <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto shadow-sm">
                 <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
@@ -479,7 +482,7 @@ export default function StudioRegistrationModal({
               className="flex flex-col flex-1 min-h-0 overflow-hidden"
             >
               {/* Scrollable Form Body */}
-              <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0">
                 {/* 1. Membership Pricing Banner matching user image */}
                 <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
                   <Briefcase className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
@@ -793,7 +796,7 @@ export default function StudioRegistrationModal({
               </div>
 
               {/* 10. Sticky Footer Buttons matching user image */}
-              <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3 shrink-0">
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={onClose}
@@ -827,6 +830,7 @@ export default function StudioRegistrationModal({
         }}
         aspectRatio={16 / 9}
       />
-    </>
+    </>,
+    document.body
   );
 }

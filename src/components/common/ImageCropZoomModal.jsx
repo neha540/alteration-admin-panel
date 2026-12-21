@@ -119,12 +119,12 @@ export default function ImageCropZoomModal({
   if (!isOpen || !imageSrc) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 select-none animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-[110] bg-slate-950/80 backdrop-blur-sm flex p-3 sm:p-4 overflow-y-auto overscroll-contain select-none animate-in fade-in duration-150">
       <div
-        className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col border border-slate-200"
+        className="bg-white rounded-2xl max-w-xl w-full m-auto shadow-2xl overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] border border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-slate-50/60">
           <div className="flex items-center gap-2">
             <Move className="w-4 h-4 text-blue-600" />
             <h3 className="font-bold text-sm text-slate-900">
@@ -140,7 +140,7 @@ export default function ImageCropZoomModal({
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 bg-slate-900 flex flex-col items-center justify-center">
+        <div className="p-4 sm:p-5 bg-slate-900 flex flex-col items-center justify-center flex-1 min-h-0 overflow-y-auto overscroll-contain">
           <div
             ref={containerRef}
             onWheel={handleWheel}
@@ -183,7 +183,7 @@ export default function ImageCropZoomModal({
           </div>
         </div>
 
-        <div className="p-4 bg-slate-50 border-t border-slate-200/80 space-y-3">
+        <div className="p-4 bg-slate-50 border-t border-slate-200/80 space-y-3 shrink-0">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -230,7 +230,7 @@ export default function ImageCropZoomModal({
           </div>
         </div>
 
-        <div className="px-5 py-3 border-t border-slate-200 bg-white flex items-center justify-end gap-2.5">
+        <div className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}

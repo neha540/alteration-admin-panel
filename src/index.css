@@ -379,9 +379,11 @@ main .text-3xl, main .text-\[32px\], main .text-\[28px\] {
 }
 table, input, select, textarea { font-variant-numeric: tabular-nums; }
 
-/* Page entrance (opacity only, so fixed modals keep their containing block) */
+/* Page entrance (opacity only, no fill: a retained animation creates a
+   stacking context on the view root that traps fixed modals under the
+   sticky header, so the fill must end with the animation) */
 @keyframes acPageIn { from { opacity: 0; } to { opacity: 1; } }
-main > * { animation: acPageIn .32s ease both; }
+main > * { animation: acPageIn .32s ease; }
 @keyframes acModalIn {
   from { opacity: 0; transform: translateY(10px) scale(.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -561,6 +563,24 @@ span[class*="rounded-full"], span[class*="rounded-md"][class*="border"] {
   border: 1px solid rgba(255,255,255,.55);
   box-shadow: 0 32px 72px -28px rgba(6,32,39,.55) !important;
   animation: acModalIn .24s ease both;
+}
+/* Every admin modal: overlay scrolls, card is margin-centred (top never
+   cut off when zoomed in) and capped to the viewport height. Cards with
+   their own header/body/footer column keep their inner body scroll;
+   plain cards scroll as a whole so every button stays reachable. */
+.fixed.inset-0[class*="bg-slate-9"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fixed.inset-0[class*="bg-slate-9"] > div,
+.fixed.inset-0[class*="bg-slate-9"] > form {
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+}
+.fixed.inset-0[class*="bg-slate-9"] > div:not(.flex-col),
+.fixed.inset-0[class*="bg-slate-9"] > form {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* ---------- Empty & loading states ---------- */

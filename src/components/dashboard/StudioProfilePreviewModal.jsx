@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   ArrowLeft, 
   X, 
@@ -126,17 +127,19 @@ export default function StudioProfilePreviewModal({
 
   const initials = studio.initials || (name ? name.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() : 'ST');
 
-  return (
-    <div 
-      className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-6 overflow-hidden select-none font-['Inter',Arial,sans-serif]"
+  // Portal to <body>: the page-entrance animation on <main> children creates a
+  // stacking context that traps this fixed overlay under the sticky header.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] bg-slate-900/60 flex p-3 sm:p-6 overflow-y-auto overscroll-contain select-none font-['Inter',Arial,sans-serif]"
       onClick={onClose}
     >
-      <div 
-        className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[92vh]"
+      <div
+        className="bg-white rounded-3xl max-w-4xl w-full m-auto shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Bar */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -192,7 +195,7 @@ export default function StudioProfilePreviewModal({
         </div>
 
         {/* Modal Scrollable Content */}
-        <div className="p-6 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0 bg-slate-50/40">
+        <div className="p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain flex-1 min-h-0 bg-slate-50/40">
 
           {/* 1. Hero Cover Banner */}
           <div className="relative rounded-2xl overflow-hidden min-h-[220px] sm:min-h-[260px] p-6 sm:p-8 flex flex-col justify-between gap-6 text-white select-none shadow-sm bg-[#0A333C]">
@@ -589,7 +592,7 @@ export default function StudioProfilePreviewModal({
         </div>
 
         {/* Modal Bottom Action Bar */}
-        <div className="px-6 sm:px-8 py-4 bg-white border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-8 py-4 bg-white border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -599,7 +602,7 @@ export default function StudioProfilePreviewModal({
             <span>Back to Review</span>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             {isPending && onDecline && (
               <button
                 type="button"
@@ -643,6 +646,7 @@ export default function StudioProfilePreviewModal({
       {showFullImage && image && (
         <ImageLightbox src={image} alt={name} onClose={() => setShowFullImage(false)} />
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
