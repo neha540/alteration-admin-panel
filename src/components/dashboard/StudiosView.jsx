@@ -915,16 +915,22 @@ export default function StudiosView({ networkSettings }) {
                 );
               }
               // Credentials (unique temporary password) come from the
-              // backend approval response; never invent one locally.
-              setApprovedConfirmationData({
-                studio: res?.studio || approvingStudio,
-                credentials: res?.credentials || {
-                  studioId: approvingStudio.id,
-                  email: approvingStudio.email,
-                  password: 'Sent to the studio by email',
-                  portalUrl: 'https://altration-panel.jitcloud.workers.dev'
-                }
-              });
+              // backend; never invent one locally. If none came back
+              // (studio was already approved before unique passwords
+              // existed), regenerate a real one so the password shown
+              // is the password that signs in.
+              if (res?.credentials?.password) {
+                setApprovedConfirmationData({
+                  studio: res.studio || approvingStudio,
+                  credentials: res.credentials
+                });
+              } else {
+                const regen = await adminDataService.regenerateStudioTemporaryPassword(id);
+                setApprovedConfirmationData({
+                  studio: regen.studio || approvingStudio,
+                  credentials: regen.credentials
+                });
+              }
               window.dispatchEvent(new Event('admin_studios_updated'));
             } catch (err) {
               console.warn('Failed to approve studio:', err);

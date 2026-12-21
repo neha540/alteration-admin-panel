@@ -192,6 +192,20 @@ export const adminDataService = {
     return data2;
   },
 
+  async regenerateStudioTemporaryPassword(id) {
+    const res = await fetch(`${API_BASE_URL}/admin/studios/${encodeURIComponent(id)}/regenerate-temporary-password`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({}),
+      signal: AbortSignal.timeout(15000)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.credentials?.password) {
+      throw new Error(data.message || 'Failed to regenerate the temporary password.');
+    }
+    return data;
+  },
+
   async updateStudio(id, updates) {
     try {
       const res = await fetch(`${API_BASE_URL}/admin/studios/${id}`, {

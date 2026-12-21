@@ -10,7 +10,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   AlertCircle,
-  Loader2
+  Loader2,
+  KeyRound
 } from 'lucide-react';
 import {
   getStudioCoordinates,
@@ -22,6 +23,7 @@ import { adminDataService } from '../../services/adminDataService';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import SuspendStudioModal from './SuspendStudioModal';
 import ImageLightbox from './ImageLightbox';
+import StudioApprovedScreen from './StudioApprovedScreen';
 
 export default function StudioReviewModal({
   studio,
@@ -45,6 +47,8 @@ export default function StudioReviewModal({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [businessDocuments, setBusinessDocuments] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [isRegeneratingPassword, setIsRegeneratingPassword] = useState(false);
+  const [regeneratedCredentials, setRegeneratedCredentials] = useState(null);
 
   // Snapshot the studios list once per reviewed studio. Parent polling
   // recreates the allStudios array, and re-syncing on every identity change
@@ -301,6 +305,23 @@ export default function StudioReviewModal({
       alert(err.message || 'Failed to grant pilot waiver.');
     } finally {
       setIsGrantingWaiver(false);
+    }
+  };
+
+  // Already-approved studios (e.g. approved before unique temporary
+  // passwords existed) have no showable password - only its hash is
+  // stored. Regenerating issues a fresh unique one; the modal then shows
+  // the real password that signs in, never a hardcoded placeholder.
+  const handleRegeneratePassword = async () => {
+    if (!window.confirm('Generate a new temporary password for this studio? The old password will stop working, and the new one will be emailed to the studio.')) return;
+    setIsRegeneratingPassword(true);
+    try {
+      const res = await adminDataService.regenerateStudioTemporaryPassword(studio.id);
+      setRegeneratedCredentials({ studio: res.studio || studio, credentials: res.credentials });
+    } catch (err) {
+      alert(err?.message || 'Failed to regenerate the temporary password.');
+    } finally {
+      setIsRegeneratingPassword(false);
     }
   };
 
@@ -665,13 +686,30 @@ export default function StudioReviewModal({
                 Reactivate listing
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setShowSuspendConfirm(true)}
-                className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 text-xs font-bold rounded-xl transition cursor-pointer"
-              >
-                Suspend listing
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                {!(studio.isPreloaded && !studio.isClaimed) && (
+                  <button
+                    type="button"
+                    disabled={isRegeneratingPassword}
+                    onClick={handleRegeneratePassword}
+                    className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    {isRegeneratingPassword ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <KeyRound className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isRegeneratingPassword ? 'Generating...' : 'Regenerate temporary password'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowSuspendConfirm(true)}
+                  className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 text-xs font-bold rounded-xl transition cursor-pointer"
+                >
+                  Suspend listing
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -709,6 +747,17 @@ export default function StudioReviewModal({
       {/* In-app Studio Profile Preview Popup */}
       {lightboxImage && (
         <ImageLightbox src={lightboxImage.src} alt={lightboxImage.alt} onClose={() => setLightboxImage(null)} />
+      )}
+
+      {regeneratedCredentials && (
+        <div className="fixed inset-0 z-[120] bg-[#F4F8F8] overflow-y-auto">
+          <StudioApprovedScreen
+            studio={regeneratedCredentials.studio}
+            credentials={regeneratedCredentials.credentials}
+            onClose={() => setRegeneratedCredentials(null)}
+            onViewStudios={() => setRegeneratedCredentials(null)}
+          />
+        </div>
       )}
 
       {isPreviewOpen && (

@@ -13,10 +13,11 @@ export default function StudioApprovedScreen({
   const studioName = studio?.name || 'Studio';
   const studioId = credentials?.studioId || studio?.id || '—';
   const loginEmail = credentials?.email || studio?.email || '—';
-  const tempPassword = credentials?.password || 'Sent to the studio by email';
-  const portalUrl = credentials?.portalUrl || 'https://altration-panel.alteration-connect.workers.dev';
+  const tempPassword = credentials?.password || '';
+  const portalUrl = credentials?.portalUrl || 'https://altration-panel.jitcloud.workers.dev';
 
   const handleCopy = () => {
+    if (!tempPassword) return;
     const text = `Alteration Connect - Studio Login Credentials\nStudio: ${studioName}\nStudio ID: ${studioId}\nLogin Email: ${loginEmail}\nPassword: ${tempPassword}\nPanel URL: ${portalUrl}`;
     navigator.clipboard?.writeText(text);
     setCopied(true);
@@ -72,7 +73,7 @@ export default function StudioApprovedScreen({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-medium">Temporary Password:</span>
-                <span className="font-mono font-bold text-emerald-700 bg-white px-2.5 py-1 rounded border border-slate-200 select-all">{tempPassword}</span>
+                <span className="font-mono font-bold text-emerald-700 bg-white px-2.5 py-1 rounded border border-slate-200 select-all">{tempPassword || 'Not available — regenerate a temporary password from Manage'}</span>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
                 <span className="text-slate-500 font-medium">Studio Portal:</span>

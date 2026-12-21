@@ -168,15 +168,15 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
     if (result && result.credentials) {
       setApprovedModalData({ studio: result.studio || current, credentials: result.credentials });
     } else {
-      setApprovedModalData({
-        studio: current,
-        credentials: {
-          studioId: current?.id,
-          email: current?.email,
-          password: 'Sent to the studio by email',
-          portalUrl: 'https://altration-panel.alteration-connect.workers.dev'
-        }
-      });
+      // No credentials came back (studio was already approved before
+      // unique passwords existed). Never invent/show a placeholder
+      // password - regenerate a real one, or show the error.
+      try {
+        const regen = await adminDataService.regenerateStudioTemporaryPassword(studioId);
+        setApprovedModalData({ studio: regen.studio || current, credentials: regen.credentials });
+      } catch (err) {
+        alert(err?.message || 'Studio approved, but a temporary password could not be generated. Open Manage and use Regenerate temporary password.');
+      }
     }
   };
 
