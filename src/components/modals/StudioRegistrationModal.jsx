@@ -40,7 +40,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', set
   const feeLabel = fee ? `$${fee}` : '\u2014';
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
-      <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable]">
+      <div className="p-5 sm:p-6 space-y-4 min-h-0 register-stable-scroll register-stable-scroll overflow-y-auto overscroll-contain flex-1">
         <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-2xl p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -389,7 +389,7 @@ export default function StudioRegistrationModal({
     <>
       <div
         style={{ fontFamily: "'Helvetica', 'HelveticaCustom', Arial, sans-serif" }}
-        className="fixed inset-0 z-[100] bg-slate-900/60 flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
+        className="register-stable fixed inset-0 z-[100] bg-slate-900/60 flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
       >
         <div
           className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden m-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col"
@@ -447,7 +447,7 @@ export default function StudioRegistrationModal({
               className="flex flex-col flex-1 min-h-0 overflow-hidden"
             >
               {/* Scrollable Form Body */}
-              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable] min-h-0">
+              <div className="p-4 sm:p-6 space-y-4 register-stable-scroll overflow-y-auto overscroll-contain flex-1 min-h-0">
                 {/* 1. Membership Pricing Banner matching user image */}
                 <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
                   <Briefcase className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
@@ -579,11 +579,11 @@ export default function StudioRegistrationModal({
                   </div>
 
                   {formData.image ? (
-                    <div className="relative rounded-xl overflow-hidden border border-slate-200 aspect-[16/9] bg-slate-900 group shadow-xs">
+                    <div className="relative rounded-xl overflow-hidden border border-slate-300 h-[180px] sm:h-[200px] shrink-0 bg-slate-900 group">
                       <img
                         src={formData.image}
                         alt="Studio preview"
-                        className="w-full h-full object-cover"
+                        className="absolute inset-0 w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2.5">
                         <button
@@ -626,11 +626,11 @@ export default function StudioRegistrationModal({
                       onClick={() => fileInputRef.current?.click()}
                       className={`border-2 border-dashed ${
                         isDraggingOver
-                          ? 'border-blue-600 bg-blue-50/60 scale-[1.01]'
+                          ? 'border-blue-600 bg-blue-50/60 '
                           : imageError
                           ? 'border-rose-400 bg-rose-50/30'
                           : 'border-slate-200 hover:border-blue-400 bg-slate-50/60 hover:bg-blue-50/20'
-                      } rounded-xl p-4 sm:p-5 text-center cursor-pointer flex flex-col items-center justify-center group`}
+                      } rounded-xl h-[180px] sm:h-[200px] shrink-0 p-4 sm:p-5 text-center cursor-pointer flex flex-col items-center justify-center group`}
                     >
                       <div
                         className={`w-10 h-10 rounded-full ${
