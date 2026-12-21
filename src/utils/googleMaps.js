@@ -21,13 +21,14 @@ export function getGoogleMapsKey() {
 }
 
 export async function loadGoogleMaps() {
+  if (window.__googleMapsAuthFailed) throw new Error('Google Maps auth failed: check API key referrer restrictions and enabled APIs');
   if (window.google?.maps?.places) return window.google.maps;
   if (!mapsPromise) {
     mapsPromise = (async () => {
       const key = await getGoogleMapsKey();
       if (!key) throw new Error('Google Maps key is not configured');
       await new Promise((resolve, reject) => {
-        window.gm_authFailure = () => reject(new Error('Google Maps auth failed: check API key referrer restrictions and enabled APIs'));
+        window.gm_authFailure = () => { window.__googleMapsAuthFailed = true; window.dispatchEvent(new Event('google-maps-auth-failure')); reject(new Error('Google Maps auth failed: check API key referrer restrictions and enabled APIs')); };
         const script = document.createElement('script');
         script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=places&v=weekly`;
         script.async = true;
