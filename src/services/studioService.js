@@ -26,6 +26,10 @@ export const studioService = {
     return adminDataService.registerStudio(payload);
   },
 
+  async createRegistrationMembershipCheckout(registrationToken, returnSurface = 'admin') {
+    return adminDataService.createRegistrationMembershipCheckout(registrationToken, returnSurface);
+  },
+
   async getSettings() {
     return adminDataService.getSettings();
   }

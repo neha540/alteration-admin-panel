@@ -12,7 +12,6 @@ import {
   Briefcase,
   MapPin,
   ArrowRight,
-  CheckCircle2,
   Upload,
   Trash2,
   Check,
@@ -21,24 +20,24 @@ import {
   CreditCard,
   Lock,
   Loader2,
-  Crop,
-  Mail,
-  Building2
+  Crop
 } from 'lucide-react';
 
 const ABOUT_WORD_LIMIT = 100;
 const countWords = (value) => (value || '').trim().split(/\s+/).filter(Boolean).length;
 
 /**
- * Membership step (admin-created studio). No card is collected here: the
- * studio is registered unpaid with a basic listing. The owner then adds a
- * card upfront through Stripe Checkout in the Studio Panel, gets the free
- * trial, and the monthly fee auto-debits after the trial until the studio
- * cancels in the Stripe billing portal.
+ * Stripe Hosted Checkout membership step (same flow as the customer web).
+ * The studio is registered first (still pending admin approval in review),
+ * then a card is taken upfront in Stripe Checkout: the free trial from
+ * settings runs first when configured, then the monthly fee from settings
+ * auto-debits until the studio cancels in the Stripe customer portal.
+ * Membership is confirmed by the backend from Stripe, never from this flow.
  */
-function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', setStep, handleExecuteRegistration, isSubmitting }) {
-  const trial = Number(trialDays);
-  const hasTrial = Number.isFinite(trial) && trial > 0;
+function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', setStep, handleRegisterAndCheckout, isSubmitting, checkoutError }) {
+  const trial = Number(trialDays) || 0;
+  const hasTrial = trial > 0;
+  const feeLabel = fee ? `$${fee}` : '\u2014';
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
       <div className="p-5 sm:p-6 space-y-4 min-h-0 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable]">
@@ -49,23 +48,41 @@ function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', se
               <h3 className="font-bold text-base sm:text-lg text-slate-900 mt-1">{formData.studioName || 'Your Alteration Studio'}</h3>
               <p className="text-xs text-slate-600">{formData.streetAddress ? `${formData.streetAddress}, ZIP ${formData.zipCode}` : 'Protected territory network listing'}</p>
             </div>
-            <div className="text-right shrink-0"><span className="text-2xl sm:text-3xl font-extrabold text-slate-900">${fee}</span><span className="text-[11px] text-slate-500 block font-normal">/ month flat</span></div>
+            <div className="text-right shrink-0"><span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{feeLabel}</span><span className="text-[11px] text-slate-500 block font-normal">/ month flat</span></div>
           </div>
           <div className="pt-2 border-t border-blue-200/60 text-xs text-slate-700 space-y-1.5 font-normal">
             <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{spacing}-mile protected territory radius spacing</span></div>
             <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `${trial}-day free trial, card taken upfront in Stripe Checkout` : 'Card taken upfront in Stripe Checkout, first payment due at checkout'}</span></div>
-            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `Then $${fee}/month auto-debits after the trial, every month until the studio cancels in the Stripe billing portal` : `$${fee}/month auto-debits every month until the studio cancels in the Stripe billing portal`}</span></div>
+            <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `Then ${feeLabel}/month auto-debits after the trial, every month until the studio cancels in the Stripe customer portal` : `${feeLabel}/month auto-debits every month until the studio cancels in the Stripe customer portal`}</span></div>
           </div>
         </div>
+        <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5"><CreditCard className="w-4 h-4 text-[#0E3F48]" /><span>Add the membership card securely with Stripe</span></label>
+            <div className="flex items-center gap-1 text-[11px] text-slate-500"><Lock className="w-3 h-3 text-emerald-600" /><span>Stripe Hosted Checkout</span></div>
+          </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            A card is required upfront to register this studio. You will be redirected to Stripe to add it; card details are entered only on Stripe, never in admin.{' '}
+            {hasTrial
+              ? <>The <strong>{trial}-day free trial</strong> starts today and no membership charge is taken during the trial. After the trial, <strong>{feeLabel}/month auto-debits</strong> from the saved card every month until the studio cancels.</>
+              : <>Membership is <strong>{feeLabel}/month</strong> and auto-debits from the saved card every month until the studio cancels.</>}{' '}
+            The studio can cancel anytime in the Stripe customer portal.
+          </p>
+        </div>
+        {checkoutError && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-700 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" /><p className="leading-tight">{checkoutError}</p>
+          </div>
+        )}
         <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-2 text-xs text-slate-600 leading-relaxed font-normal">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-          <span>This studio will be registered <strong>unpaid</strong> with a basic public listing. No card is collected in admin. The studio owner starts {hasTrial ? `the ${trial}-day free trial` : 'the membership'} by adding a card in Stripe Checkout in the Studio Panel; premium unlocks after Stripe confirms the subscription.</span>
+          <span>Saving the card does not approve the studio. The application stays pending until an admin approves it in review; the listing goes live only after approval and an active membership.</span>
         </div>
       </div>
       <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
         <button type="button" onClick={() => setStep('details')} className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer self-start sm:self-center inline-flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" /><span>Back to details</span></button>
-        <button type="button" disabled={isSubmitting} onClick={() => handleExecuteRegistration(false)} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
-          {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Submitting...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>Register studio (unpaid)</span></>)}
+        <button type="button" disabled={isSubmitting} onClick={handleRegisterAndCheckout} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
+          {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Opening Stripe...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>{hasTrial ? `Add card \u00b7 start ${trial}-day free trial` : `Add card \u00b7 ${feeLabel}/month`}</span></>)}
         </button>
       </div>
     </div>
@@ -78,8 +95,8 @@ function StudioMembershipStep({ formData, fee, trialDays = 14, spacing = '5', se
 export default function StudioRegistrationModal({
   isOpen,
   onClose,
-  membershipFee = '300',
-  trialDays = 14,
+  membershipFee = '',
+  trialDays = '',
   studioSpacing = '5'
 }) {
   const fileInputRef = useRef(null);
@@ -93,6 +110,8 @@ export default function StudioRegistrationModal({
     phone: '',
     streetAddress: '',
     zipCode: '',
+    city: '',
+    state: '',
     primarySpecialty: 'Everyday',
     about: '',
     image: '',
@@ -102,8 +121,8 @@ export default function StudioRegistrationModal({
     agreed: false
   };
 
-  const [fee, setFee] = useState(membershipFee || '300');
-  const [trial, setTrial] = useState(trialDays !== undefined && trialDays !== null ? Number(trialDays) : 14);
+  const [fee, setFee] = useState(membershipFee || '');
+  const [trial, setTrial] = useState(trialDays !== undefined && trialDays !== null && trialDays !== '' ? Number(trialDays) || 0 : 0);
   const [spacing, setSpacing] = useState(studioSpacing || '5');
   const [step, setStep] = useState('details'); // 'details' | 'payment'
   const [formData, setFormData] = useState(initialFormState);
@@ -113,7 +132,11 @@ export default function StudioRegistrationModal({
   const documentsInputRef = useRef(null);
   const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
-  const [submittedStudio, setSubmittedStudio] = useState(null);
+  const [checkoutError, setCheckoutError] = useState('');
+  // Once-guard: register the studio only once per modal session so retrying
+  // Stripe checkout never creates a duplicate. Reset on open and on close so
+  // a genuinely new registration can still be made afterwards.
+  const registeredStudioRef = useRef(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Crop / Zoom Modal state
@@ -189,31 +212,43 @@ export default function StudioRegistrationModal({
   // Reset form whenever modal is opened
   useEffect(() => {
     if (isOpen) {
+      registeredStudioRef.current = null;
       setFormData(initialFormState);
       setImageError('');
-      setSubmittedStudio(null);
+      setDocumentsError('');
+      setAboutError('');
+      setCheckoutError('');
       setIsSubmitting(false);
       setStep('details');
       setRawImageForCrop('');
       setIsCropModalOpen(false);
-      if (membershipFee) {
-        setFee(String(membershipFee));
-      }
+      setFee(membershipFee ? String(membershipFee) : '');
       if (studioSpacing) {
         setSpacing(String(studioSpacing));
       }
-      if (trialDays !== undefined && trialDays !== null) {
-        setTrial(Number(trialDays));
-      }
+      setTrial(trialDays !== undefined && trialDays !== null && trialDays !== '' ? Number(trialDays) || 0 : 0);
       studioService.getSettings().then((s) => {
-        if (s?.membershipFee) setFee(String(s.membershipFee));
-        if (s?.trialDays !== undefined && s?.trialDays !== null) setTrial(Number(s.trialDays));
+        if (s?.membershipFee !== undefined && s?.membershipFee !== null && s?.membershipFee !== '') setFee(String(s.membershipFee));
+        if (s?.trialDays !== undefined && s?.trialDays !== null && s?.trialDays !== '') setTrial(Number(s.trialDays) || 0);
         if (s?.studioSpacing) setSpacing(String(s.studioSpacing));
       });
     }
   }, [isOpen, membershipFee, trialDays, studioSpacing]);
 
   if (!isOpen) return null;
+
+  // Closing ends this registration session: clear the once-guard and errors
+  // so the next open starts a fresh registration instead of reusing this one.
+  const handleClose = () => {
+    registeredStudioRef.current = null;
+    setCheckoutError('');
+    setImageError('');
+    setDocumentsError('');
+    setAboutError('');
+    setIsSubmitting(false);
+    setStep('details');
+    onClose();
+  };
 
   // Image file handling & open Crop/Zoom modal
   const handleImageFile = (file) => {
@@ -279,60 +314,71 @@ export default function StudioRegistrationModal({
     setStep('payment');
   };
 
-  // Final Registration Execution
-  const handleExecuteRegistration = async (isPaid = false, stripePaymentIntentId = null) => {
+  // Register once, then redirect to Stripe membership checkout to add the
+  // card upfront (same flow as the customer web). The studio stays pending
+  // admin approval in review; success is reported only on the Studios page
+  // after Stripe returns with ?payment=success.
+  const registerStudioOnce = async () => {
+    if (registeredStudioRef.current) return registeredStudioRef.current;
+    const { city: resolvedCity, state: resolvedState } = resolveCityState(formData.streetAddress, formData.zipCode);
+    const rawPhone = (formData.phone || '').trim();
+    const code = formData.countryCode || '+1';
+    const formattedPhone = rawPhone
+      ? (rawPhone.startsWith('+') ? rawPhone : `${code} ${rawPhone}`)
+      : '';
+
+    const response = await studioService.registerStudio({
+      name: formData.studioName.trim(),
+      owner: formData.ownerName.trim() || 'Owner',
+      email: formData.email.trim(),
+      phone: formattedPhone,
+      address: formData.streetAddress.trim(),
+      zip: formData.zipCode.trim(),
+      // City/state picked from the address place select win; the resolver is
+      // only a fallback for a manually typed address.
+      city: formData.city || resolvedCity,
+      state: formData.state || resolvedState,
+      specialties: [formData.primarySpecialty || 'Everyday'],
+      services: [],
+      startingPrice: '$25',
+      turnaround: '2\u20133 business days',
+      hours: 'Mon\u2013Sat 9:30 AM \u2013 7:30 PM',
+      image: formData.image,
+      businessDocuments: formData.businessDocuments || [],
+      bio: formData.about.trim(),
+      latitude: formData.latitude,
+      longitude: formData.longitude
+    });
+    registeredStudioRef.current = { response, formattedPhone };
+    window.dispatchEvent(new Event('studios_updated'));
+    window.dispatchEvent(new Event('admin_studios_updated'));
+    return registeredStudioRef.current;
+  };
+
+  const handleRegisterAndCheckout = async () => {
+    setCheckoutError('');
     setIsSubmitting(true);
     try {
-      const { city: resolvedCity, state: resolvedState } = resolveCityState(formData.streetAddress, formData.zipCode);
-      const rawPhone = (formData.phone || '').trim();
-      const code = formData.countryCode || '+1';
-      const formattedPhone = rawPhone
-        ? (rawPhone.startsWith('+') ? rawPhone : `${code} ${rawPhone}`)
-        : '';
-
-      await studioService.registerStudio({
-        name: formData.studioName.trim(),
-        owner: formData.ownerName.trim() || 'Owner',
-        email: formData.email.trim(),
-        phone: formattedPhone,
-        address: formData.streetAddress.trim(),
-        zip: formData.zipCode.trim(),
-        city: resolvedCity,
-        state: resolvedState,
-        specialties: [formData.primarySpecialty || 'Everyday'],
-        services: [],
-        startingPrice: '$25',
-        turnaround: '2â€“3 business days',
-        hours: 'Monâ€“Sat 9:30 AM â€“ 7:30 PM',
-        image: formData.image,
-        businessDocuments: formData.businessDocuments || [],
-        bio: formData.about.trim(),
-        latitude: formData.latitude,
-        longitude: formData.longitude,
-        membershipPaid: isPaid,
-        paymentStatus: isPaid ? 'paid' : 'unpaid',
-        membership: isPaid ? 'Paid' : 'Payment required',
-        paidAmount: isPaid ? String(fee) : '0',
-        stripePaymentIntentId: stripePaymentIntentId || null
-      });
-
-      window.dispatchEvent(new Event('studios_updated'));
-      window.dispatchEvent(new Event('admin_studios_updated'));
-      setSubmittedStudio({
-        name: formData.studioName.trim(),
-        owner: formData.ownerName.trim(),
-        email: formData.email.trim(),
-        phone: formattedPhone,
-        address: formData.streetAddress.trim(),
-        zip: formData.zipCode.trim(),
-        isPaid,
-        fee
-      });
-      setStep('details');
+      const { response } = await registerStudioOnce();
+      const registrationToken = response?.membershipCheckoutToken
+        || response?.data?.membershipCheckoutToken
+        || response?.registrationToken
+        || response?.data?.registrationToken;
+      if (!registrationToken) {
+        throw new Error('The application was submitted, but the membership checkout session was not returned. Please check the studio in review before registering again.');
+      }
+      // Store the token before redirecting to Stripe so cancelling there can
+      // resume card setup for this same studio from the Studios page.
+      try { sessionStorage.setItem('registrationToken', registrationToken); } catch (e) { }
+      const { url } = await studioService.createRegistrationMembershipCheckout(registrationToken, 'admin');
+      window.location.href = url;
     } catch (err) {
-      console.warn('Studio registration error:', err.message);
-      alert(err.message || 'Failed to submit application. Please check your details.');
-    } finally {
+      console.warn('Membership checkout error:', err.message);
+      setCheckoutError(registeredStudioRef.current
+        ? (err.message && err.message.includes('checkout session was not returned')
+          ? err.message
+          : 'Your application is submitted, but Stripe checkout could not be opened. Please try again below to add the card \u2014 a card is required upfront to activate membership.')
+        : (err.message || 'Failed to submit application. Please check your details.'));
       setIsSubmitting(false);
     }
   };
@@ -353,7 +399,7 @@ export default function StudioRegistrationModal({
           <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Back"
             >
@@ -366,7 +412,7 @@ export default function StudioRegistrationModal({
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Close"
             >
@@ -377,89 +423,7 @@ export default function StudioRegistrationModal({
           {/* =========================================================================
               SCREEN 1: SUBMITTED SUCCESS / CONFIRMATION SCREEN (PROFESSIONAL MESSAGE)
              ========================================================================= */}
-          {submittedStudio ? (
-            <div className="p-4 sm:p-8 text-center space-y-5 overflow-y-auto overscroll-contain flex-1 [scrollbar-gutter:stable] min-h-0">
-              {/* Success Badge & Icon */}
-              <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto shadow-sm">
-                <CheckCircle2 className="w-9 h-9 stroke-[2.2]" />
-              </div>
-
-              <div>
-                <span
-                  className={`text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border inline-block ${
-                    submittedStudio.isPaid
-                      ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                      : 'text-amber-700 bg-amber-50 border-amber-200'
-                  }`}
-                >
-                  {submittedStudio.isPaid
-                    ? `Membership Paid ($${submittedStudio.fee || fee}) Â· Sent to Admin for Review`
-                    : 'Application Submitted Â· Sent to Admin for Review'}
-                </span>
-
-                <h3 className="font-bold text-xl sm:text-2xl text-slate-900 mt-3 tracking-tight">
-                  Studio Request Sent for Review!
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-2 leading-relaxed">
-                  Thank you, <strong className="text-slate-900">{submittedStudio.name}</strong>! Your
-                  studio listing application has been successfully submitted to the{' '}
-                  <strong>Alterations Connect</strong> administrative team.
-                </p>
-              </div>
-
-              {/* Professional Notice Cards */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-left space-y-4 max-w-md mx-auto text-xs">
-                {/* 1. Admin Review & Email Notification */}
-                <div className="flex items-start gap-3">
-                  <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 mt-0.5 font-bold">
-                    <Mail className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="font-bold text-slate-900 text-xs">
-                      Admin Verification & Confirmation Email
-                    </h4>
-                    <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                      Hamari admin team aapke storefront photo, craftsmanship details aur {spacing}-mile
-                      exclusive territory ko verify karegi. Request <strong>accept hote hi</strong>,
-                      aapko direct confirmation email prapt hoga:
-                    </p>
-                    <div className="font-mono font-semibold text-slate-900 bg-white border border-slate-200 px-2.5 py-1 rounded-md text-[11px] inline-block mt-0.5">
-                      {submittedStudio.email}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. Studio Panel Login Credentials */}
-                <div className="flex items-start gap-3 pt-3 border-t border-slate-200/70">
-                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 font-bold">
-                    <Building2 className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="space-y-1">
-                    <h4 className="font-bold text-slate-900 text-xs">
-                      Live Website Listing & Studio Panel Access
-                    </h4>
-                    <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                      Admin se approve hone ke baad aapka studio <strong>turant live website</strong>{' '}
-                      par public directory me show hoga. Email me aapko <strong>Studio Panel</strong>{' '}
-                      ka login ID aur password milega, jahan se aap baaki saare services, custom
-                      rates aur portfolio pictures manage kar sakenge.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Close Button */}
-              <div className="pt-2 max-w-md mx-auto">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold cursor-pointer shadow-sm"
-                >
-                  Understood, Return to Home
-                </button>
-              </div>
-            </div>
-          ) : step === 'payment' ? (
+          {step === 'payment' ? (
             /* =========================================================================
                 SCREEN 2: STRIPE MEMBERSHIP PAYMENT STEP
                ========================================================================= */
@@ -469,8 +433,9 @@ export default function StudioRegistrationModal({
                 trialDays={trial}
                 spacing={spacing}
                 setStep={setStep}
-                handleExecuteRegistration={handleExecuteRegistration}
+                handleRegisterAndCheckout={handleRegisterAndCheckout}
                 isSubmitting={isSubmitting}
+                checkoutError={checkoutError}
             />
           ) : (
             /* =========================================================================
@@ -487,8 +452,8 @@ export default function StudioRegistrationModal({
                 <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
                   <Briefcase className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-slate-900">${fee}/month</span> for your studio
-                    listing, quotes, chat, and order management.{trial > 0 ? ` Includes a ${trial}-day free trial: the owner adds a card upfront in Stripe Checkout, then the fee auto-debits monthly after the trial until canceled in the Stripe billing portal.` : ' The owner adds a card upfront in Stripe Checkout and the fee auto-debits monthly until canceled in the Stripe billing portal.'} Your listing goes live after
+                    <span className="font-bold text-slate-900">{fee ? `$${fee}/month` : 'Monthly membership'}</span> for your studio
+                    listing, quotes, chat, and order management.{trial > 0 ? ` Includes a ${trial}-day free trial: a card is added upfront in Stripe Checkout, then the fee auto-debits monthly after the trial until canceled in the Stripe customer portal.` : ' A card is added upfront in Stripe Checkout and the fee auto-debits monthly until canceled in the Stripe customer portal.'} Your listing goes live after
                     approval, a clear territory, and an active membership.
                   </div>
                 </div>
@@ -596,15 +561,6 @@ export default function StudioRegistrationModal({
                       placeholder="e.g. 10012 or 90210"
                       className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
                     />
-                  </div>
-                </div>
-
-                {/* 5. Blue Territory Hint Box matching user image */}
-                <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-lg p-3 text-xs text-[#0E3F48] flex items-start gap-2.5 leading-relaxed">
-                  <MapPin className="w-4 h-4 text-[#0E3F48] shrink-0 mt-0.5" />
-                  <div>
-                    Choose a ZIP to check the sample territory. Try 78664 (Round Rock) for an
-                    available area or 78704 for a territory conflict.
                   </div>
                 </div>
 
@@ -790,7 +746,7 @@ export default function StudioRegistrationModal({
                     className="text-xs text-slate-600 leading-tight cursor-pointer"
                   >
                     My business operates in the United States. I understand the {spacing}-mile minimum
-                    spacing and the ${fee}/month membership{trial > 0 ? ` after the ${trial}-day free trial (card upfront, auto-debit monthly until canceled in the Stripe billing portal)` : ' (card upfront, auto-debit monthly until canceled in the Stripe billing portal)'}.
+                    spacing and the {fee ? `$${fee}/month membership` : 'monthly membership'}{trial > 0 ? ` after the ${trial}-day free trial (card upfront, auto-debit monthly until canceled in the Stripe customer portal)` : ' (card upfront, auto-debit monthly until canceled in the Stripe customer portal)'}.
                   </label>
                 </div>
               </div>
@@ -799,7 +755,7 @@ export default function StudioRegistrationModal({
               <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="px-5 py-2.5 border border-slate-200 hover:bg-white text-slate-700 font-medium text-xs sm:text-sm rounded-lg cursor-pointer"
                 >
                   Cancel

@@ -51,8 +51,8 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const [liveTickets, setLiveTickets] = useState([]);
   const [targetSuspendStudioId, setTargetSuspendStudioId] = useState(null);
   const [networkSettings, setNetworkSettings] = useState({
-    membershipFee: '300',
-    trialDays: 14,
+    membershipFee: '',
+    trialDays: '',
     studioSpacing: '5',
     supportEmail: 'support@alterationconnect.example'
   });
@@ -75,8 +75,8 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const fetchSettings = () => {
     adminDataService.getSettings().then(s => {
       if (s) {
-        const nextFee = String(s.membershipFee || '300');
-        const nextTrialDays = s.trialDays !== undefined && s.trialDays !== null ? Number(s.trialDays) : 14;
+        const nextFee = s.membershipFee !== undefined && s.membershipFee !== null && s.membershipFee !== '' ? String(s.membershipFee) : '';
+        const nextTrialDays = s.trialDays !== undefined && s.trialDays !== null && s.trialDays !== '' ? Number(s.trialDays) : '';
         const nextSpacing = String(s.studioSpacing || '5');
         const nextEmail = s.supportEmail || 'support@alterationconnect.example';
         setNetworkSettings(prev => {
@@ -112,8 +112,8 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
     const handleSettingsUpdate = (e) => {
       if (e?.detail) {
         setNetworkSettings({
-          membershipFee: String(e.detail.membershipFee || '300'),
-          trialDays: e.detail.trialDays !== undefined && e.detail.trialDays !== null ? Number(e.detail.trialDays) : 14,
+          membershipFee: e.detail.membershipFee !== undefined && e.detail.membershipFee !== null && e.detail.membershipFee !== '' ? String(e.detail.membershipFee) : '',
+          trialDays: e.detail.trialDays !== undefined && e.detail.trialDays !== null && e.detail.trialDays !== '' ? Number(e.detail.trialDays) : '',
           studioSpacing: String(e.detail.studioSpacing || '5'),
           supportEmail: e.detail.supportEmail || 'support@alterationconnect.example'
         });
@@ -252,7 +252,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
             </div>
             <div className="text-[11.5px] text-emerald-100/90 mt-1.5 space-y-0.5 font-normal">
               <p>{networkSettings.studioSpacing}-mile studio spacing</p>
-              <p>${networkSettings.membershipFee} monthly membership</p>
+              <p>{networkSettings.membershipFee ? `$${networkSettings.membershipFee} monthly membership` : 'Monthly membership'}</p>
             </div>
           </div>
 

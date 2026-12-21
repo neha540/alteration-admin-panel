@@ -220,9 +220,37 @@ export const adminDataService = {
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to register studio.');
+    const data = await readJsonSafe(res);
+    if (!res.ok || data?.success === false) throw paymentError(data, res, 'Failed to register studio.');
     return data;
+  },
+
+  // Registration membership checkout: the studio was just created (still
+  // pending admin approval in review); the backend verifies the signed
+  // registration token and returns a Stripe Hosted Checkout subscription URL
+  // (card upfront, trial first when configured in settings, then monthly
+  // auto-debit until canceled in the Stripe customer portal). returnSurface
+  // tells the backend to send Stripe's return back to the admin Studios page.
+  async createRegistrationMembershipCheckout(registrationToken, returnSurface = 'admin') {
+    if (!registrationToken) throw new Error('Registration session expired. Please register the studio again to add the membership card.');
+    let res;
+    try {
+      res = await fetch(`${API_BASE_URL}/payments/checkout/membership/registration`, {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ registrationToken, returnSurface })
+      });
+    } catch {
+      throw new Error('Could not reach the membership payment server. Please check your connection and try again.');
+    }
+    const data = await readJsonSafe(res);
+    if (!res.ok || data?.success === false) {
+      throw paymentError(data, res, 'Membership checkout could not be started. Please try again.');
+    }
+    const url = data?.url || data?.checkoutUrl || data?.sessionUrl
+      || data?.data?.url || data?.data?.checkoutUrl || data?.data?.sessionUrl;
+    if (!url) throw new Error('The payment server did not return a checkout link. Please try again.');
+    return { ...data, url };
   },
 
   async preloadCityStudios(csv) {
@@ -542,7 +570,8 @@ export const adminDataService = {
       if (cached) return JSON.parse(cached);
     } catch (e) { }
     return {
-      membershipFee: '300',
+      membershipFee: '',
+      trialDays: '',
       discoveryRadius: '15',
       studioSpacing: '5',
       supportEmail: 'support@alterationconnect.example',

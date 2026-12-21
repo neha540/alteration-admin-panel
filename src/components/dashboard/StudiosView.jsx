@@ -70,6 +70,60 @@ export default function StudiosView({ networkSettings }) {
   const [cityLaunchError, setCityLaunchError] = useState('');
   const [newLaunchCity, setNewLaunchCity] = useState('');
   const [toastMessage, setToastMessage] = useState('');
+  // Stripe membership checkout return (?payment=success|cancel on the Studios
+  // page). Success only means the card was saved: the application is still
+  // pending admin approval in review (never auto-approved here). On cancel,
+  // the registration token kept in sessionStorage lets the admin resume card
+  // setup for the same studio instead of registering it again.
+  const [paymentReturn, setPaymentReturn] = useState(null); // 'success' | 'cancel' | null
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const [resumeError, setResumeError] = useState('');
+  const [hasRegistrationToken, setHasRegistrationToken] = useState(false);
+
+  useEffect(() => {
+    let outcome = null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const payment = params.get('payment');
+      if (payment === 'success' || payment === 'cancel') outcome = payment;
+      if (outcome) {
+        params.delete('payment');
+        const query = params.toString();
+        window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+      }
+    } catch (e) { }
+    if (!outcome) return;
+    if (outcome === 'success') {
+      try { sessionStorage.removeItem('registrationToken'); } catch (e) { }
+      setHasRegistrationToken(false);
+    } else {
+      try { setHasRegistrationToken(Boolean(sessionStorage.getItem('registrationToken'))); } catch (e) { setHasRegistrationToken(false); }
+    }
+    setResumeError('');
+    setPaymentReturn(outcome);
+    fetchStudios();
+  }, []);
+
+  const handleResumeCardSetup = async () => {
+    let registrationToken = null;
+    try { registrationToken = sessionStorage.getItem('registrationToken'); } catch (e) { }
+    if (!registrationToken) {
+      setHasRegistrationToken(false);
+      setResumeError('The saved registration session has expired. Please register the studio again to add the membership card.');
+      return;
+    }
+    setResumeBusy(true);
+    setResumeError('');
+    try {
+      // Keep the token stored before redirecting so a second cancel can resume again.
+      try { sessionStorage.setItem('registrationToken', registrationToken); } catch (e) { }
+      const { url } = await adminDataService.createRegistrationMembershipCheckout(registrationToken, 'admin');
+      window.location.href = url;
+    } catch (err) {
+      setResumeError(err.message || 'Stripe checkout could not be opened. Please try again.');
+      setResumeBusy(false);
+    }
+  };
   const [activeReviewStudio, setActiveReviewStudio] = useState(null);
   const [activePreviewStudio, setActivePreviewStudio] = useState(null);
   const [approvedConfirmationData, setApprovedConfirmationData] = useState(null);
@@ -291,6 +345,35 @@ export default function StudiosView({ networkSettings }) {
           </button>
         </div>
       </div>
+
+      {/* Stripe membership checkout return notice */}
+      {paymentReturn === 'success' && (
+        <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 flex items-start justify-between gap-4">
+          <div className="text-sm text-emerald-900 leading-relaxed">
+            <p className="font-bold">Application submitted - approval pending</p>
+            <p className="mt-1 text-emerald-800">The membership card has been saved with Stripe. The studio application is now waiting for admin approval in review; it is not approved or live yet. Please review and approve it below when ready.</p>
+          </div>
+          <button type="button" aria-label="Dismiss" onClick={() => setPaymentReturn(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer shrink-0"><X className="w-4 h-4" /></button>
+        </div>
+      )}
+      {paymentReturn === 'cancel' && (
+        <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="text-sm text-amber-900 leading-relaxed">
+            <p className="font-bold">Membership card setup cancelled</p>
+            <p className="mt-1 text-amber-800">The studio application was submitted, but no card was added, so the membership is not active yet. Resume card setup for the same studio - do not register it again. The application still needs admin approval in review.</p>
+            {resumeError && <p className="mt-2 text-rose-700 font-medium">{resumeError}</p>}
+            {!hasRegistrationToken && !resumeError && <p className="mt-2 text-amber-800">The saved registration session is no longer available in this browser, so card setup cannot be resumed from here.</p>}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {hasRegistrationToken && (
+              <button type="button" disabled={resumeBusy} onClick={handleResumeCardSetup} className="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-xs font-semibold cursor-pointer">
+                {resumeBusy ? 'Opening Stripe...' : 'Resume card setup'}
+              </button>
+            )}
+            <button type="button" aria-label="Dismiss" onClick={() => setPaymentReturn(null)} className="text-amber-700 hover:text-amber-900 cursor-pointer"><X className="w-4 h-4" /></button>
+          </div>
+        </div>
+      )}
 
       {/* City launch on/off */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-6">
@@ -798,7 +881,7 @@ export default function StudiosView({ networkSettings }) {
           setRegisterModalOpen(false);
           fetchStudios();
         }}
-        membershipFee={networkSettings?.membershipFee || '300'}
+        membershipFee={networkSettings?.membershipFee || ''}
         trialDays={networkSettings?.trialDays}
         studioSpacing={networkSettings?.studioSpacing || '5'}
       />

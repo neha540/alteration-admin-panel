@@ -216,7 +216,7 @@ export default function StudioReviewModal({
   }, [studio, studiosList, activeSpacing, waiverActive, resolvedCoords, territoryChecking]);
 
   // 2. DYNAMIC MEMBERSHIP CHECK CALCULATION
-  const membershipFee = studio.paidAmount || studio.membershipFee || networkSettings?.membershipFee || '300';
+  const membershipFee = studio.paidAmount || studio.membershipFee || networkSettings?.membershipFee || '';
 
   // 3. DYNAMIC STUDIO APPROVAL STATUS
   const isApproved = studioStatus === 'Approved';
@@ -491,7 +491,7 @@ export default function StudioReviewModal({
                         {membershipActive ? 'Membership paid' : 'Membership is not active'}
                       </span>
                       <span className="text-[11.5px] text-slate-500 block mt-0.5">
-                        ${membershipFee} per month
+                        {membershipFee ? `$${membershipFee} per month` : 'Monthly membership'}
                       </span>
                     </div>
                   </div>

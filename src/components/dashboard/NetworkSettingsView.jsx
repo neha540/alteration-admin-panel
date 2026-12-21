@@ -4,7 +4,7 @@ import { adminDataService } from '../../services/adminDataService';
 
 export default function NetworkSettingsView() {
   const [membershipFee, setMembershipFee] = useState('');
-  const [trialDays, setTrialDays] = useState('14');
+  const [trialDays, setTrialDays] = useState('');
   const [discoveryRadius, setDiscoveryRadius] = useState('');
   const [studioSpacing, setStudioSpacing] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
