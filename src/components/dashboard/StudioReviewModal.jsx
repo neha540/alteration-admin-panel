@@ -21,6 +21,7 @@ import {
 import { adminDataService } from '../../services/adminDataService';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import SuspendStudioModal from './SuspendStudioModal';
+import ImageLightbox from './ImageLightbox';
 
 export default function StudioReviewModal({
   studio,
@@ -43,6 +44,7 @@ export default function StudioReviewModal({
   const [waiverActive, setWaiverActive] = useState(Boolean(studio.waiverGranted));
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [businessDocuments, setBusinessDocuments] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
 
   // Snapshot the studios list once per reviewed studio. Parent polling
   // recreates the allStudios array, and re-syncing on every identity change
@@ -344,13 +346,21 @@ export default function StudioReviewModal({
 
           {/* Studio Profile Top Header matching Figma Image 21 & 22 */}
           <div className="flex items-start gap-4 min-w-0">
-            <div className={`w-14 h-14 rounded-2xl ${currentDetails.avatarBg} font-bold text-lg flex items-center justify-center shrink-0 shadow-2xs overflow-hidden`}>
-              {currentDetails.image ? (
+            {currentDetails.image ? (
+              <button
+                type="button"
+                onClick={() => setLightboxImage({ src: currentDetails.image, alt: currentDetails.name })}
+                className="w-14 h-14 rounded-2xl shrink-0 shadow-2xs overflow-hidden cursor-zoom-in p-0 border-0 bg-transparent"
+                title="View full image"
+                aria-label={`View full image of ${currentDetails.name}`}
+              >
                 <img src={currentDetails.image} alt={currentDetails.name} className="w-full h-full object-cover" />
-              ) : (
-                currentDetails.initials
-              )}
-            </div>
+              </button>
+            ) : (
+              <div className={`w-14 h-14 rounded-2xl ${currentDetails.avatarBg} font-bold text-lg flex items-center justify-center shrink-0 shadow-2xs overflow-hidden`}>
+                {currentDetails.initials}
+              </div>
+            )}
 
             <div className="flex-1 min-w-0">
               <h3 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight wrap-anywhere">
@@ -520,10 +530,17 @@ export default function StudioReviewModal({
             {businessDocuments === null ? <p className="text-xs text-slate-500 mt-2">Loading documents...</p>
               : businessDocuments.length === 0 ? <p className="text-xs text-amber-700 mt-2">No documents uploaded. At least 2 business documents are required for new registrations.</p>
               : <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">{businessDocuments.map((doc, i) => (
-                  <a key={i} href={doc.dataUrl} target="_blank" rel="noreferrer" download={doc.name || undefined} className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-blue-400 min-w-0">
-                    {String(doc.type || '').startsWith('image/') ? <img src={doc.dataUrl} alt={doc.name || 'Business document'} className="w-12 h-12 object-cover rounded-lg shrink-0" /> : <span className="w-12 h-12 rounded-lg bg-red-50 text-red-600 text-xs font-bold flex items-center justify-center shrink-0">PDF</span>}
+                  String(doc.type || '').startsWith('image/') ? (
+                  <button key={i} type="button" onClick={() => setLightboxImage({ src: doc.dataUrl, alt: doc.name || 'Business document' })} title="View full image" className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-blue-400 min-w-0 text-left bg-white cursor-zoom-in w-full">
+                    <img src={doc.dataUrl} alt={doc.name || 'Business document'} className="w-12 h-12 object-cover rounded-lg shrink-0" />
                     <span className="text-xs font-semibold text-slate-700 break-all min-w-0">{doc.name || `Document ${i + 1}`}</span>
-                  </a>))}</div>}
+                  </button>
+                  ) : (
+                  <a key={i} href={doc.dataUrl} target="_blank" rel="noreferrer" download={doc.name || undefined} className="flex items-center gap-3 border border-slate-200 rounded-xl p-3 hover:border-blue-400 min-w-0">
+                    <span className="w-12 h-12 rounded-lg bg-red-50 text-red-600 text-xs font-bold flex items-center justify-center shrink-0">PDF</span>
+                    <span className="text-xs font-semibold text-slate-700 break-all min-w-0">{doc.name || `Document ${i + 1}`}</span>
+                  </a>
+                  )))}</div>}
           </div>
 
 {/* About the studio Section matching Figma Image 21 & 22 */}
@@ -690,6 +707,10 @@ export default function StudioReviewModal({
       )}
 
       {/* In-app Studio Profile Preview Popup */}
+      {lightboxImage && (
+        <ImageLightbox src={lightboxImage.src} alt={lightboxImage.alt} onClose={() => setLightboxImage(null)} />
+      )}
+
       {isPreviewOpen && (
         <StudioProfilePreviewModal
           isOpen={isPreviewOpen}

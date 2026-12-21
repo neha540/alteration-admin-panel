@@ -21,6 +21,7 @@ import {
   Sparkles,
   FileText
 } from 'lucide-react';
+import ImageLightbox from './ImageLightbox';
 
 export default function StudioProfilePreviewModal({ 
   isOpen = true, 
@@ -32,6 +33,7 @@ export default function StudioProfilePreviewModal({
   if (!isOpen || !studio) return null;
 
   const [copiedField, setCopiedField] = useState('');
+  const [showFullImage, setShowFullImage] = useState(false);
 
   const copyToClipboard = (text, fieldName) => {
     if (!text) return;
@@ -199,9 +201,11 @@ export default function StudioProfilePreviewModal({
                 <img
                   src={image}
                   alt={name}
-                  className="absolute inset-0 w-full h-full object-cover"
+                  title="View full image"
+                  onClick={() => setShowFullImage(true)}
+                  className="absolute inset-0 w-full h-full object-cover cursor-zoom-in"
                 />
-                <div className="absolute inset-0 bg-linear-to-t from-slate-950/95 to-slate-950/70" />
+                <div className="absolute inset-0 bg-linear-to-t from-slate-950/95 to-slate-950/70 pointer-events-none" />
               </>
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#0A333C] via-[#1C2C2E] to-[#0E3F48]">
@@ -636,6 +640,9 @@ export default function StudioProfilePreviewModal({
         </div>
 
       </div>
+      {showFullImage && image && (
+        <ImageLightbox src={image} alt={name} onClose={() => setShowFullImage(false)} />
+      )}
     </div>
   );
 }
