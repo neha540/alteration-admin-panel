@@ -151,18 +151,18 @@ export default function CountryPhoneInput({
   };
 
   return (
-    <div className={`relative ${className}`} ref={dropdownRef}>
-      <div className="flex h-[38px] items-stretch rounded-lg border border-slate-300 focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-600 overflow-hidden bg-white shadow-2xs">
+    <div className={`relative register-phone ${className}`} ref={dropdownRef}>
+      <div className="register-phone-box flex h-[40px] items-stretch rounded-lg border border-slate-300 focus-within:border-blue-600 overflow-hidden bg-white">
         {/* Country Picker Trigger Button with Flag */}
         <button
           type="button"
           disabled={disabled}
           onClick={() => setIsOpen(prev => !prev)}
-          className="flex h-full items-center gap-1.5 px-2.5 sm:px-3 py-0 leading-none bg-slate-50 hover:bg-slate-100 border-r border-slate-200 cursor-pointer shrink-0 select-none text-slate-700 outline-none"
+          className="register-phone-btn flex h-full items-center gap-1.5 px-2.5 sm:px-3 py-0 bg-slate-50 hover:bg-slate-100 border-r border-slate-200 cursor-pointer shrink-0 select-none text-slate-700 outline-none"
           title={`Select country (Current: ${activeCountry.name} ${activeCountry.code})`}
         >
           {/* Flag Image */}
-          <span className="block w-5 h-[14px] relative shrink-0 self-center rounded-[2px] overflow-hidden border border-slate-300/80 bg-slate-100 shadow-2xs">
+          <span className="register-phone-flag block w-5 h-[14px] relative shrink-0 self-center rounded-[2px] overflow-hidden border border-slate-300 bg-slate-100">
             <img
               src={`https://flagcdn.com/w40/${activeCountry.iso}.png`}
               srcSet={`https://flagcdn.com/w80/${activeCountry.iso}.png 2x`}
@@ -171,10 +171,10 @@ export default function CountryPhoneInput({
               loading="lazy"
             />
           </span>
-          <span className="text-xs sm:text-sm font-semibold text-slate-800 font-mono leading-none">
+          <span className="register-phone-code text-xs sm:text-sm font-semibold text-slate-800 font-mono">
             {activeCountry.code}
           </span>
-          <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
         </button>
 
         {/* Phone Input Field */}
@@ -188,13 +188,13 @@ export default function CountryPhoneInput({
           value={limitPhoneDigits(phone)}
           onChange={handleInputChange}
           placeholder={placeholder || activeCountry.format || 'Phone number'}
-          className="h-full min-w-0 flex-1 px-3 py-0 text-xs sm:text-sm leading-5 text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
+          className="register-phone-input h-full min-w-0 flex-1 px-3 py-0 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none bg-white"
         />
       </div>
 
       {/* Country Dropdown Flyout */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 bg-white rounded-xl shadow-2xl border border-slate-200 py-2">
+        <div className="register-phone-dropdown absolute left-0 top-full mt-1.5 z-50 w-72 sm:w-80 bg-white rounded-xl border border-slate-200 py-2">
           {/* Search box inside dropdown */}
           <div className="px-2.5 pb-2 border-b border-slate-100">
             <div className="relative flex items-center">
@@ -234,7 +234,7 @@ export default function CountryPhoneInput({
                     }`}
                   >
                     {/* Flag */}
-                    <span className="block w-5 h-[14px] relative shrink-0 self-center rounded-[2px] overflow-hidden border border-slate-300/80 bg-slate-100 shadow-2xs">
+                    <span className="register-phone-flag block w-5 h-[14px] relative shrink-0 self-center rounded-[2px] overflow-hidden border border-slate-300 bg-slate-100">
                       <img
                         src={`https://flagcdn.com/w40/${c.iso}.png`}
                         srcSet={`https://flagcdn.com/w80/${c.iso}.png 2x`}

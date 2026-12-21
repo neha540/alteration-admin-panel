@@ -40,7 +40,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', set
   const feeLabel = fee ? `$${fee}` : '\u2014';
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
-      <div className="p-5 sm:p-6 space-y-4 min-h-0 register-stable-scroll register-stable-scroll overflow-y-auto overscroll-contain flex-1">
+      <div className="p-5 sm:p-6 space-y-4 min-h-0 register-stable-scroll overflow-y-auto overscroll-contain flex-1">
         <div className="bg-[#F0F6F4] border border-[#BED8D1] rounded-2xl p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -79,7 +79,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', set
           <span>Saving the card does not approve the studio. The application stays pending until an admin approves it in review; the listing goes live only after approval and an active membership.</span>
         </div>
       </div>
-      <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+      <div className="register-stable-footer px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
         <button type="button" onClick={() => setStep('details')} className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer self-start sm:self-center inline-flex items-center gap-1"><ArrowLeft className="w-3.5 h-3.5" /><span>Back to details</span></button>
         <button type="button" disabled={isSubmitting} onClick={handleRegisterAndCheckout} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
           {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Opening Stripe...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>{hasTrial ? `Add card \u00b7 start ${trial}-day free trial` : `Add card \u00b7 ${feeLabel}/month`}</span></>)}
@@ -389,14 +389,14 @@ export default function StudioRegistrationModal({
     <>
       <div
         style={{ fontFamily: "'Helvetica', 'HelveticaCustom', Arial, sans-serif" }}
-        className="register-stable fixed inset-0 z-[100] bg-slate-900/60 flex p-3 sm:p-4 overflow-y-auto overscroll-contain"
+        className="register-stable fixed inset-0 z-[100] flex p-3 sm:p-4 overflow-hidden"
       >
         <div
-          className="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden m-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col"
+          className="register-stable-card bg-white rounded-2xl max-w-xl w-full overflow-hidden m-auto flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top Header Bar matching user's image */}
-          <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
+          <div className="register-stable-header px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
             <button
               type="button"
               onClick={handleClose}
@@ -752,7 +752,7 @@ export default function StudioRegistrationModal({
               </div>
 
               {/* 10. Sticky Footer Buttons matching user image */}
-              <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="register-stable-footer px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <button
                   type="button"
                   onClick={handleClose}
