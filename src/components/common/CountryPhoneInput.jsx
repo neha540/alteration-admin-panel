@@ -121,26 +121,26 @@ export default function CountryPhoneInput({
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      <div className="flex rounded-lg border border-slate-200 focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-600 overflow-hidden bg-white transition shadow-2xs">
+      <div className="flex h-[38px] items-stretch rounded-lg border border-slate-200 focus-within:border-blue-600 focus-within:ring-1 focus-within:ring-blue-600 overflow-hidden bg-white transition shadow-2xs">
         {/* Country Picker Trigger Button with Flag */}
         <button
           type="button"
           disabled={disabled}
           onClick={() => setIsOpen(prev => !prev)}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-slate-50 hover:bg-slate-100 border-r border-slate-200 transition cursor-pointer shrink-0 select-none text-slate-700 outline-none"
+          className="flex h-full items-center gap-1.5 px-2.5 sm:px-3 py-0 leading-none bg-slate-50 hover:bg-slate-100 border-r border-slate-200 transition cursor-pointer shrink-0 select-none text-slate-700 outline-none"
           title={`Select country (Current: ${activeCountry.name} ${activeCountry.code})`}
         >
           {/* Flag Image */}
-          <span className="w-5 h-3.5 relative flex items-center justify-center shrink-0 rounded-[2px] overflow-hidden border border-slate-300/80 bg-slate-100 shadow-2xs">
+          <span className="block w-5 h-[14px] relative shrink-0 self-center rounded-[2px] overflow-hidden border border-slate-300/80 bg-slate-100 shadow-2xs">
             <img
               src={`https://flagcdn.com/w40/${activeCountry.iso}.png`}
               srcSet={`https://flagcdn.com/w80/${activeCountry.iso}.png 2x`}
               alt={activeCountry.name}
-              className="w-full h-full object-cover"
+              className="block w-full h-full object-cover"
               loading="lazy"
             />
           </span>
-          <span className="text-xs sm:text-sm font-semibold text-slate-800 font-mono">
+          <span className="text-xs sm:text-sm font-semibold text-slate-800 font-mono leading-none">
             {activeCountry.code}
           </span>
           <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
@@ -154,7 +154,7 @@ export default function CountryPhoneInput({
           value={phone}
           onChange={handleInputChange}
           placeholder={placeholder || activeCountry.format || 'Phone number'}
-          className="w-full px-3 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
+          className="h-full min-w-0 flex-1 px-3 py-0 text-xs sm:text-sm leading-5 text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
         />
       </div>
 
@@ -200,12 +200,12 @@ export default function CountryPhoneInput({
                     }`}
                   >
                     {/* Flag */}
-                    <span className="w-5 h-3.5 relative shrink-0 rounded-[2px] overflow-hidden border border-slate-300/80 bg-slate-100 shadow-2xs">
+                    <span className="block w-5 h-[14px] relative shrink-0 self-center rounded-[2px] overflow-hidden border border-slate-300/80 bg-slate-100 shadow-2xs">
                       <img
                         src={`https://flagcdn.com/w40/${c.iso}.png`}
                         srcSet={`https://flagcdn.com/w80/${c.iso}.png 2x`}
                         alt={c.name}
-                        className="w-full h-full object-cover"
+                        className="block w-full h-full object-cover"
                         loading="lazy"
                       />
                     </span>
