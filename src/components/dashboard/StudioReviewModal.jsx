@@ -315,10 +315,13 @@ export default function StudioReviewModal({
   const handleRegeneratePassword = async () => {
     if (!window.confirm('Generate a new temporary password for this studio? The old password will stop working, and the new one will be emailed to the studio.')) return;
     setIsRegeneratingPassword(true);
+    // Loading state first: never flash the old/default password.
+    setRegeneratedCredentials({ studio, credentials: null, loading: true });
     try {
       const res = await adminDataService.regenerateStudioTemporaryPassword(studio.id);
       setRegeneratedCredentials({ studio: res.studio || studio, credentials: res.credentials });
     } catch (err) {
+      setRegeneratedCredentials(null);
       alert(err?.message || 'Failed to regenerate the temporary password.');
     } finally {
       setIsRegeneratingPassword(false);
@@ -750,14 +753,13 @@ export default function StudioReviewModal({
       )}
 
       {regeneratedCredentials && (
-        <div className="fixed inset-0 z-[120] bg-[#F4F8F8] overflow-y-auto">
           <StudioApprovedScreen
             studio={regeneratedCredentials.studio}
             credentials={regeneratedCredentials.credentials}
+            loading={Boolean(regeneratedCredentials.loading)}
             onClose={() => setRegeneratedCredentials(null)}
             onViewStudios={() => setRegeneratedCredentials(null)}
           />
-        </div>
       )}
 
       {isPreviewOpen && (

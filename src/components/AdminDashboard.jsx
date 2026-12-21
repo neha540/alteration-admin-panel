@@ -540,7 +540,6 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
 
       {/* Screen 29: Studio approved confirmation */}
       {activeModal === '29-approved' && (
-        <div className="fixed inset-0 z-50 bg-[#F4F8F8] overflow-y-auto">
           <StudioApprovedScreen
             onClose={() => setActiveModal(null)}
             onViewStudios={() => {
@@ -548,8 +547,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
               setActiveNav('studios');
             }}
           />
-        </div>
-      )}
+        )}
 
       {/* Screen 30: Suspend studio confirmation */}
       {activeModal === '30-suspend' && (

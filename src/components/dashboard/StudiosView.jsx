@@ -907,6 +907,9 @@ export default function StudiosView({ networkSettings }) {
               )
             );
             setActiveReviewStudio(null);
+            // Show the credentials modal in a loading state right away so
+            // no old/default password can flash before the backend reply.
+            setApprovedConfirmationData({ studio: approvingStudio, credentials: null, loading: true });
             try {
               const res = await adminDataService.updateStudioStatus(id, 'Approved');
               if (res?.studio) {
@@ -994,17 +997,16 @@ export default function StudiosView({ networkSettings }) {
 
       {/* Studio Approved Confirmation Screen with Generated Credentials */}
       {approvedConfirmationData && (
-        <div className="fixed inset-0 z-50 bg-[#F4F8F8] overflow-y-auto">
           <StudioApprovedScreen
             studio={approvedConfirmationData.studio}
             credentials={approvedConfirmationData.credentials}
+            loading={Boolean(approvedConfirmationData.loading)}
             onClose={() => setApprovedConfirmationData(null)}
             onViewStudios={() => {
               setApprovedConfirmationData(null);
               fetchStudios();
             }}
           />
-        </div>
       )}
 
       {/* In-app Studio Profile Preview Modal */}

@@ -154,6 +154,8 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
 
   // Studio modal handlers
   const handleApproveStudio = async (studioId) => {
+    // Loading state first: never flash an old/default password.
+    setApprovedModalData({ studio: reviewModalStudio, credentials: null, loading: true });
     let result = null;
     try {
       result = await adminDataService.updateStudioStatus(studioId, 'Approved', false);
@@ -165,7 +167,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
     setReviewModalStudio(null);
     window.dispatchEvent(new Event('admin_studios_updated'));
 
-    if (result && result.credentials) {
+    if (result && result.credentials?.password) {
       setApprovedModalData({ studio: result.studio || current, credentials: result.credentials });
     } else {
       // No credentials came back (studio was already approved before
@@ -175,6 +177,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
         const regen = await adminDataService.regenerateStudioTemporaryPassword(studioId);
         setApprovedModalData({ studio: regen.studio || current, credentials: regen.credentials });
       } catch (err) {
+        setApprovedModalData(null);
         alert(err?.message || 'Studio approved, but a temporary password could not be generated. Open Manage and use Regenerate temporary password.');
       }
     }
@@ -529,17 +532,16 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
 
       {/* Studio Approved Confirmation Screen with Generated Credentials */}
       {approvedModalData && (
-        <div className="fixed inset-0 z-50 bg-[#F4F8F8] overflow-y-auto">
           <StudioApprovedScreen
             studio={approvedModalData.studio}
             credentials={approvedModalData.credentials}
+            loading={Boolean(approvedModalData.loading)}
             onClose={() => setApprovedModalData(null)}
             onViewStudios={() => {
               setApprovedModalData(null);
               onNavigateTab && onNavigateTab('studios');
             }}
           />
-        </div>
       )}
     </div>
   );
