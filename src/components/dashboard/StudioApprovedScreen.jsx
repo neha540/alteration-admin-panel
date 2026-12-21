@@ -13,7 +13,7 @@ export default function StudioApprovedScreen({
   const studioName = studio?.name || 'Studio';
   const studioId = credentials?.studioId || studio?.id || '—';
   const loginEmail = credentials?.email || studio?.email || '—';
-  const tempPassword = credentials?.password || studio?.defaultPassword || 'Studio@123';
+  const tempPassword = credentials?.password || 'Sent to the studio by email';
   const portalUrl = credentials?.portalUrl || 'https://altration-panel.alteration-connect.workers.dev';
 
   const handleCopy = () => {

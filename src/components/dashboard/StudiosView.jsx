@@ -907,15 +907,6 @@ export default function StudiosView({ networkSettings }) {
               )
             );
             setActiveReviewStudio(null);
-            setApprovedConfirmationData({
-              studio: approvingStudio,
-              credentials: {
-                studioId: approvingStudio.id,
-                email: approvingStudio.email,
-                password: approvingStudio.defaultPassword || 'Studio@123',
-                portalUrl: 'https://altration-panel.alteration-connect.workers.dev'
-              }
-            });
             try {
               const res = await adminDataService.updateStudioStatus(id, 'Approved');
               if (res?.studio) {
@@ -923,12 +914,17 @@ export default function StudiosView({ networkSettings }) {
                   prev.map((s) => (s.id === id ? { ...s, ...res.studio } : s))
                 );
               }
-              if (res?.credentials) {
-                setApprovedConfirmationData({
-                  studio: res.studio || approvingStudio,
-                  credentials: res.credentials
-                });
-              }
+              // Credentials (unique temporary password) come from the
+              // backend approval response; never invent one locally.
+              setApprovedConfirmationData({
+                studio: res?.studio || approvingStudio,
+                credentials: res?.credentials || {
+                  studioId: approvingStudio.id,
+                  email: approvingStudio.email,
+                  password: 'Sent to the studio by email',
+                  portalUrl: 'https://altration-panel.jitcloud.workers.dev'
+                }
+              });
               window.dispatchEvent(new Event('admin_studios_updated'));
             } catch (err) {
               console.warn('Failed to approve studio:', err);

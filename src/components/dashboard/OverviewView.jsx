@@ -173,7 +173,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
         credentials: {
           studioId: current?.id,
           email: current?.email,
-          password: current?.defaultPassword || 'Studio@123',
+          password: 'Sent to the studio by email',
           portalUrl: 'https://altration-panel.alteration-connect.workers.dev'
         }
       });
