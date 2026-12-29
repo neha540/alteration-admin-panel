@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { adminDataService } from '../../services/adminDataService';
 import { Search, Users, Heart, CheckCircle2, RefreshCw } from 'lucide-react';
 import CustomerDetailsModal from './CustomerDetailsModal';
@@ -46,8 +46,8 @@ export default function CustomersView() {
         status: 'Approved',
         reviewStatus: 'Approved',
         startingPrice: '$25',
-        turnaround: '2â€“3 days',
-        hours: 'Monâ€“Sat 9:30 AM â€“ 7:30 PM',
+        turnaround: '2–3 days',
+        hours: 'Mon–Sat 9:30 AM – 7:30 PM',
         specialties: ['Everyday'],
         bio: 'A neighborhood alteration and tailoring studio.'
       };
