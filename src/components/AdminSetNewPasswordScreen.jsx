@@ -84,7 +84,7 @@ export default function AdminSetNewPasswordScreen({
               }}
               placeholder="Enter password"
               required
-              minLength={12}
+              minLength={8}
               className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-xs sm:text-sm text-slate-900 transition shadow-2xs placeholder:text-slate-400 bg-white"
             />
             <button
@@ -117,7 +117,7 @@ export default function AdminSetNewPasswordScreen({
               }}
               placeholder="Enter password"
               required
-              minLength={12}
+              minLength={8}
               className="w-full px-3.5 py-2.5 pr-10 rounded-lg border border-slate-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-xs sm:text-sm text-slate-900 transition shadow-2xs placeholder:text-slate-400 bg-white"
             />
             <button
