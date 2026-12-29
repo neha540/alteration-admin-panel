@@ -198,7 +198,7 @@ export default function CountryPhoneInput({
           {/* Search box inside dropdown */}
           <div className="px-2.5 pb-2 border-b border-slate-100">
             <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
