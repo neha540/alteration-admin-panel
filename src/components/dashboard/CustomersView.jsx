@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { adminDataService } from '../../services/adminDataService';
 import { Search, Users, Heart, CheckCircle2, RefreshCw } from 'lucide-react';
 import CustomerDetailsModal from './CustomerDetailsModal';
@@ -46,8 +46,8 @@ export default function CustomersView() {
         status: 'Approved',
         reviewStatus: 'Approved',
         startingPrice: '$25',
-        turnaround: '2–3 days',
-        hours: 'Mon–Sat 9:30 AM – 7:30 PM',
+        turnaround: '2â€“3 days',
+        hours: 'Monâ€“Sat 9:30 AM â€“ 7:30 PM',
         specialties: ['Everyday'],
         bio: 'A neighborhood alteration and tailoring studio.'
       };
@@ -194,7 +194,7 @@ export default function CustomersView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search customer or email..."
+              placeholder="Search customer by name and email..."
               className="w-full pl-10 pr-3.5 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400"
             />
           </div>
