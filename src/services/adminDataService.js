@@ -245,14 +245,14 @@ export const adminDataService = {
   // (card upfront, trial first when configured in settings, then monthly
   // auto-debit until canceled in the Stripe customer portal). returnSurface
   // tells the backend to send Stripe's return back to the admin Studios page.
-  async createRegistrationMembershipCheckout(registrationToken, returnSurface = 'admin') {
+  async createRegistrationMembershipCheckout(registrationToken, returnSurface = 'admin', selectedPlan = 'monthly_trial') {
     if (!registrationToken) throw new Error('Registration session expired. Please register the studio again to add the membership card.');
     let res;
     try {
       res = await fetch(`${API_BASE_URL}/payments/checkout/membership/registration`, {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ registrationToken, returnSurface })
+        body: JSON.stringify({ registrationToken, returnSurface, selectedPlan })
       });
     } catch {
       throw new Error('Could not reach the membership payment server. Please check your connection and try again.');
@@ -585,6 +585,7 @@ export const adminDataService = {
     } catch (e) { }
     return {
       membershipFee: '',
+      annualMembershipFee: '1500',
       trialDays: '',
       discoveryRadius: '15',
       studioSpacing: '5',

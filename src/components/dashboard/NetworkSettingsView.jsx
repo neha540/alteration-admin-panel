@@ -5,6 +5,7 @@ import { adminDataService } from '../../services/adminDataService';
 export default function NetworkSettingsView() {
   const [membershipFee, setMembershipFee] = useState('');
   const [trialDays, setTrialDays] = useState('');
+  const [annualMembershipFee, setAnnualMembershipFee] = useState('1500');
   const [discoveryRadius, setDiscoveryRadius] = useState('');
   const [studioSpacing, setStudioSpacing] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
@@ -23,6 +24,7 @@ export default function NetworkSettingsView() {
         if (mounted && settings) {
           if (settings.membershipFee !== undefined) setMembershipFee(String(settings.membershipFee));
           if (settings.trialDays !== undefined) setTrialDays(String(settings.trialDays));
+          if (settings.annualMembershipFee !== undefined) setAnnualMembershipFee(String(settings.annualMembershipFee));
           if (settings.discoveryRadius !== undefined) setDiscoveryRadius(String(settings.discoveryRadius));
           if (settings.studioSpacing !== undefined) setStudioSpacing(String(settings.studioSpacing));
           if (settings.supportEmail !== undefined) setSupportEmail(String(settings.supportEmail));
@@ -46,6 +48,7 @@ export default function NetworkSettingsView() {
     try {
       const payload = {
         membershipFee: String(membershipFee),
+        annualMembershipFee: String(annualMembershipFee || '1500'),
         trialDays: Math.min(365, Math.max(0, Math.floor(Number(trialDays) || 0))),
         discoveryRadius: String(discoveryRadius),
         studioSpacing: String(studioSpacing),
@@ -129,6 +132,23 @@ export default function NetworkSettingsView() {
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
             <p className="text-[11px] text-slate-500 mt-1.5">Charged by Stripe auto-debit every month after the free trial, until the studio cancels in the Stripe billing portal.</p>
+          </div>
+
+          {/* Prepaid annual membership with free website ($) */}
+          <div>
+            <label className="text-xs font-semibold text-slate-800 block mb-2">
+              Prepaid annual membership + free website ($)
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={annualMembershipFee}
+              onChange={(e) => setAnnualMembershipFee(e.target.value)}
+              required
+              disabled={isSaving}
+              className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
+            />
+            <p className="text-[11px] text-slate-500 mt-1.5">Charged by Stripe for 12 months prepaid (pay for 10 months, get 12). Includes a custom studio website built and hosted for the prepaid year at no extra charge. No free trial on this plan.</p>
           </div>
 
           {/* Free trial days */}

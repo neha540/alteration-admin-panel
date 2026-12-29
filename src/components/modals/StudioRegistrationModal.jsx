@@ -34,10 +34,11 @@ const countWords = (value) => (value || '').trim().split(/\s+/).filter(Boolean).
  * auto-debits until the studio cancels in the Stripe customer portal.
  * Membership is confirmed by the backend from Stripe, never from this flow.
  */
-function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', setStep, handleRegisterAndCheckout, isSubmitting, checkoutError }) {
+function StudioMembershipStep({ formData, fee, annualFee = '1500', trialDays = 0, spacing = '5', setStep, selectedPlan, setSelectedPlan, handleRegisterAndCheckout, isSubmitting, checkoutError }) {
   const trial = Number(trialDays) || 0;
   const hasTrial = trial > 0;
   const feeLabel = fee ? `$${fee}` : '\u2014';
+  const annual = selectedPlan === 'annual_website';
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden font-['HelveticaCustom','Helvetica',Arial,sans-serif]">
       <div className="p-5 sm:p-6 space-y-4 min-h-0 register-stable-scroll overflow-y-auto overscroll-contain flex-1">
@@ -48,13 +49,25 @@ function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', set
               <h3 className="font-bold text-base sm:text-lg text-slate-900 mt-1">{formData.studioName || 'Your Alteration Studio'}</h3>
               <p className="text-xs text-slate-600">{formData.streetAddress ? `${formData.streetAddress}, ZIP ${formData.zipCode}` : 'Protected territory network listing'}</p>
             </div>
-            <div className="text-right shrink-0"><span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{feeLabel}</span><span className="text-[11px] text-slate-500 block font-normal">/ month flat</span></div>
+            <div className="text-right shrink-0"><span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{annual ? `$${annualFee}` : feeLabel}</span><span className="text-[11px] text-slate-500 block font-normal">{annual ? '/ prepaid year' : '/ month flat'}</span></div>
           </div>
           <div className="pt-2 border-t border-blue-200/60 text-xs text-slate-700 space-y-1.5 font-normal">
             <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{spacing}-mile protected territory radius spacing</span></div>
             <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `${trial}-day free trial, card taken upfront in Stripe Checkout` : 'Card taken upfront in Stripe Checkout, first payment due at checkout'}</span></div>
             <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" /><span>{hasTrial ? `Then ${feeLabel}/month auto-debits after the trial, every month until the studio cancels in the Stripe customer portal` : `${feeLabel}/month auto-debits every month until the studio cancels in the Stripe customer portal`}</span></div>
           </div>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Membership plan">
+          <button type="button" role="radio" aria-checked={!annual} onClick={() => setSelectedPlan('monthly_trial')} className={`text-left rounded-2xl border p-4 cursor-pointer ${!annual ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 bg-white'}`}>
+            <span className="block font-bold text-slate-900">Claim with free trial</span>
+            <span className="block text-xl font-extrabold text-slate-900 mt-2">{feeLabel}<span className="text-xs font-normal text-slate-500"> / month</span></span>
+            <span className="block text-xs text-slate-600 mt-2">{hasTrial ? `${trial}-day free trial first, then monthly auto-debit.` : 'Monthly auto-debit.'}</span>
+          </button>
+          <button type="button" role="radio" aria-checked={annual} onClick={() => setSelectedPlan('annual_website')} className={`text-left rounded-2xl border p-4 cursor-pointer ${annual ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 bg-white'}`}>
+            <span className="block font-bold text-slate-900">Claim + custom website FREE</span>
+            <span className="block text-xl font-extrabold text-slate-900 mt-2">${annualFee}<span className="text-xs font-normal text-slate-500"> / prepaid year</span></span>
+            <span className="block text-xs text-slate-600 mt-2">Pay for 10 months, get 12. Website built and hosted for the prepaid year. Domain in the studio's name; ranking unchanged.</span>
+          </button>
         </div>
         <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-4 shadow-2xs">
           <div className="flex items-center justify-between">
@@ -63,9 +76,11 @@ function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', set
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
             A card is required upfront to register this studio. You will be redirected to Stripe to add it; card details are entered only on Stripe, never in admin.{' '}
-            {hasTrial
-              ? <>The <strong>{trial}-day free trial</strong> starts today and no membership charge is taken during the trial. After the trial, <strong>{feeLabel}/month auto-debits</strong> from the saved card every month until the studio cancels.</>
-              : <>Membership is <strong>{feeLabel}/month</strong> and auto-debits from the saved card every month until the studio cancels.</>}{' '}
+            {annual
+              ? <>The <strong>prepaid annual membership is ${annualFee} for 12 months</strong>, charged today, with the custom studio website and hosting included.</>
+              : hasTrial
+                ? <>The <strong>{trial}-day free trial</strong> starts today and no membership charge is taken during the trial. After the trial, <strong>{feeLabel}/month auto-debits</strong> from the saved card every month until the studio cancels.</>
+                : <>Membership is <strong>{feeLabel}/month</strong> and auto-debits from the saved card every month until the studio cancels.</>}{' '}
             The studio can cancel anytime in the Stripe customer portal.
           </p>
         </div>
@@ -81,7 +96,7 @@ function StudioMembershipStep({ formData, fee, trialDays = 0, spacing = '5', set
       </div>
       <div className="register-stable-footer px-5 sm:px-6 py-3.5 sm:py-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-3 shrink-0">
         <button type="button" disabled={isSubmitting} onClick={handleRegisterAndCheckout} className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl cursor-pointer shadow-xs inline-flex items-center justify-center gap-1.5 disabled:bg-emerald-400">
-          {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Opening Stripe...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>{hasTrial ? `Add card \u00b7 start ${trial}-day free trial` : `Add card \u00b7 ${feeLabel}/month`}</span></>)}
+          {isSubmitting ? (<><Loader2 className="w-3.5 h-3.5 animate-spin" /><span>Opening Stripe...</span></>) : (<><Lock className="w-3.5 h-3.5" /><span>{annual ? `Pay $${annualFee} \u00b7 claim + free website` : (hasTrial ? `Add card \u00b7 start ${trial}-day free trial` : `Add card \u00b7 ${feeLabel}/month`)}</span></>)}
         </button>
       </div>
     </div>
@@ -95,6 +110,7 @@ export default function StudioRegistrationModal({
   isOpen,
   onClose,
   membershipFee = '',
+  annualMembershipFee = '',
   trialDays = '',
   studioSpacing = '5'
 }) {
@@ -121,6 +137,8 @@ export default function StudioRegistrationModal({
   };
 
   const [fee, setFee] = useState(membershipFee || '');
+  const [annualFee, setAnnualFee] = useState(annualMembershipFee || '1500');
+  const [selectedPlan, setSelectedPlan] = useState('monthly_trial');
   const [trial, setTrial] = useState(trialDays !== undefined && trialDays !== null && trialDays !== '' ? Number(trialDays) || 0 : 0);
   const [spacing, setSpacing] = useState(studioSpacing || '5');
   const [step, setStep] = useState('details'); // 'details' | 'payment'
@@ -222,17 +240,20 @@ export default function StudioRegistrationModal({
       setRawImageForCrop('');
       setIsCropModalOpen(false);
       setFee(membershipFee ? String(membershipFee) : '');
+      setAnnualFee(annualMembershipFee ? String(annualMembershipFee) : '1500');
+      setSelectedPlan('monthly_trial');
       if (studioSpacing) {
         setSpacing(String(studioSpacing));
       }
       setTrial(trialDays !== undefined && trialDays !== null && trialDays !== '' ? Number(trialDays) || 0 : 0);
       studioService.getSettings().then((s) => {
         if (s?.membershipFee !== undefined && s?.membershipFee !== null && s?.membershipFee !== '') setFee(String(s.membershipFee));
+        if (s?.annualMembershipFee) setAnnualFee(String(s.annualMembershipFee));
         if (s?.trialDays !== undefined && s?.trialDays !== null && s?.trialDays !== '') setTrial(Number(s.trialDays) || 0);
         if (s?.studioSpacing) setSpacing(String(s.studioSpacing));
       });
     }
-  }, [isOpen, membershipFee, trialDays, studioSpacing]);
+  }, [isOpen, membershipFee, annualMembershipFee, trialDays, studioSpacing]);
 
   if (!isOpen) return null;
 
@@ -339,6 +360,7 @@ export default function StudioRegistrationModal({
       city: formData.city || resolvedCity,
       state: formData.state || resolvedState,
       specialties: [formData.primarySpecialty || 'Everyday'],
+      selectedPlan,
       services: [],
       startingPrice: '$25',
       turnaround: '2\u20133 business days',
@@ -369,8 +391,8 @@ export default function StudioRegistrationModal({
       }
       // Store the token before redirecting to Stripe so cancelling there can
       // resume card setup for this same studio from the Studios page.
-      try { sessionStorage.setItem('registrationToken', registrationToken); } catch (e) { }
-      const { url } = await studioService.createRegistrationMembershipCheckout(registrationToken, 'admin');
+      try { sessionStorage.setItem('registrationToken', registrationToken); sessionStorage.setItem('selectedPlan', selectedPlan); } catch (e) { }
+      const { url } = await studioService.createRegistrationMembershipCheckout(registrationToken, 'admin', selectedPlan);
       window.location.href = url;
     } catch (err) {
       console.warn('Membership checkout error:', err.message);
@@ -430,7 +452,10 @@ export default function StudioRegistrationModal({
             <StudioMembershipStep
                 formData={formData}
                 fee={fee}
+                annualFee={annualFee}
                 trialDays={trial}
+                selectedPlan={selectedPlan}
+                setSelectedPlan={setSelectedPlan}
                 spacing={spacing}
                 setStep={(nextStep) => { setCheckoutError(''); setStep(nextStep); }}
                 handleRegisterAndCheckout={handleRegisterAndCheckout}

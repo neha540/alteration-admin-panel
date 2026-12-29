@@ -121,7 +121,8 @@ export default function StudiosView({ networkSettings }) {
     try {
       // Keep the token stored before redirecting so a second cancel can resume again.
       try { sessionStorage.setItem('registrationToken', registrationToken); } catch (e) { }
-      const { url } = await adminDataService.createRegistrationMembershipCheckout(registrationToken, 'admin');
+      const selectedPlan = sessionStorage.getItem('selectedPlan') || 'monthly_trial';
+      const { url } = await adminDataService.createRegistrationMembershipCheckout(registrationToken, 'admin', selectedPlan);
       window.location.href = url;
     } catch (err) {
       setResumeError(err.message || 'Stripe checkout could not be opened. Please try again.');
@@ -240,6 +241,7 @@ export default function StudiosView({ networkSettings }) {
   const awaitingCount = currentStudios.filter(s => s.reviewStatus === 'In review').length;
   const approvedCount = currentStudios.filter(s => s.reviewStatus === 'Approved').length;
   const declinedCount = currentStudios.filter(s => s.reviewStatus === 'Declined' || s.reviewStatus === 'Suspended').length;
+  const websiteCount = currentStudios.filter(s => s.websiteOfferAccepted || s.selectedPlan === 'annual_website').length;
 
   // Filter based on active tab and search query
   const filteredStudios = currentStudios.filter((s) => {
@@ -247,6 +249,7 @@ export default function StudiosView({ networkSettings }) {
     if (filterTab === 'awaiting' && s.reviewStatus !== 'In review') return false;
     if (filterTab === 'approved' && s.reviewStatus !== 'Approved') return false;
     if (filterTab === 'declined' && s.reviewStatus !== 'Declined' && s.reviewStatus !== 'Suspended') return false;
+    if (filterTab === 'website' && !(s.websiteOfferAccepted || s.selectedPlan === 'annual_website')) return false;
 
     // 2. Search filter
     if (searchQuery.trim()) {
@@ -255,7 +258,9 @@ export default function StudiosView({ networkSettings }) {
         s.name.toLowerCase().includes(q) ||
         s.owner.toLowerCase().includes(q) ||
         (s.city && s.city.toLowerCase().includes(q)) ||
-        (s.zip && s.zip.includes(q))
+        (s.zip && s.zip.includes(q)) ||
+        (s.websiteDomain && s.websiteDomain.toLowerCase().includes(q)) ||
+        (s.websiteStatus && s.websiteStatus.toLowerCase().includes(q))
       );
     }
     return true;
@@ -314,6 +319,17 @@ export default function StudiosView({ networkSettings }) {
       setCityLaunchError(error.message || `Could not update the launch flag for ${city}.`);
     } finally {
       setCityLaunchBusyKey('');
+    }
+  };
+
+  const handleWebsiteUpdate = async (studio, updates) => {
+    try {
+      await adminDataService.updateStudio(studio.id, updates);
+      setLiveStudios((prev) => prev.map((s) => (s.id === studio.id ? { ...s, ...updates } : s)));
+      showToast(`Website updated for ${studio.name}.`);
+    } catch (err) {
+      alert(err?.message || 'Failed to update studio website.');
+      fetchStudios();
     }
   };
 
@@ -537,6 +553,20 @@ export default function StudiosView({ networkSettings }) {
 
           <button
             type="button"
+            onClick={() => setFilterTab('website')}
+            className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-2 whitespace-nowrap ${filterTab === 'website'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+          >
+            <span>Free website requests</span>
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${filterTab === 'website' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+              {websiteCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setFilterTab('declined')}
             className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-2 whitespace-nowrap ${filterTab === 'declined'
                 ? 'border-blue-600 text-blue-600'
@@ -559,6 +589,7 @@ export default function StudiosView({ networkSettings }) {
                 <th className="py-3 px-6">Location</th>
                 <th className="py-3 px-6">Review status</th>
                 <th className="py-3 px-6">Membership</th>
+                <th className="py-3 px-6">Free website</th>
                 <th className="py-3 px-6">Listing</th>
                 <th className="py-3 px-6 text-right">Actions</th>
               </tr>
@@ -596,7 +627,7 @@ export default function StudiosView({ networkSettings }) {
                 ))
               ) : filteredStudios.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-14 text-center">
+                  <td colSpan={7} className="py-14 text-center">
                     <div className="max-w-md mx-auto flex flex-col items-center justify-center space-y-3 px-4">
                       <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200/70 flex items-center justify-center text-slate-400">
                         <Building2 className="w-6 h-6 stroke-[1.5]" />
@@ -695,6 +726,47 @@ export default function StudiosView({ networkSettings }) {
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${s.membershipColor}`}>
                         {s.membership}
                       </span>
+                    </td>
+
+                    {/* Free website offer */}
+                    <td className="py-4 px-6 align-top min-w-[190px]">
+                      {(s.websiteOfferAccepted || s.selectedPlan === 'annual_website') ? (
+                        <div className="space-y-2">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200/80">
+                            Annual + free website
+                          </span>
+                          <select
+                            value={s.websiteStatus || 'requested'}
+                            onChange={(e) => handleWebsiteUpdate(s, { websiteStatus: e.target.value })}
+                            className="block w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] bg-white"
+                            aria-label={`Website status for ${s.name}`}
+                          >
+                            <option value="pending_payment">Pending payment</option>
+                            <option value="requested">Requested</option>
+                            <option value="in_progress">In progress</option>
+                            <option value="live">Live</option>
+                            <option value="hosting_ended">Hosting ended</option>
+                          </select>
+                          <input
+                            key={`${s.id}-${s.websiteDomain || ''}`}
+                            defaultValue={s.websiteDomain || ''}
+                            placeholder="studio domain, e.g. yourstudio.com"
+                            onBlur={(e) => {
+                              const domain = e.target.value.trim().toLowerCase();
+                              if (domain !== (s.websiteDomain || '')) handleWebsiteUpdate(s, { websiteDomain: domain });
+                            }}
+                            className="block w-full border border-slate-300 rounded-lg px-2 py-1.5 text-[11px] bg-white"
+                            aria-label={`Website domain for ${s.name}`}
+                          />
+                          {s.websiteDomain ? (
+                            <a href={`https://${s.websiteDomain}`} target="_blank" rel="noreferrer" className="block text-[11px] font-semibold text-blue-700 hover:underline wrap-anywhere">{s.websiteDomain}</a>
+                          ) : (
+                            <span className="block text-[11px] text-slate-400">Domain not connected yet</span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">Monthly plan</span>
+                      )}
                     </td>
 
                     {/* Listing */}
@@ -886,6 +958,7 @@ export default function StudiosView({ networkSettings }) {
           fetchStudios();
         }}
         membershipFee={networkSettings?.membershipFee || ''}
+        annualMembershipFee={networkSettings?.annualMembershipFee || '1500'}
         trialDays={networkSettings?.trialDays}
         studioSpacing={networkSettings?.studioSpacing || '5'}
       />
