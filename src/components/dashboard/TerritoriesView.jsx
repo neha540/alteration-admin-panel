@@ -29,6 +29,7 @@ import {
 
 export default function TerritoriesView({ networkSettings }) {
   const [zipInput, setZipInput] = useState('');
+  const [zipError, setZipError] = useState('');
   const [activeFilterPin, setActiveFilterPin] = useState('');
   const [zipResult, setZipResult] = useState(null);
   const [cityFilter, setCityFilter] = useState('all');
@@ -265,9 +266,25 @@ export default function TerritoriesView({ networkSettings }) {
   }, [useFallbackMap, filteredStudios, activeFilterPin, activeSpacing]);
 
   // Handle PIN / ZIP Territory Check & Search
+  // US ZIP is numeric only: keep digits (and one ZIP+4 hyphen), strip letters.
+  const handleZipInputChange = (e) => {
+    const raw = e.target.value.replace(/[^0-9-]/g, '');
+    const digits = raw.replace(/-/g, '').slice(0, 9);
+    const formatted = raw.includes('-') && digits.length > 5
+      ? `${digits.slice(0, 5)}-${digits.slice(5)}`
+      : digits;
+    setZipInput(formatted);
+    setZipError('');
+  };
+
   const handleCheckZip = (e) => {
     e?.preventDefault?.();
     const clean = zipInput.trim();
+    if (clean && !/^(\d{5}|\d{6}|\d{5}-\d{4}|\d{9})$/.test(clean)) {
+      setZipError('Enter a valid ZIP code (5 digits, or ZIP+4).');
+      return;
+    }
+    setZipError('');
     if (!clean) {
       // If empty: clear filter and show all studios in their correct real locations
       handleClearPinFilter();
@@ -318,6 +335,7 @@ export default function TerritoriesView({ networkSettings }) {
 
   const handleClearPinFilter = () => {
     setZipInput('');
+    setZipError('');
     setActiveFilterPin('');
     setZipResult(null);
     setCityFilter('all');
@@ -573,8 +591,11 @@ export default function TerritoriesView({ networkSettings }) {
                 <div className="relative">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={10}
                     value={zipInput}
-                    onChange={(e) => setZipInput(e.target.value)}
+                    onChange={handleZipInputChange}
                     placeholder="e.g. 78701"
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400 pr-8"
                   />
@@ -588,6 +609,9 @@ export default function TerritoriesView({ networkSettings }) {
                     </button>
                   )}
                 </div>
+                {zipError && (
+                  <p className="mt-1.5 text-[11px] font-medium text-red-600">{zipError}</p>
+                )}
               </div>
 
               <div className="flex items-center gap-2">

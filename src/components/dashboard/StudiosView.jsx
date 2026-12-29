@@ -236,33 +236,36 @@ export default function StudiosView({ networkSettings }) {
     };
   });
 
-  // Dynamic badge counts based on live data
+  // Network total (subtitle / footer total only)
   const allCount = currentStudios.length;
-  const awaitingCount = currentStudios.filter(s => s.reviewStatus === 'In review').length;
-  const approvedCount = currentStudios.filter(s => s.reviewStatus === 'Approved').length;
-  const declinedCount = currentStudios.filter(s => s.reviewStatus === 'Declined' || s.reviewStatus === 'Suspended').length;
-  const websiteCount = currentStudios.filter(s => s.websiteOfferAccepted || s.selectedPlan === 'annual_website').length;
 
-  // Filter based on active tab and search query
-  const filteredStudios = currentStudios.filter((s) => {
-    // 1. Tab filter
+  // Search-matched studios: tab badge counts must reflect the active
+  // search, so a search with no matches shows 0 in every tab.
+  const searchMatchedStudios = currentStudios.filter((s) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      s.name.toLowerCase().includes(q) ||
+      s.owner.toLowerCase().includes(q) ||
+      (s.city && s.city.toLowerCase().includes(q)) ||
+      (s.zip && s.zip.includes(q)) ||
+      (s.websiteDomain && s.websiteDomain.toLowerCase().includes(q)) ||
+      (s.websiteStatus && s.websiteStatus.toLowerCase().includes(q))
+    );
+  });
+
+  const tabAllCount = searchMatchedStudios.length;
+  const awaitingCount = searchMatchedStudios.filter(s => s.reviewStatus === 'In review').length;
+  const approvedCount = searchMatchedStudios.filter(s => s.reviewStatus === 'Approved').length;
+  const declinedCount = searchMatchedStudios.filter(s => s.reviewStatus === 'Declined' || s.reviewStatus === 'Suspended').length;
+  const websiteCount = searchMatchedStudios.filter(s => s.websiteOfferAccepted || s.selectedPlan === 'annual_website').length;
+
+  // Filter based on active tab (search already applied above)
+  const filteredStudios = searchMatchedStudios.filter((s) => {
     if (filterTab === 'awaiting' && s.reviewStatus !== 'In review') return false;
     if (filterTab === 'approved' && s.reviewStatus !== 'Approved') return false;
     if (filterTab === 'declined' && s.reviewStatus !== 'Declined' && s.reviewStatus !== 'Suspended') return false;
     if (filterTab === 'website' && !(s.websiteOfferAccepted || s.selectedPlan === 'annual_website')) return false;
-
-    // 2. Search filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        s.name.toLowerCase().includes(q) ||
-        s.owner.toLowerCase().includes(q) ||
-        (s.city && s.city.toLowerCase().includes(q)) ||
-        (s.zip && s.zip.includes(q)) ||
-        (s.websiteDomain && s.websiteDomain.toLowerCase().includes(q)) ||
-        (s.websiteStatus && s.websiteStatus.toLowerCase().includes(q))
-      );
-    }
     return true;
   });
 
@@ -519,7 +522,7 @@ export default function StudiosView({ networkSettings }) {
           >
             <span>All studios</span>
             <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${filterTab === 'all' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
-              {allCount}
+              {tabAllCount}
             </span>
           </button>
 
