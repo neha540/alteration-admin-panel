@@ -500,10 +500,10 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
             return { id: 'TICK-431', from: 'Customer Support', email: 'support@alterationconnect.com', received: 'Recent', message: 'No pending support tickets at this time.', status: 'Open' };
           })()}
           onClose={() => setActiveModal(null)}
-          onResolve={async () => {
+          onResolve={async (ticketId, resolutionText) => {
             const t = liveTickets.find(x => x.status === 'Open') || liveTickets[0];
             if (t?.id) {
-              try { await adminDataService.resolveTicket(t.id); } catch {}
+              try { await adminDataService.resolveTicket(ticketId || t.id, resolutionText); } catch {}
               fetchTickets();
             }
             setActiveModal('31-resolved');

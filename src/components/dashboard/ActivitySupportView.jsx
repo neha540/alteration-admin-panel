@@ -37,9 +37,9 @@ export default function ActivitySupportView({ networkSettings }) {
     return true;
   });
 
-  const handleResolveTicket = async (ticketId) => {
+  const handleResolveTicket = async (ticketId, resolutionText) => {
     try {
-      await adminDataService.resolveTicket(ticketId);
+      await adminDataService.resolveTicket(ticketId, resolutionText);
       fetchTickets();
       setSelectedTicket(null);
     } catch (err) {

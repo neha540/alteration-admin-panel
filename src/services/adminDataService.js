@@ -500,10 +500,11 @@ export const adminDataService = {
     }
   },
 
-  async resolveTicket(id) {
+  async resolveTicket(id, resolution) {
     const res = await fetch(`${API_BASE_URL}/admin/support/${id}/resolve`, {
       method: 'PATCH',
-      headers: authHeaders({ 'Content-Type': 'application/json' })
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ resolution: resolution || '' })
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || 'Failed to resolve ticket');
