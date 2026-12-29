@@ -17,9 +17,8 @@ export default function SupportTicketModal({
 
   const isResolved = (currentTicket.status || '').toLowerCase() === 'resolved';
 
-  const [resolutionText, setResolutionText] = useState(
-    currentTicket.resolution || 'Your request has been reviewed and marked resolved. If you need more help, please submit a follow-up request.'
-  );
+  const defaultResolution = 'Your request has been reviewed and marked resolved. If you need more help, please submit a follow-up request.';
+  const [resolutionText, setResolutionText] = useState(currentTicket.resolution || '');
 
   const handleResolve = () => {
     if (onResolve) {
@@ -117,12 +116,13 @@ export default function SupportTicketModal({
 
             {isResolved ? (
               <div className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 leading-relaxed font-normal min-w-0 wrap-anywhere">
-                {currentTicket.resolution || resolutionText}
+                {currentTicket.resolution || defaultResolution}
               </div>
             ) : (
               <textarea
                 rows={4}
                 value={resolutionText}
+                placeholder={defaultResolution}
                 onChange={(e) => setResolutionText(e.target.value)}
                 className="w-full p-3.5 border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs leading-relaxed"
               />

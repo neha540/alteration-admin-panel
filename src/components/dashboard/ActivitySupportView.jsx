@@ -252,7 +252,8 @@ export default function ActivitySupportView({ networkSettings }) {
                         email: ticket.customerEmail,
                         received: createdTime,
                         message: ticket.message,
-                        status: ticket.status
+                        status: ticket.status,
+                        resolution: ticket.resolution || ''
                       })}
                       className="px-3.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 rounded-lg transition cursor-pointer self-start sm:self-auto shrink-0 shadow-2xs"
                     >

@@ -494,7 +494,8 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
                 email: t.customerEmail || 'customer@example.com',
                 received: t.createdAt ? new Date(t.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Recent',
                 message: t.message || 'Support inquiry',
-                status: t.status || 'Open'
+                status: t.status || 'Open',
+                resolution: t.resolution || ''
               };
             }
             return { id: 'TICK-431', from: 'Customer Support', email: 'support@alterationconnect.com', received: 'Recent', message: 'No pending support tickets at this time.', status: 'Open' };
