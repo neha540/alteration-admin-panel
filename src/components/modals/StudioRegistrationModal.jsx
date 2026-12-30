@@ -674,7 +674,7 @@ export default function StudioRegistrationModal({
                           : 'Click to upload photo or drag & drop'}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        JPG, PNG, WEBP (storefront, tailoring station) Â· Includes zoom & crop
+                        JPG, PNG, WEBP (storefront, tailoring station) · Includes zoom & crop
                       </p>
                     </div>
                   )}

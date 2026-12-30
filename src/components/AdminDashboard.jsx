@@ -372,6 +372,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
           </span>
           <div className="flex items-center gap-4">
             <span>Made for a better fit.</span>
+            <span aria-hidden="true" className="h-4 w-px bg-slate-300" />
             <span className="hover:text-slate-600 transition cursor-pointer">
               Need a hand?
             </span>
