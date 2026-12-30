@@ -789,7 +789,7 @@ button[role="switch"]>span{width:20px!important;height:20px!important;top:2px!im
 .register-stable .register-phone input.register-phone-input::placeholder{line-height:38px!important}
 .register-stable .register-phone-dropdown{background:#fff!important;contain:layout paint}
 .register-stable .register-phone-dropdown input{padding:0 28px 0 32px!important}
-.register-stable-header button{width:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;padding:0!important}
+.register-stable-header button{width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important;padding:0!important}
 
 /* Search inputs with a leading icon: the global input padding rule above
    (padding:9px 12px !important) must not override the icon clearance

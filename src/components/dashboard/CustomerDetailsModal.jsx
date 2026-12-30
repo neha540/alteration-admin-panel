@@ -28,7 +28,7 @@ export default function CustomerDetailsModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
+              className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
             </button>
@@ -40,9 +40,9 @@ export default function CustomerDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer"
+            className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 

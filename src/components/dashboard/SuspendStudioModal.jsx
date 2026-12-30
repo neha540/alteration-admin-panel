@@ -22,7 +22,7 @@ export default function SuspendStudioModal({
             type="button"
             disabled={isSuspending}
             onClick={onClose || onKeepActive}
-            className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer disabled:opacity-50"
+            className="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer disabled:opacity-50"
           >
             <X className="w-5 h-5 stroke-[2]" />
           </button>

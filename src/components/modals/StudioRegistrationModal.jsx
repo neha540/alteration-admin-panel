@@ -422,7 +422,7 @@ export default function StudioRegistrationModal({
             <button
               type="button"
               onClick={() => { if (step === 'payment') { setCheckoutError(''); setStep('details'); } else { handleClose(); } } }
-              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Back"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -435,10 +435,10 @@ export default function StudioRegistrationModal({
             <button
               type="button"
               onClick={handleClose}
-              className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
               title="Close"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 

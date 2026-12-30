@@ -52,7 +52,7 @@ export default function StudioApprovedScreen({
             type="button"
             disabled={loading}
             onClick={onClose || onViewStudios}
-            className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <X className="w-5 h-5 stroke-[2]" />
           </button>

@@ -10,7 +10,10 @@ import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import { PHONE_MAX_DIGITS, phoneDigitCount } from '../common/CountryPhoneInput';
 
 
-const PRELOAD_MIN = 12;
+const PRELOAD_MIN = 1;
+// City names: letters (any language), spaces, hyphen, apostrophe, period only.
+const CITY_NAME_PATTERN = /^[\p{L}][\p{L}\s.'-]*$/u;
+const isValidCityName = (value) => CITY_NAME_PATTERN.test(String(value || '').trim().replace(/\s+/g, ' '));
 const PRELOAD_MAX = 20;
 
 // Same tolerant CSV parsing as the backend preload endpoint (quoted cells,
@@ -39,25 +42,58 @@ function parseCsvRows(input) {
   return rows;
 }
 
+const PRELOAD_HEADER_ALIASES = {
+  name: ['name', 'businessname', 'business', 'studio', 'studioname', 'shopname', 'tailorname'],
+  email: ['email', 'emailaddress', 'contactemail', 'businessemail'],
+  city: ['city', 'town'],
+  phone: ['phone', 'phonenumber', 'telephone', 'mobile', 'contactnumber', 'contactphone']
+};
+const PRELOAD_FIELD_BY_HEADER = {};
+for (const [field, aliases] of Object.entries(PRELOAD_HEADER_ALIASES)) {
+  for (const alias of aliases) PRELOAD_FIELD_BY_HEADER[alias] = field;
+}
+
+// Flexible headers, mirroring the backend preload endpoint: any
+// subset/order of known columns, unknown columns ignored, only
+// business name + city required, email optional.
 function analyzePreloadCsv(csv) {
   const rows = parseCsvRows(csv);
-  if (rows.length === 0) return { count: 0, city: '', cities: [], valid: false, problem: '' };
-  const headers = rows[0].map((header) => header.toLowerCase());
-  const entries = rows.slice(1).map((cells) =>
-    Object.fromEntries(headers.map((header, index) => [header, cells[index] || ''])));
-  const cities = [...new Set(entries.map((entry) => (entry.city || '').trim()).filter(Boolean))];
+  if (rows.length === 0) return { count: 0, city: '', cities: [], valid: false, problem: '', noEmailCount: 0 };
+  const fields = rows[0].map((header) => PRELOAD_FIELD_BY_HEADER[String(header || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || '');
+  const missing = [];
+  if (!fields.includes('name')) missing.push('Business name (or name)');
+  if (!fields.includes('city')) missing.push('City');
+  if (missing.length > 0) {
+    return {
+      count: 0, city: '', cities: [], valid: false, noEmailCount: 0,
+      problem: `Missing header line (missing: ${missing.join(', ')}). The first line of the CSV must be a header row - for example: City,Business name,Category / specialty,Address,Phone,Website,Email,image - add that line above your business rows. Only Business name and City are required; every other column is optional.`
+    };
+  }
+  const entries = rows.slice(1).map((cells) => {
+    const entry = {};
+    fields.forEach((field, index) => {
+      if (field && !entry[field]) entry[field] = (cells[index] || '').trim();
+    });
+    return entry;
+  }).filter((entry) => Object.values(entry).some(Boolean));
+  const splitCity = (value) => String(value || '').split(',')[0].trim();
+  const cities = [...new Set(entries.map((entry) => splitCity(entry.city)).filter(Boolean))];
+  const noEmailCount = entries.filter((entry) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(entry.email || '').trim())).length;
   let problem = '';
   const badPhoneRow = entries.findIndex((entry) => phoneDigitCount(entry.phone) > PHONE_MAX_DIGITS);
-  if (['name', 'email', 'city'].some((header) => !headers.includes(header))) {
-    problem = 'CSV headers must include name, email, and city.';
-  } else if (entries.length < PRELOAD_MIN || entries.length > PRELOAD_MAX) {
-    problem = `Add ${PRELOAD_MIN}–${PRELOAD_MAX} businesses for one city (currently ${entries.length}).`;
+  const badRow = entries.findIndex((entry) => !entry.name || !splitCity(entry.city));
+  if (entries.length < PRELOAD_MIN) {
+    problem = 'Add at least one business row below the header line.';
+  } else if (entries.length > PRELOAD_MAX) {
+    problem = `Import one city at a time, up to ${PRELOAD_MAX} businesses per batch (this file has ${entries.length} rows). Split it city by city.`;
+  } else if (badRow >= 0) {
+    problem = `Row ${badRow + 2} is missing a business name or city. Every row needs at least those two.`;
   } else if (badPhoneRow >= 0) {
     problem = `Phone numbers can have at most ${PHONE_MAX_DIGITS} digits, not counting the country code. Check row ${badPhoneRow + 2}.`;
   } else if (cities.length !== 1) {
-    problem = 'Import one city per batch; every row must have the same city.';
+    problem = 'Import one city per batch; every row must have the same city. Split the file city by city.';
   }
-  return { count: entries.length, city: cities[0] || '', cities, valid: !problem, problem };
+  return { count: entries.length, city: cities[0] || '', cities, valid: !problem, problem, noEmailCount };
 }
 
 export default function StudiosView({ networkSettings }) {
@@ -69,10 +105,33 @@ export default function StudiosView({ networkSettings }) {
   const [preloadBusy, setPreloadBusy] = useState(false);
   const [preloadError, setPreloadError] = useState('');
   const [preloadLaunch, setPreloadLaunch] = useState(false);
+  const resetPreloadForm = () => {
+    setPreloadCsv('');
+    setPreloadLaunch(false);
+    setPreloadError('');
+    setPreloadFileKey((key) => key + 1);
+  };
+  const closePreloadModal = () => {
+    resetPreloadForm();
+    setPreloadModalOpen(false);
+  };
+  const openPreloadModal = () => {
+    resetPreloadForm();
+    setPreloadModalOpen(true);
+  };
+  // Leaving the Studios page clears any half-filled preload form.
+  useEffect(() => () => {
+    setPreloadCsv('');
+    setPreloadLaunch(false);
+    setPreloadError('');
+    setPreloadModalOpen(false);
+  }, []);
   const [cityLaunch, setCityLaunch] = useState({});
   const [cityLaunchBusyKey, setCityLaunchBusyKey] = useState('');
   const [cityLaunchError, setCityLaunchError] = useState('');
   const [newLaunchCity, setNewLaunchCity] = useState('');
+  const [newLaunchCityError, setNewLaunchCityError] = useState('');
+  const [preloadFileKey, setPreloadFileKey] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
   // Stripe membership checkout return (?payment=success|cancel on the Studios
   // page). Success only means the card was saved: the application is still
@@ -352,7 +411,7 @@ export default function StudiosView({ networkSettings }) {
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
           <button
             type="button"
-            onClick={() => { setPreloadError(''); setPreloadModalOpen(true); }}
+            onClick={openPreloadModal}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer"
           >
             <Upload className="w-4 h-4" />
@@ -413,8 +472,13 @@ export default function StudiosView({ networkSettings }) {
             className="flex gap-2 shrink-0"
             onSubmit={(event) => {
               event.preventDefault();
-              const city = newLaunchCity.trim();
+              const city = newLaunchCity.trim().replace(/\s+/g, ' ');
               if (!city) return;
+              if (!isValidCityName(city)) {
+                setNewLaunchCityError('Enter a valid city name using letters, spaces, hyphen, apostrophe or period only. Symbols are not allowed.');
+                return;
+              }
+              setNewLaunchCityError('');
               setNewLaunchCity('');
               handleToggleCityLaunch(city, false);
             }}
@@ -422,9 +486,10 @@ export default function StudiosView({ networkSettings }) {
             <input
               type="text"
               value={newLaunchCity}
-              onChange={(event) => setNewLaunchCity(event.target.value)}
+              onChange={(event) => { setNewLaunchCity(event.target.value); if (newLaunchCityError) setNewLaunchCityError(''); }}
               placeholder="Add a city (starts off)"
               aria-label="Add a city to launch controls"
+              aria-invalid={Boolean(newLaunchCityError)}
               className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400"
             />
             <button
@@ -437,6 +502,9 @@ export default function StudiosView({ networkSettings }) {
           </form>
         </div>
 
+        {newLaunchCityError && (
+          <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700" role="alert">{newLaunchCityError}</p>
+        )}
         {cityLaunchError && (
           <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 min-w-0 wrap-anywhere">{cityLaunchError}</p>
         )}
@@ -847,16 +915,17 @@ export default function StudiosView({ networkSettings }) {
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <h2 id="preload-city-title" className="text-lg font-bold text-slate-900">Preload a city</h2>
-                <p className="mt-1 text-xs text-slate-500">Import 12–20 verified businesses for one city. No listings are generated automatically.</p>
+                <p className="mt-1 text-xs text-slate-500">Import up to 20 businesses for one city. Only Business name and City are required - whichever other columns the CSV has will be used, the rest stay blank.</p>
               </div>
-              <button type="button" onClick={() => setPreloadModalOpen(false)} className="text-slate-400 hover:text-slate-700" aria-label="Close">×</button>
+              <button type="button" onClick={closePreloadModal} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 cursor-pointer" aria-label="Close" title="Close"><X className="h-6 w-6" /></button>
             </div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="city-preload-csv">CSV with headers: name,email,city,state,phone,address,zip,specialties,startingprice</label>
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="city-preload-csv">CSV headers (any order, extra columns are ignored): City, Business name, Category / specialty, Address, Phone, Website, Email, image</label>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose CSV file</span>
                 <input
+                  key={preloadFileKey}
                   type="file"
                   accept=".csv,text/csv"
                   className="hidden"
@@ -878,18 +947,18 @@ export default function StudiosView({ networkSettings }) {
               id="city-preload-csv"
               value={preloadCsv}
               onChange={(event) => setPreloadCsv(event.target.value)}
-              placeholder={'name,email,city,state,phone,address,zip,specialties,startingprice\nPaste verified city business rows here'}
+              placeholder={'City,Business name,Category / specialty,Address,Phone,Website,Email,image\nPaste one city\'s business rows here'}
               rows={9}
               className="w-full rounded-xl border border-slate-200 p-3 font-mono text-xs outline-none focus:border-blue-500"
             />
-            <p className={`mt-2 text-[11px] font-medium ${preloadInfo.valid ? 'text-emerald-700' : 'text-slate-500'}`}>
+            <p className={`mt-2 rounded-lg px-3 py-2 text-xs font-medium leading-relaxed ${!preloadCsv.trim() ? 'text-slate-500' : preloadInfo.valid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
               {preloadCsv.trim()
                 ? preloadInfo.valid
-                  ? `${preloadInfo.count} businesses · ${preloadInfo.city} — ready to import.`
-                  : `${preloadInfo.count} businesses${preloadInfo.city ? ` · ${preloadInfo.city}` : ''} — ${preloadInfo.problem}`
-                : 'Paste or choose a CSV with 12–20 rows for a single city.'}
+                  ? `${preloadInfo.count} businesses in ${preloadInfo.city} - ready to import.${preloadInfo.noEmailCount ? ` ${preloadInfo.noEmailCount} without email (imported basic/unclaimed).` : ''}`
+                  : preloadInfo.count === 0 ? preloadInfo.problem : `${preloadInfo.count} businesses - ${preloadInfo.problem}`
+                : 'Paste or choose a CSV for one city (up to 20 businesses). Email is optional.'}
             </p>
-            <p className="mt-2 text-[11px] text-slate-500">The email is used for listing claims. Imported studios stay basic until they verify the email and activate membership.</p>
+            <p className="mt-2 text-[11px] text-slate-500">Email is optional and used for listing claims. Businesses without an email are imported basic and unclaimed - no email is invented for them.</p>
             <label className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -905,7 +974,7 @@ export default function StudiosView({ networkSettings }) {
             </label>
             {preloadError && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{preloadError}</p>}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setPreloadModalOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+              <button type="button" onClick={closePreloadModal} className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
               <button
                 type="button"
                 disabled={preloadBusy || !preloadInfo.valid}
@@ -935,9 +1004,8 @@ export default function StudiosView({ networkSettings }) {
                         launchNote = ' Businesses imported, but the launch flag could not be saved — set it in City launch above.';
                       }
                     }
-                    showToast(`Preloaded ${importedCount} businesses${importedCity ? ` in ${importedCity}` : ''}.${launchNote}`);
-                    setPreloadCsv('');
-                    setPreloadLaunch(false);
+                    showToast(`Preloaded ${importedCount} businesses${importedCity ? ` in ${importedCity}` : ''}.${result?.skippedCount ? ` ${result.skippedCount} already listed, skipped.` : ''}${result?.noEmailCount ? ` ${result.noEmailCount} without email (basic/unclaimed).` : ''}${launchNote}`);
+                    resetPreloadForm();
                     setPreloadModalOpen(false);
                     fetchStudios();
                   } catch (error) {
