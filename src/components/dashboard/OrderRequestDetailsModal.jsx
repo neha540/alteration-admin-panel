@@ -58,7 +58,7 @@ export default function OrderRequestDetailsModal({
 
           {/* Request Notes */}
           <div className="space-y-2">
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal">
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal break-words [overflow-wrap:anywhere] min-w-0 max-w-full">
               {currentOrder.requestNote || 'Keep the original hem on my straight-leg jeans.'}
             </p>
             <p className="text-xs text-slate-400 font-normal">
@@ -83,7 +83,7 @@ export default function OrderRequestDetailsModal({
 
               {/* Line item row */}
               <div className="grid grid-cols-12 text-xs text-slate-700 py-1.5 items-center">
-                <span className="col-span-8 font-normal">{currentOrder.service || 'Original denim hem'}</span>
+                <span className="col-span-8 font-normal break-words [overflow-wrap:anywhere] min-w-0">{currentOrder.service || 'Original denim hem'}</span>
                 <span className="col-span-2 text-center font-normal">{currentOrder.qty || 1}</span>
                 <span className="col-span-2 text-right font-normal">{currentOrder.amount || '$36'}</span>
               </div>
