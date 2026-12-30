@@ -448,16 +448,16 @@ export default function StudiosView({ networkSettings }) {
         ) : (
           <ul className="mt-4 divide-y divide-slate-100">
             {launchCities.map((item) => (
-              <li key={item.key} className="py-3 flex items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <span className="text-xs font-bold text-slate-900 wrap-anywhere">{item.city}</span>
-                  <span className="text-[11px] text-slate-400 ml-2">
+              <li key={item.key} className="py-3 flex items-start justify-between gap-4 min-w-0">
+                <div className="min-w-0 flex-1 max-w-full overflow-hidden">
+                  <span className="block max-w-full text-xs font-bold text-slate-900 break-words [overflow-wrap:anywhere]">{item.city}</span>
+                  <span className="block text-[11px] text-slate-400 mt-0.5">
                     {item.studioCount} {item.studioCount === 1 ? 'studio' : 'studios'}
                     {item.hasFlag ? '' : ' · not toggled yet'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${item.launched
+                  <span className={`inline-flex shrink-0 whitespace-nowrap items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${item.launched
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
                     : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                     {item.launched ? 'Launched' : 'Launch off'}

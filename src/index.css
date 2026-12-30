@@ -806,6 +806,6 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"])[class~="pl-1
    otherwise overflow, and it lets flex children shrink below the
    word's length. Intentional nowrap/truncate elements keep their
    behaviour (white-space:nowrap still wins). */
-:where(p, h1, h2, h3, h4, h5, h6, span, li, a, button, label) {
+:where(p, h1, h2, h3, h4, h5, h6, span, li, a, button, label, td, th) {
   overflow-wrap: anywhere;
 }
