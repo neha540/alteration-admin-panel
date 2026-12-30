@@ -799,3 +799,13 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"])[class~="pl-9
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"])[class~="pl-10"]{padding-left:40px!important}
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"])[class~="pl-11"]{padding-left:44px!important}
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"])[class~="pl-12"]{padding-left:48px!important}
+
+/* Long unbroken names/notes (e.g. a studio or customer name with no
+   spaces) must wrap inside modals and cards instead of overflowing
+   them. overflow-wrap:anywhere only breaks a word when it would
+   otherwise overflow, and it lets flex children shrink below the
+   word's length. Intentional nowrap/truncate elements keep their
+   behaviour (white-space:nowrap still wins). */
+:where(p, h1, h2, h3, h4, h5, h6, span, li, a, button, label) {
+  overflow-wrap: anywhere;
+}
