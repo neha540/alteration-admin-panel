@@ -221,7 +221,7 @@ export default function App() {
           email={authEmail}
           resetCode={resetCode}
           onPasswordUpdated={() => setCurrentScreen('password-reset-complete')}
-          onBackToSignIn={() => setCurrentScreen('sign-in')}
+          onBackToSignIn={() => setCurrentScreen('forgot-password')}
         />
       )}
 

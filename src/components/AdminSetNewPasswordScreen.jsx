@@ -14,6 +14,7 @@ export default function AdminSetNewPasswordScreen({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [codeMissing, setCodeMissing] = useState(!resetCode);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -34,6 +35,11 @@ export default function AdminSetNewPasswordScreen({
       return;
     }
 
+    if (!email || !resetCode) {
+      setCodeMissing(true);
+      setError('This password reset link is missing or expired. Please request a new reset code.');
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -44,7 +50,11 @@ export default function AdminSetNewPasswordScreen({
       }
     } catch (err) {
       setIsLoading(false);
-      setError(err.message || 'Failed to update admin password.');
+      const msg = err.message || 'Failed to update admin password.';
+      if (/reset code|expired|invalid/i.test(msg)) {
+        setCodeMissing(true);
+        setError('This reset code is invalid or expired. Please request a new reset code.');
+      } else setError(msg);
     }
   };
 
@@ -65,6 +75,12 @@ export default function AdminSetNewPasswordScreen({
           <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
           <span>{error}</span>
         </div>
+      )}
+
+      {codeMissing && onBackToSignIn && (
+        <button type="button" onClick={onBackToSignIn} className="mb-4 w-full py-2.5 px-4 bg-white border border-slate-300 text-slate-900 font-bold text-sm rounded-lg cursor-pointer">
+          Request a new reset code
+        </button>
       )}
 
       {/* Set Password Form */}
