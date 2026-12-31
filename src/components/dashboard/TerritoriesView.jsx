@@ -417,13 +417,9 @@ export default function TerritoriesView({ networkSettings }) {
         if (cluster.count === 1) {
           const st = cluster.studios[0];
           const isSelected = st.id === selectedStudio?.id;
+          // Same default red Google pin as the public web map.
           const marker = new maps.Marker({
             map, position, title: st.name || 'Studio', zIndex: isSelected ? 30 : 20,
-            icon: {
-              path: maps.SymbolPath.CIRCLE, scale: isSelected ? 9 : 7,
-              fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 1,
-              strokeColor: '#FFFFFF', strokeWeight: 2,
-            },
           });
           marker.addListener('click', () => {
             setSelectedStudio(st);
@@ -455,9 +451,9 @@ export default function TerritoriesView({ networkSettings }) {
             label: { text: String(cluster.count), color: '#FFFFFF', fontSize: '11px', fontWeight: 'bold' },
             icon: {
               path: maps.SymbolPath.CIRCLE, scale,
-              fillColor: '#0E3F48', fillOpacity: 0.92,
+              fillColor: '#EA4335', fillOpacity: 0.95,
               // Red outline = at least one conflict inside this group.
-              strokeColor: cluster.hasConflict ? '#DC2626' : '#FFFFFF',
+              strokeColor: cluster.hasConflict ? '#7F1D1D' : '#FFFFFF',
               strokeWeight: cluster.hasConflict ? 3 : 2,
             },
           });
@@ -546,9 +542,8 @@ export default function TerritoriesView({ networkSettings }) {
         if (cluster.count === 1) {
           const st = cluster.studios[0];
           const color = st.hasConflict ? '#DC2626' : '#0E3F48';
-          const marker = L.circleMarker([st.coords.lat, st.coords.lng], {
-            radius: st.id === selectedStudio?.id ? 9 : 7,
-            color: '#FFFFFF', weight: 2, fillColor: color, fillOpacity: 1,
+          const marker = L.marker([st.coords.lat, st.coords.lng], {
+            title: st.name || 'Studio', zIndexOffset: st.id === selectedStudio?.id ? 1000 : 0,
           }).addTo(layer)
             .bindPopup(studioPopupHtml(st))
             .on('click', () => { popupOpenRef.current = true; setSelectedStudio(st); })
@@ -564,13 +559,13 @@ export default function TerritoriesView({ networkSettings }) {
           if (popupOpenRef.current && st.id === selectedStudio?.id) marker.openPopup();
         } else {
           const size = cluster.count < 10 ? 28 : cluster.count < 100 ? 34 : 40;
-          const ring = cluster.hasConflict ? 'border:3px solid #DC2626;' : 'border:2px solid #FFFFFF;';
+          const ring = cluster.hasConflict ? 'border:3px solid #7F1D1D;' : 'border:2px solid #FFFFFF;';
           L.marker([cluster.lat, cluster.lng], {
             title: `${cluster.count} studios — click to zoom in`,
             icon: L.divIcon({
               className: '',
               iconSize: [size, size],
-              html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:rgba(14,63,72,0.92);${ring}color:#FFFFFF;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.35)">${cluster.count}</div>`,
+              html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:rgba(234,67,53,0.95);${ring}color:#FFFFFF;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.35)">${cluster.count}</div>`,
             }),
           }).addTo(layer).on('click', () => {
             const pts = cluster.studios.map((st) => [st.coords.lat, st.coords.lng]);
