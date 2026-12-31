@@ -1,3 +1,4 @@
+import { isAwaitingReview } from '../../utils/studioReview';
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Briefcase, 
@@ -119,12 +120,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   }, [studioIdsKey]);
 
   // Dynamic calculations
-  const pendingStudios = studios.filter(s => 
-    s.status === 'In review' || 
-    s.reviewStatus === 'In review' || 
-    s.status === 'Pending' ||
-    s.status === 'in_review'
-  );
+  const pendingStudios = studios.filter(isAwaitingReview);
 
   const liveStudios = studios.filter(s => 
     s.status === 'Approved' || 

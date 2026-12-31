@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { adminDataService } from '../services/adminDataService';
 import { customerWebUrl } from '../utils/frontendUrls';
+import { isAwaitingReview } from '../utils/studioReview';
 import { 
   LayoutGrid, 
   Building2, 
@@ -69,7 +70,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const fetchAwaitingCount = () => {
     adminDataService.getStudios().then(studios => {
       if (Array.isArray(studios)) {
-        const count = studios.filter(s => s.status === 'In review' || s.reviewStatus === 'In review').length;
+        const count = studios.filter(isAwaitingReview).length;
         setAwaitingCount(count);
       }
     }).catch(() => {});

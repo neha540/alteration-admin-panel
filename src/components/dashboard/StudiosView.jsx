@@ -1,3 +1,4 @@
+import { isAwaitingReview, isPreloadedUnclaimed } from '../../utils/studioReview';
 import React, { useState, useEffect, useMemo } from 'react';
 import { adminDataService } from '../../services/adminDataService';
 import { Search, Plus, Eye, Check, X, Building2, Upload } from 'lucide-react';
@@ -274,7 +275,7 @@ export default function StudiosView({ networkSettings }) {
       turnaround: s.turnaround,
       hours: s.hours,
       image: s.image,
-      reviewStatus: s.status || 'In review',
+      reviewStatus: isPreloadedUnclaimed(s) ? 'Preloaded' : (s.status || 'In review'),
       reviewColor: isApproved
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
         : isSuspended
@@ -319,7 +320,7 @@ export default function StudiosView({ networkSettings }) {
       listingColor: s.effectiveListingStatus === 'Basic' || s.basicListing
         ? 'text-amber-600'
         : (isApproved ? 'text-emerald-600' : 'text-slate-400'),
-      action: isApproved ? 'Manage' : 'Review',
+      action: isApproved ? 'Manage' : (isPreloadedUnclaimed(s) ? 'View' : 'Review'),
       phone: s.phone,
       email: s.email,
       address: s.address,
@@ -348,14 +349,16 @@ export default function StudiosView({ networkSettings }) {
   });
 
   const tabAllCount = searchMatchedStudios.length;
-  const awaitingCount = searchMatchedStudios.filter(s => s.reviewStatus === 'In review').length;
+  const awaitingCount = searchMatchedStudios.filter(isAwaitingReview).length;
+  const preloadedCount = searchMatchedStudios.filter(isPreloadedUnclaimed).length;
   const approvedCount = searchMatchedStudios.filter(s => s.reviewStatus === 'Approved').length;
   const declinedCount = searchMatchedStudios.filter(s => s.reviewStatus === 'Declined' || s.reviewStatus === 'Suspended').length;
   const websiteCount = searchMatchedStudios.filter(s => s.websiteOfferAccepted || s.selectedPlan === 'annual_website').length;
 
   // Filter based on active tab (search already applied above)
   const filteredStudios = searchMatchedStudios.filter((s) => {
-    if (filterTab === 'awaiting' && s.reviewStatus !== 'In review') return false;
+    if (filterTab === 'awaiting' && !isAwaitingReview(s)) return false;
+    if (filterTab === 'preloaded' && !isPreloadedUnclaimed(s)) return false;
     if (filterTab === 'approved' && s.reviewStatus !== 'Approved') return false;
     if (filterTab === 'declined' && s.reviewStatus !== 'Declined' && s.reviewStatus !== 'Suspended') return false;
     if (filterTab === 'website' && !(s.websiteOfferAccepted || s.selectedPlan === 'annual_website')) return false;
@@ -709,6 +712,20 @@ export default function StudiosView({ networkSettings }) {
 
           <button
             type="button"
+            onClick={() => setFilterTab('preloaded')}
+            className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-2 whitespace-nowrap ${filterTab === 'preloaded'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+          >
+            <span>Preloaded</span>
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${filterTab === 'preloaded' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
+              {preloadedCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setFilterTab('approved')}
             className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-2 whitespace-nowrap ${filterTab === 'approved'
                 ? 'border-blue-600 text-blue-600'
@@ -810,7 +827,7 @@ export default function StudiosView({ networkSettings }) {
                         <p className="text-slate-800 font-bold text-sm">
                           {allCount === 0
                             ? 'No studios registered yet'
-                            : `No studios found in "${filterTab === 'all' ? 'All studios' : filterTab === 'awaiting' ? 'Awaiting review' : filterTab === 'approved' ? 'Approved' : 'Paused / declined'}"`}
+                            : `No studios found in "${filterTab === 'all' ? 'All studios' : filterTab === 'awaiting' ? 'Awaiting review' : filterTab === 'preloaded' ? 'Preloaded' : filterTab === 'approved' ? 'Approved' : 'Paused / declined'}"`}
                         </p>
                         <p className="text-slate-500 text-xs leading-relaxed max-w-sm min-w-0 wrap-anywhere">
                           {allCount === 0
