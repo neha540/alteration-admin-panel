@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ArrowLeft } from 'lucide-react';
+import { formatMoney, parseMoneyValue } from '../../utils/financial';
 
 export default function OrderTimelineModal({ 
   order, 
@@ -14,7 +15,8 @@ export default function OrderTimelineModal({
     const d = new Date(value);
     return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
-  const amountText = order?.amount || (rawOrder.price ? `$${rawOrder.price}` : '');
+  const priceValue = parseMoneyValue(rawOrder.price ?? order?.price ?? rawOrder.amount ?? order?.amount);
+  const amountText = priceValue !== null ? formatMoney(priceValue) : '';
   const isPaid = Boolean(order?.isPaid || rawOrder.isPaid || rawOrder.paymentStatus === 'paid');
   const timelineEvents = [
     rawOrder.createdAt && { title: 'Request received', timestamp: fmt(rawOrder.createdAt) },
@@ -31,7 +33,7 @@ export default function OrderTimelineModal({
       timestamp: fmt(rawOrder.updatedAt) || 'Date not recorded'
     },
     rawOrder.status && {
-      title: `Status: ${rawOrder.status}`,
+      title: `Status: ${rawOrder.status === 'New request' ? 'Quote requested' : rawOrder.status}`,
       timestamp: fmt(rawOrder.updatedAt) || 'Date not recorded'
     }
   ].filter(Boolean);

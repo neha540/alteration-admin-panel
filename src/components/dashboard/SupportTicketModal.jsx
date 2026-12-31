@@ -20,9 +20,12 @@ export default function SupportTicketModal({
   const defaultResolution = 'Your request has been reviewed and marked resolved. If you need more help, please submit a follow-up request.';
   const [resolutionText, setResolutionText] = useState(currentTicket.resolution || '');
 
+  const resolutionTrimmed = resolutionText.trim();
+  const canResolve = resolutionTrimmed.length > 0;
   const handleResolve = () => {
+    if (!canResolve) return;
     if (onResolve) {
-      onResolve(currentTicket.id, resolutionText);
+      onResolve(currentTicket.id, resolutionTrimmed);
     } else {
       onClose();
     }
@@ -122,16 +125,18 @@ export default function SupportTicketModal({
               <textarea
                 rows={4}
                 value={resolutionText}
-                placeholder={defaultResolution}
+placeholder="Write the resolution message the customer will receive…"
                 onChange={(e) => setResolutionText(e.target.value)}
                 className="w-full p-3.5 border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs leading-relaxed"
               />
             )}
 
             <p className="text-[11.5px] text-slate-400">
-              {isResolved 
+              {isResolved
                 ? 'This request has been marked as resolved.'
-                : 'This updates the request history in the preview.'}
+                : canResolve
+                  ? 'This resolution message is sent to the customer and saved on the request.'
+                  : 'Write a resolution message first — it is sent to the customer when you resolve.'}
             </p>
           </div>
         </div>
@@ -164,11 +169,12 @@ export default function SupportTicketModal({
 
               <button
                 type="button"
+                disabled={!canResolve}
                 onClick={handleResolve}
-                className="w-full py-2.5 px-4 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-4 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white text-xs font-semibold rounded-lg border border-transparent transition shadow-xs cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="w-4 h-4 stroke-[2]" />
-                <span>Resolve request</span>
+                <span>Mark resolved &amp; notify</span>
               </button>
             </div>
           )}

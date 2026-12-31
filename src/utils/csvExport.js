@@ -29,7 +29,10 @@ export function downloadCsvFile(filename, headers, rows) {
 // Format an Admin Order record into a standardized CSV row
 export function formatAdminOrderForCsv(order) {
   const o = order?.raw || order || {};
-  const price = o.price ? (String(o.price).startsWith('$') ? o.price : `$${o.price}`) : 'Pending';
+  const priceNumber = o.price === undefined || o.price === null || o.price === '' ? NaN : Number(String(o.price).replace(/[^0-9.-]/g, ''));
+  const price = Number.isFinite(priceNumber)
+    ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(priceNumber)
+    : 'Pending';
   const title = o.title || (o.garment && o.alterationType ? `${o.garment} - ${o.alterationType}` : (o.garment || 'Alteration request'));
   
   let formattedDate = 'N/A';
@@ -48,7 +51,7 @@ export function formatAdminOrderForCsv(order) {
     o.customerEmail || '',
     o.customerPhone || '',
     title,
-    ['Paid', 'Quote accepted', 'Accepted'].includes(o.status) ? 'In progress' : (o.status || 'New request'),
+    ['Paid', 'Quote accepted', 'Accepted'].includes(o.status) ? 'In progress' : (o.status === 'New request' ? 'Quote requested' : (o.status || 'Quote requested')),
     price,
     o.fittingDate || 'N/A',
     o.completionDate || o.targetCompletion || 'N/A',

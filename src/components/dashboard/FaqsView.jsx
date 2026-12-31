@@ -58,7 +58,9 @@ export default function FaqsView() {
 
   const fetchFaqs = () => {
     setLoading(true);
-    adminDataService.getFaqs({ category: activeCategory, search: searchQuery })
+    // Fetch all FAQs so category tabs come from the actual data
+    // (e.g. an 'Orders' category appears without a code change).
+    adminDataService.getFaqs({})
       .then(data => {
         if (Array.isArray(data)) {
           setFaqs(data);
@@ -72,9 +74,13 @@ export default function FaqsView() {
 
   useEffect(() => {
     fetchFaqs();
-  }, [activeCategory]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const categories = ['All', 'General', 'Pricing & Quotes', 'Fittings & Measurements', 'Studios & Partners'];
+  const categories = ['All', ...Array.from(new Set(
+    faqs.map(f => String(f.category || 'General').trim()).filter(Boolean)
+  )).sort((a, b) => a.localeCompare(b))];
+  const nextSortOrder = faqs.reduce((max, f) => Math.max(max, Number(f.order) || 0), 0) + 1;
 
   const filteredFaqs = faqs
     .filter(f => {
@@ -82,7 +88,7 @@ export default function FaqsView() {
         return false;
       }
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.trim().toLowerCase();
         return (
           (f.question && f.question.toLowerCase().includes(q)) ||
           (f.answer && f.answer.toLowerCase().includes(q)) ||
@@ -109,7 +115,7 @@ export default function FaqsView() {
       category: 'General',
       placement: 'both',
       status: 'Active',
-      order: 1
+      order: nextSortOrder
     });
     setFormError('');
     setModalOpen(true);
@@ -463,11 +469,14 @@ export default function FaqsView() {
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-600 bg-white cursor-pointer"
                   >
-                    <option value="General">General</option>
-                    <option value="Pricing & Quotes">Pricing & Quotes</option>
-                    <option value="Fittings & Measurements">Fittings & Measurements</option>
-                    <option value="Studios & Partners">Studios & Partners</option>
-                    <option value="Orders & Delivery">Orders & Delivery</option>
+                    {Array.from(new Set([
+                      'General', 'Pricing & Quotes', 'Fittings & Measurements',
+                      'Studios & Partners', 'Orders & Delivery',
+                      ...categories.filter(c => c !== 'All'),
+                      formData.category
+                    ].filter(Boolean))).map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
                   </select>
                 </div>
 

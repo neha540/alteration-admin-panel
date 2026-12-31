@@ -12,6 +12,8 @@ import { adminDataService } from '../../services/adminDataService';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
 import { formatMoney, membershipStatusInfo, summaryValue } from '../../utils/financial';
+import { computeTerritory, sanitizeSpacingMiles, storedStudioCoordinates } from '../../utils/territory';
+import { resolveStudioCoordinates } from '../../utils/locationHelper';
 
 export default function OverviewView({ onNavigateTab, networkSettings }) {
   const [studios, setStudios] = useState([]);
@@ -23,6 +25,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   const [liveSettings, setLiveSettings] = useState(networkSettings || null);
   const [financialSummary, setFinancialSummary] = useState(null);
   const [financialError, setFinancialError] = useState('');
+  const [resolvedCoords, setResolvedCoords] = useState({});
 
   useEffect(() => {
     if (networkSettings) setLiveSettings(networkSettings);
@@ -94,6 +97,27 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
     };
   }, [loadOverviewData]);
 
+  // Resolve missing coordinates the same way the studio review dialog
+  // does, so both surfaces compute the territory verdict from one source.
+  const studioIdsKey = studios.map((s) => s.id).join(',');
+  useEffect(() => {
+    let mounted = true;
+    const missing = studios.filter((s) => s?.id && !storedStudioCoordinates(s) && !resolvedCoords[s.id]);
+    if (!missing.length) return undefined;
+    Promise.all(missing.map(async (s) => {
+      try {
+        const coords = await resolveStudioCoordinates(s);
+        return coords ? [s.id, coords] : null;
+      } catch { return null; }
+    })).then((entries) => {
+      if (!mounted) return;
+      const found = entries.filter(Boolean);
+      if (found.length) setResolvedCoords((prev) => ({ ...prev, ...Object.fromEntries(found) }));
+    });
+    return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studioIdsKey]);
+
   // Dynamic calculations
   const pendingStudios = studios.filter(s => 
     s.status === 'In review' || 
@@ -107,12 +131,17 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
     s.reviewStatus === 'Approved'
   );
 
-  const conflictStudios = studios.filter(s => Boolean(s.hasConflict));
+  const spacingMiles = sanitizeSpacingMiles(liveSettings?.studioSpacing || networkSettings?.studioSpacing);
+  const territoryById = {};
+  for (const studio of studios) {
+    territoryById[studio.id] = computeTerritory(studio, studios, spacingMiles, resolvedCoords);
+  }
+  const conflictStudios = studios.filter(s => territoryById[s.id]?.hasConflict);
   const hasTerritoryConflict = conflictStudios.length > 0;
 
   const openTickets = tickets.filter(t => t.status === 'Open' || t.status === 'open');
 
-  const currentSpacing = liveSettings?.studioSpacing || networkSettings?.studioSpacing || '5';
+  const currentSpacing = spacingMiles;
   // Financial figures come only from the backend summary; never estimated
   // from studio count x plan fee.
   const totalCollected = summaryValue(financialSummary, ['membershipRevenueTotal', 'subscriptionRevenueTotal', 'membershipRevenue', 'subscriptionRevenue', 'subscriptionsTotal', 'totalCollected']);
@@ -122,6 +151,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
     { label: 'Trialing', value: summaryValue(financialSummary, ['trialingSubscriptions', 'trialingCount', 'trialSubscriptions', 'freeTrialCount', 'trialsActive']), count: true },
     { label: 'Past due', value: summaryValue(financialSummary, ['pastDueSubscriptions', 'pastDueCount', 'past_dueCount']), count: true },
     { label: 'Canceled / expired', value: summaryValue(financialSummary, ['canceledSubscriptions', 'cancelledSubscriptions', 'expiredSubscriptions', 'canceledOrExpiredCount', 'expiredCount']), count: true },
+    { label: 'Inactive', value: summaryValue(financialSummary, ['inactiveSubscriptions', 'inactiveCount']), count: true },
     { label: 'Failed membership payments', value: summaryValue(financialSummary, ['failedPaymentsCount', 'failedCount', 'failedPayments']), count: true }
   ];
   const customersCount = customers.length;
@@ -139,9 +169,11 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
   };
 
   const getStudioStatusText = (studio) => {
-    const isConflict = Boolean(studio.hasConflict);
+    const territory = territoryById[studio.id] || computeTerritory(studio, studios, spacingMiles, resolvedCoords);
     const info = membershipStatusInfo(studio);
-    const territoryText = isConflict ? 'Territory conflict' : 'Territory clear';
+    const territoryText = territory.verdict === 'conflict'
+      ? `Territory conflict — ${territory.detail}`
+      : territory.label;
     const membershipText = info.status === 'trialing'
       ? `Trialing${info.trialEnd ? ` (trial ends ${new Date(info.trialEnd).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })})` : ''}`
       : info.status === 'active' ? 'Membership active'
@@ -294,7 +326,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
           ) : (
             <div className="divide-y divide-slate-100">
               {pendingStudios.map((studio) => {
-                const isConflict = Boolean(studio.hasConflict);
+                const isConflict = Boolean(territoryById[studio.id]?.hasConflict);
                 return (
                   <div
                     key={studio.id}
@@ -404,8 +436,8 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
             </h3>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed min-w-0 wrap-anywhere">
               {hasTerritoryConflict
-                ? `${conflictStudios[0]?.name || '1 studio applicant'} is within 2.1 miles of an existing studio.`
-                : 'Live studios meet the current spacing rule.'}
+                ? `${conflictStudios[0]?.name || '1 studio applicant'}: ${territoryById[conflictStudios[0]?.id]?.detail || 'within the minimum spacing of an existing studio'}.`
+                : 'No territory conflicts from the coordinates recorded so far.'}
             </p>
 
             <button

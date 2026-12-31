@@ -5,11 +5,14 @@ import { downloadCsvFile, ADMIN_ORDER_CSV_HEADERS, formatAdminOrderForCsv } from
 import OrderDetailModal from './OrderDetailModal';
 import StudioReviewModal from './StudioReviewModal';
 import CustomerDetailsModal from './CustomerDetailsModal';
+import { formatMoney, parseMoneyValue } from '../../utils/financial';
 
 export default function OrdersView() {
+  // Draft filter inputs: nothing filters until Apply is clicked.
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [studioFilter, setStudioFilter] = useState('all');
+  const [appliedFilters, setAppliedFilters] = useState({ search: '', status: 'all', studio: 'all' });
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedCustomerModal, setSelectedCustomerModal] = useState(null);
   const [activeReviewStudio, setActiveReviewStudio] = useState(null);
@@ -95,7 +98,11 @@ export default function OrdersView() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter, studioFilter, searchQuery]);
+  }, [appliedFilters]);
+
+  const handleApplyFilters = () => {
+    setAppliedFilters({ search: searchQuery.trim(), status: statusFilter, studio: studioFilter });
+  };
 
   const currentOrders = (liveOrders || []).map(o => {
     // Offline flow: quote accepted means the order is simply In progress.
@@ -105,7 +112,7 @@ export default function OrdersView() {
     const rawStatus = ['Paid', 'Quote accepted', 'Accepted'].includes(backendStatus)
       ? 'In progress' : backendStatus;
     const displayStatus =
-      rawStatus === 'Quote requested' ? 'New request' :
+      rawStatus === 'New request' ? 'Quote requested' :
       rawStatus === 'Quote ready' ? 'Quote sent' :
       rawStatus;
 
@@ -126,12 +133,12 @@ export default function OrdersView() {
       status: rawStatus,
       displayStatus: displayStatus,
       statusColor: statusColor,
-      amount: o.price ? ('$' + o.price) : 'Pending',
+      amount: parseMoneyValue(o.price) !== null ? formatMoney(o.price) : 'Pending',
       subStatus: o.fittingDate ? `Fitting: ${o.fittingDate}` : '',
       raw: {
         ...o,
-        amount: o.price ? ('$' + o.price) : 'Pending quote',
-        total: o.price ? ('$' + o.price) : 'Pending quote',
+        amount: parseMoneyValue(o.price) !== null ? formatMoney(o.price) : 'Pending quote',
+        total: parseMoneyValue(o.price) !== null ? formatMoney(o.price) : 'Pending quote',
         requestNote: o.description || o.notes || 'Garment alteration quote requested.',
         measurementNote: o.customerPhone ? `Contact: ${o.customerPhone} • Email: ${o.customerEmail || 'N/A'}` : 'No phone provided.',
         service: o.title || (o.garment && o.alterationType ? `${o.garment} - ${o.alterationType}` : 'Garment Alteration'),
@@ -149,10 +156,12 @@ export default function OrdersView() {
   const availableStudios = Array.from(new Set(currentOrders.map(o => o.studio).filter(Boolean)));
 
   const filteredOrders = currentOrders.filter((o) => {
-    if (statusFilter !== 'all' && o.status.toLowerCase() !== statusFilter.toLowerCase()) return false;
-    if (studioFilter !== 'all' && o.studio !== studioFilter) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+    if (appliedFilters.status !== 'all' &&
+        o.status.toLowerCase() !== appliedFilters.status.toLowerCase() &&
+        o.displayStatus.toLowerCase() !== appliedFilters.status.toLowerCase()) return false;
+    if (appliedFilters.studio !== 'all' && o.studio !== appliedFilters.studio) return false;
+    if (appliedFilters.search.trim()) {
+      const q = appliedFilters.search.trim().toLowerCase();
       return (
         o.title.toLowerCase().includes(q) ||
         o.customer.toLowerCase().includes(q) ||
@@ -235,7 +244,6 @@ export default function OrdersView() {
             className="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
           >
             <option value="all">All statuses</option>
-            <option value="new request">New request</option>
             <option value="quote requested">Quote requested</option>
             <option value="quote ready">Quote ready</option>
             <option value="quote sent">Quote sent</option>
@@ -257,6 +265,7 @@ export default function OrdersView() {
 
           <button
             type="button"
+            onClick={handleApplyFilters}
             className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer"
           >
             Apply
@@ -308,7 +317,7 @@ export default function OrdersView() {
                       </div>
                       <p className="font-semibold text-slate-700 text-sm">No orders found</p>
                       <p className="text-xs text-slate-400 mt-1 max-w-sm">
-                        {searchQuery || statusFilter !== 'all' || studioFilter !== 'all'
+                        {appliedFilters.search || appliedFilters.status !== 'all' || appliedFilters.studio !== 'all'
                           ? 'No orders match your filter criteria. Try resetting filters.'
                           : 'When a customer requests a quote or books an alteration on the web store, it will appear here in real time.'}
                       </p>
@@ -422,7 +431,7 @@ export default function OrdersView() {
                 id: o.id,
                 title: o.title || 'Alteration service',
                 studio: o.studio || 'Specialist Studio',
-                amount: o.amount || '$0',
+                amount: parseMoneyValue(o.price) !== null ? formatMoney(o.price) : (o.amount || '$0.00'),
                 status: o.status,
                 statusColor: o.status === 'Completed'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -435,7 +444,7 @@ export default function OrdersView() {
               initials: (ord.customer || ord.customerName || 'CU').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase(),
               avatarBg: 'bg-[#E6F0EF] text-[#2F554A]',
               ordersCount: customerOrders.length || 1,
-              paidValue: ord.amount || '$0',
+              paidValue: ord.amount || '$0.00',
               completedCount: customerOrders.filter(o => o.status === 'Completed').length,
               customerOrders: customerOrders
             });

@@ -1,19 +1,24 @@
 import React from 'react';
 import { X, ArrowLeft } from 'lucide-react';
+import { formatMoney, parseMoneyValue } from '../../utils/financial';
 
 export default function OrderRequestDetailsModal({ 
   order, 
   onClose,
   onBackToOrder 
 }) {
-  const currentOrder = order || {
-    id: 'AC-1041',
-    requestNote: 'Keep the original hem on my straight-leg jeans.',
-    measurementNote: 'No measurements shared with this order.',
-    service: 'Original denim hem',
-    qty: 1,
-    amount: '$36',
-    total: '$36'
+  const rawOrder = order?.raw || order || {};
+  const priceValue = parseMoneyValue(rawOrder.price ?? order?.price ?? rawOrder.amount ?? order?.amount);
+  const amountText = priceValue !== null ? formatMoney(priceValue) : 'Pending quote';
+  const currentOrder = {
+    ...(order || {}),
+    id: order?.id || rawOrder.id || '—',
+    requestNote: order?.requestNote || rawOrder.requestNote || rawOrder.description || rawOrder.notes || 'No request note recorded.',
+    measurementNote: order?.measurementNote || rawOrder.measurementNote || 'No measurements shared with this order.',
+    service: order?.service || rawOrder.service || order?.title || rawOrder.title || 'Garment alteration',
+    qty: order?.qty || rawOrder.qty || 1,
+    amount: amountText,
+    total: amountText
   };
 
   return (
@@ -59,7 +64,7 @@ export default function OrderRequestDetailsModal({
           {/* Request Notes */}
           <div className="space-y-2">
             <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-normal break-words [overflow-wrap:anywhere] min-w-0 max-w-full">
-              {currentOrder.requestNote || 'Keep the original hem on my straight-leg jeans.'}
+              {currentOrder.requestNote}
             </p>
             <p className="text-xs text-slate-400 font-normal">
               {currentOrder.measurementNote || 'No measurements shared with this order.'}
@@ -83,16 +88,16 @@ export default function OrderRequestDetailsModal({
 
               {/* Line item row */}
               <div className="grid grid-cols-12 text-xs text-slate-700 py-1.5 items-center">
-                <span className="col-span-8 font-normal break-words [overflow-wrap:anywhere] min-w-0">{currentOrder.service || 'Original denim hem'}</span>
+                <span className="col-span-8 font-normal break-words [overflow-wrap:anywhere] min-w-0">{currentOrder.service}</span>
                 <span className="col-span-2 text-center font-normal">{currentOrder.qty || 1}</span>
-                <span className="col-span-2 text-right font-normal">{currentOrder.amount || '$36'}</span>
+                <span className="col-span-2 text-right font-normal">{currentOrder.amount}</span>
               </div>
 
               {/* Total row */}
               <div className="grid grid-cols-12 text-xs font-bold text-slate-900 pt-3 border-t border-slate-100 items-center">
                 <span className="col-span-8">Total</span>
                 <span className="col-span-2 text-center"></span>
-                <span className="col-span-2 text-right">{currentOrder.total || '$36'}</span>
+                <span className="col-span-2 text-right">{currentOrder.total}</span>
               </div>
             </div>
           </div>

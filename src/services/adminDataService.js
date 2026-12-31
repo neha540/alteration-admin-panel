@@ -1,4 +1,5 @@
 // Admin Data Service for Central Admin Workspace
+import { normalizeCityName } from '../utils/cityName';
 const LIVE_RENDER_API = 'https://alterations-connect-backend.onrender.com/api';
 const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (isLocal ? 'http://localhost:5000/api' : LIVE_RENDER_API);
@@ -284,14 +285,14 @@ export const adminDataService = {
   // them from the same settings API:
   //   cityLaunch: { "<city lowercase>": { city, launched, updatedAt } }
   //   launchedCities: ["City", ...]  (explicitly launched city names)
-  // A city with no entry has never been toggled and keeps its current
-  // (live) behaviour; only an explicit launched:false holds a city back.
+  // A city with no entry has never been toggled and is not launched yet;
+  // only an explicit launched:true / launchedCities entry launches it.
   normalizeCityLaunch(settings) {
     const raw = settings?.cityLaunch;
     const map = {};
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
       for (const [key, value] of Object.entries(raw)) {
-        const city = String(value?.city || key || '').trim();
+        const city = normalizeCityName(value?.city || key || '');
         if (!city) continue;
         const launched = typeof value === 'boolean'
           ? value
@@ -307,7 +308,7 @@ export const adminDataService = {
     }
     if (Array.isArray(settings?.launchedCities)) {
       for (const name of settings.launchedCities) {
-        const city = String(name || '').trim();
+        const city = normalizeCityName(name || '');
         if (city && !map[city.toLowerCase()]) {
           map[city.toLowerCase()] = { city, launched: true, updatedAt: null };
         }
@@ -326,22 +327,16 @@ export const adminDataService = {
     }
   },
 
-  // Toggle one city. knownCities (every city shown in the admin) is
-  // materialised into the map on first save so launchedCities is a complete
-  // list, not just the cities toggled so far. Never throws for a settings
-  // API that is unreachable or does not persist the new fields yet:
-  // updateSettings falls back to a local save and reports _offlineSaved.
-  async setCityLaunched(city, launched, knownCities = []) {
-    const cityName = String(city || '').trim();
+  // Toggle one city. Only explicitly configured cities are saved:
+  // untoggled cities are NOT materialised as launched. The payload carries
+  // only the city-launch fields, never the whole settings object, so a
+  // stale/invalid unrelated setting (e.g. a legacy negative fee) cannot
+  // make the backend reject the toggle.
+  async setCityLaunched(city, launched) {
+    const cityName = normalizeCityName(city);
     if (!cityName) throw new Error('City name is required.');
     const settings = await adminDataService.getSettings().catch(() => ({}));
     const cityLaunch = adminDataService.normalizeCityLaunch(settings);
-    for (const name of knownCities || []) {
-      const known = String(name || '').trim();
-      if (known && !cityLaunch[known.toLowerCase()]) {
-        cityLaunch[known.toLowerCase()] = { city: known, launched: true, updatedAt: null };
-      }
-    }
     cityLaunch[cityName.toLowerCase()] = {
       city: cityName,
       launched: Boolean(launched),
@@ -351,7 +346,7 @@ export const adminDataService = {
       .filter((entry) => entry.launched)
       .map((entry) => entry.city)
       .sort((a, b) => a.localeCompare(b));
-    const updated = await adminDataService.updateSettings({ ...settings, cityLaunch, launchedCities });
+    const updated = await adminDataService.updateSettings({ cityLaunch, launchedCities });
     return {
       cityLaunch,
       launchedCities,

@@ -14,11 +14,10 @@ import {
   KeyRound
 } from 'lucide-react';
 import {
-  getStudioCoordinates,
   resolveStudioCoordinates,
-  calculateDistanceMiles,
   formatStudioLocation
 } from '../../utils/locationHelper';
+import { computeTerritory, sanitizeSpacingMiles } from '../../utils/territory';
 import { adminDataService } from '../../services/adminDataService';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import SuspendStudioModal from './SuspendStudioModal';
@@ -79,7 +78,7 @@ export default function StudioReviewModal({
     }
   }, [studio.waiverGranted]);
 
-  const activeSpacing = parseFloat(networkSettings?.studioSpacing || '5') || 5;
+  const activeSpacing = sanitizeSpacingMiles(networkSettings?.studioSpacing);
 
   const isPending = studio.status === 'In review' || studio.reviewStatus === 'In review';
   const isPaid = Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid' || waiverActive);
@@ -134,87 +133,27 @@ export default function StudioReviewModal({
   const studioState = (studio.state && studio.state !== 'TX') ? studio.state : '';
   const studioZip = studio.zip || studio.postalCode || '';
 
-  // 1. DYNAMIC TERRITORY CHECK CALCULATION AGAINST NETWORK STUDIOS
+  // 1. Territory verdict: same shared computation as Overview/Territories.
   const territoryInfo = useMemo(() => {
-    const hasWaiver = Boolean(waiverActive || studio.waiverGranted);
-    const studioCoords = resolvedCoords[studio.id] || getStudioCoordinates(studio);
-    let nearestStudio = null;
-    let minDistance = null;
-
-    studiosList.forEach((other) => {
-      if (!other) return;
-      if (other.id === studio.id || other.name === studio.name) return;
-      const otherCoords = resolvedCoords[other.id] || getStudioCoordinates(other);
-
-      // GUARD: If both studios share the un-geocoded default fallback center, do NOT falsely treat as 0.00
-      const isBothDefault = Math.abs(studioCoords.lat - 21.8974) < 0.001 &&
-        Math.abs(studioCoords.lng - 83.3950) < 0.001 &&
-        Math.abs(otherCoords.lat - 21.8974) < 0.001 &&
-        Math.abs(otherCoords.lng - 83.3950) < 0.001 &&
-        (studio.address || studio.id) !== (other.address || other.id);
-
-      if (isBothDefault && !resolvedCoords[studio.id] && !resolvedCoords[other.id]) {
-        return;
-      }
-
-      const dist = calculateDistanceMiles(
-        studioCoords.lat,
-        studioCoords.lng,
-        otherCoords.lat,
-        otherCoords.lng
-      );
-      if (dist !== null) {
-        if (minDistance === null || dist < minDistance) {
-          minDistance = dist;
-          nearestStudio = other;
-        }
-      }
-    });
-
-    const hasConflict = !hasWaiver && (minDistance !== null && minDistance < activeSpacing);
-
-    let territoryLabel = 'Territory check passed';
-    let territoryDistance = '';
-
-    if (hasWaiver) {
-      territoryLabel = 'Territory waiver granted';
-      territoryDistance = nearestStudio && minDistance !== null
-        ? `Pilot waiver active · ${minDistance.toFixed(2)} miles to ${nearestStudio.name}`
-        : 'Pilot waiver active · Territory exemption granted';
-    } else if (hasConflict) {
-      territoryLabel = 'Territory conflict';
-      territoryDistance = nearestStudio && minDistance !== null
-        ? `${minDistance.toFixed(2)} miles to ${nearestStudio.name}`
-        : `Territory conflict within ${activeSpacing} miles`;
-    } else if (nearestStudio && minDistance !== null) {
-      territoryLabel = 'Territory check passed';
-      territoryDistance = `${minDistance.toFixed(2)} miles to ${nearestStudio.name}`;
-    } else {
-      territoryLabel = 'Territory check passed';
-      territoryDistance = `No competing studios within ${activeSpacing} miles`;
-    }
-
-    if (territoryChecking && !hasWaiver) {
+    const result = computeTerritory(
+      { ...studio, waiverGranted: waiverActive || studio.waiverGranted },
+      studiosList,
+      activeSpacing,
+      resolvedCoords
+    );
+    if (territoryChecking && !result.hasWaiver && result.verdict === 'pending') {
       return {
-        hasConflict: false,
-        hasWaiver,
-        nearestStudio: null,
-        minDistance: null,
+        ...result,
         territoryLabel: 'Checking territory...',
         territoryDistance: 'Verifying distance from nearby studios',
         isPassed: false,
         isChecking: true
       };
     }
-
     return {
-      hasConflict,
-      hasWaiver,
-      nearestStudio,
-      minDistance,
-      territoryLabel,
-      territoryDistance,
-      isPassed: hasWaiver || !hasConflict,
+      ...result,
+      territoryLabel: result.verdict === 'clear' ? 'Territory check passed' : result.label,
+      territoryDistance: result.detail,
       isChecking: false
     };
   }, [studio, studiosList, activeSpacing, waiverActive, resolvedCoords, territoryChecking]);

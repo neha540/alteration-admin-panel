@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { adminDataService } from '../../services/adminDataService';
-import { Scissors, Star, Eye, EyeOff, Trash2, RefreshCw, MessageSquare, CheckCircle2, X, AlertTriangle } from 'lucide-react';
+import { Scissors, Star, Eye, EyeOff, Trash2, RefreshCw, MessageSquare, CheckCircle2, X, AlertTriangle, Search } from 'lucide-react';
 
 export default function ReviewsView() {
   const [reviewsData, setReviewsData] = useState({
@@ -15,6 +15,9 @@ export default function ReviewsView() {
   const [reviewToDelete, setReviewToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [ratingFilter, setRatingFilter] = useState('all');
+  const [ratedStudios, setRatedStudios] = useState([]);
 
   const fetchReviews = () => {
     adminDataService.getReviews().then(data => {
@@ -26,6 +29,13 @@ export default function ReviewsView() {
     }).finally(() => {
       setIsLoading(false);
     });
+    // Studio profile stars come from the imported Google rating/count on
+    // the studio record (preload CSV), not from platform reviews below.
+    adminDataService.getStudios().then(data => {
+      if (Array.isArray(data)) {
+        setRatedStudios(data.filter(st => st && st.rating !== null && st.rating !== undefined && st.rating !== ''));
+      }
+    }).catch(() => {});
   };
 
   useEffect(() => {
@@ -65,8 +75,14 @@ export default function ReviewsView() {
   const hasReviews = allReviews.length > 0;
 
   const filteredReviews = allReviews.filter(r => {
-    if (activeFilter === 'published') return r.status === 'Published';
-    if (activeFilter === 'hidden') return r.status === 'Hidden';
+    if (activeFilter === 'published' && r.status !== 'Published') return false;
+    if (activeFilter === 'hidden' && r.status !== 'Hidden') return false;
+    if (ratingFilter !== 'all' && Number(r.rating) !== Number(ratingFilter)) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      return [r.studioName, r.customerName, r.customerEmail, r.comment, r.garmentType, r.id]
+        .some(v => v && String(v).toLowerCase().includes(q));
+    }
     return true;
   });
 
@@ -82,7 +98,7 @@ export default function ReviewsView() {
             Review feedback from completed orders.
           </p>
         </div>
-        {hasReviews && (
+        {(
           <button
             type="button"
             onClick={fetchReviews}
@@ -96,8 +112,64 @@ export default function ReviewsView() {
 
       {/* Info Callout Banner */}
       <div className="px-4 py-3 sm:py-3.5 rounded-xl bg-[#F2F7F6] border border-[#DCE8E6] text-xs text-slate-600 leading-relaxed">
-        Only completed orders can receive a review. Hidden reviews stay in the activity record but do not appear on the public studio page.
+        Only completed orders can receive a platform review, and those are the reviews listed and moderated here.
+        The star rating on a studio profile (for example 4.8 or 5.0) is the studio's imported Google rating and
+        Google review count from its preloaded listing — it is not calculated from platform reviews, and the
+        individual Google review texts are not imported.
       </div>
+
+      {/* Search / filter — always available, even with no reviews yet */}
+      <div className="flex flex-col sm:flex-row items-center gap-3">
+        <div className="relative flex-1 w-full">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search studio, customer or review text"
+            className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400"
+          />
+        </div>
+        <select
+          value={activeFilter}
+          onChange={(e) => setActiveFilter(e.target.value)}
+          aria-label="Review status filter"
+          className="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
+        >
+          <option value="all">All reviews</option>
+          <option value="published">Published</option>
+          <option value="hidden">Hidden</option>
+        </select>
+        <select
+          value={ratingFilter}
+          onChange={(e) => setRatingFilter(e.target.value)}
+          aria-label="Star rating filter"
+          className="px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
+        >
+          <option value="all">All ratings</option>
+          {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} star{n === 1 ? '' : 's'}</option>)}
+        </select>
+      </div>
+
+      {ratedStudios.length > 0 && (
+        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs p-5 sm:p-6">
+          <h2 className="text-sm font-bold text-slate-900">Imported Google ratings on studio profiles</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            These profile ratings come from each studio's preloaded Google listing. Only the rating and review
+            count are imported; individual Google reviews are not stored here.
+          </p>
+          <ul className="mt-3 divide-y divide-slate-100">
+            {ratedStudios.slice(0, 20).map(st => (
+              <li key={st.id || st.name} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <span className="font-semibold text-slate-800 min-w-0 wrap-anywhere">{st.name || 'Studio'}</span>
+                <span className="text-slate-500 shrink-0">
+                  ★ {Number(st.rating).toFixed(1)}{st.reviewsCount ? ` · ${st.reviewsCount} Google reviews` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {!hasReviews ? (
         isLoading ? (
@@ -114,11 +186,12 @@ export default function ReviewsView() {
             </div>
 
             <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-              No new customer reviews yet
+              No platform reviews yet
             </h3>
 
             <p className="text-xs text-slate-500 max-w-xs mt-1.5 leading-relaxed">
-              A customer can leave a review from a completed order. Reviews will appear here for moderation.
+              A customer can leave a review from a completed order. Platform reviews will appear here for
+              moderation. Studio profile stars above are imported Google ratings, not platform reviews.
             </p>
           </div>
         )
@@ -214,7 +287,7 @@ export default function ReviewsView() {
                 </div>
 
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                  {activeFilter === 'hidden' ? 'No hidden reviews' : 'No published reviews yet'}
+                  {searchQuery.trim() || ratingFilter !== 'all' ? 'No reviews match your search/filter' : activeFilter === 'hidden' ? 'No hidden reviews' : 'No published reviews yet'}
                 </h3>
 
                 <p className="text-xs text-slate-500 max-w-xs mt-1.5 leading-relaxed">

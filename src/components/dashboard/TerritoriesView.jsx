@@ -18,14 +18,14 @@ import {
 import { adminDataService } from '../../services/adminDataService';
 import { loadGoogleMaps } from '../../utils/googleMaps';
 import { loadLeaflet } from '../../utils/fallbackMap';
-import { 
-  getStudioCoordinates, 
-  calculateDistanceKm, 
-  calculateDistanceMiles, 
-  formatDistance, 
-  getCoordinatesFromPinOrText, 
-  PLATFORM_CENTER 
+import {
+  getStudioCoordinates,
+  calculateDistanceMiles,
+  getCoordinatesFromPinOrText,
+  PLATFORM_CENTER
 } from '../../utils/locationHelper';
+import { computeTerritory, sanitizeSpacingMiles, storedStudioCoordinates } from '../../utils/territory';
+import { normalizeCityName } from '../../utils/cityName';
 
 export default function TerritoriesView({ networkSettings }) {
   const [zipInput, setZipInput] = useState('');
@@ -70,7 +70,7 @@ export default function TerritoriesView({ networkSettings }) {
   }, []);
 
   // Minimum studio spacing in miles (dynamic from settings)
-  const activeSpacing = parseFloat(liveSettings?.studioSpacing || networkSettings?.studioSpacing || '5') || 5;
+  const activeSpacing = sanitizeSpacingMiles(liveSettings?.studioSpacing || networkSettings?.studioSpacing);
 
   // Fetch live studios
   useEffect(() => {
@@ -98,34 +98,20 @@ export default function TerritoriesView({ networkSettings }) {
       };
     });
 
-    // 2. Pairwise distance check against activeSpacing (in miles)
-    return withCoords.map((st, i) => {
-      let nearestDistanceMiles = null;
-      let nearestStudioName = null;
-      let hasConflict = Boolean(st.hasConflict);
-
-      withCoords.forEach((other, j) => {
-        if (i === j) return;
-        const dist = calculateDistanceMiles(st.coords.lat, st.coords.lng, other.coords.lat, other.coords.lng);
-        if (dist !== null) {
-          if (nearestDistanceMiles === null || dist < nearestDistanceMiles) {
-            nearestDistanceMiles = dist;
-            nearestStudioName = other.name;
-          }
-          if (dist < activeSpacing) {
-            hasConflict = true;
-          }
-        }
-      });
-
-      const isLive = st.status === 'Approved' && !hasConflict;
-      const statusLabel = hasConflict ? 'Conflict' : (st.status === 'Approved' ? 'Live' : (st.status || 'In review'));
-
+    // 2. Same shared territory verdict as Overview / review dialog.
+    return withCoords.map((st) => {
+      const territory = computeTerritory(st, rawList, activeSpacing);
+      const hasConflict = territory.hasConflict;
+      const isLive = st.status === 'Approved' && territory.verdict === 'clear';
+      const statusLabel = hasConflict ? 'Conflict'
+        : territory.verdict === 'pending' ? 'Territory check pending'
+        : (st.status === 'Approved' ? 'Live' : (st.status || 'In review'));
       return {
         ...st,
         hasConflict,
-        nearestDistanceMiles,
-        nearestStudioName,
+        territoryVerdict: territory.verdict,
+        nearestDistanceMiles: territory.minDistance,
+        nearestStudioName: territory.nearestStudio?.name || null,
         statusLabel,
         statusColor: hasConflict
           ? 'bg-[#FBEAEA] text-[#B42318] border border-[#F3C6C6]'
@@ -136,11 +122,12 @@ export default function TerritoriesView({ networkSettings }) {
 
   // Dynamic available cities list
   const availableCities = useMemo(() => {
-    const cities = new Set();
+    const byKey = new Map();
     studiosWithTerritoryData.forEach(s => {
-      if (s.city) cities.add(s.city.trim());
+      const city = normalizeCityName(s.city);
+      if (city && !byKey.has(city.toLowerCase())) byKey.set(city.toLowerCase(), city);
     });
-    return Array.from(cities);
+    return Array.from(byKey.values()).sort((a, b) => a.localeCompare(b));
   }, [studiosWithTerritoryData]);
 
   // Filter studios: by PIN code search (if entered) or city filter (if selected)
@@ -158,7 +145,7 @@ export default function TerritoriesView({ networkSettings }) {
         (s.name && s.name.toLowerCase().includes(q))
       );
     } else if (cityFilter !== 'all') {
-      result = result.filter(s => s.city && s.city.toLowerCase() === cityFilter.toLowerCase());
+      result = result.filter(s => normalizeCityName(s.city).toLowerCase() === cityFilter.toLowerCase());
     }
 
     return result;
@@ -171,7 +158,10 @@ export default function TerritoriesView({ networkSettings }) {
       for (let j = i + 1; j < studiosWithTerritoryData.length; j++) {
         const s1 = studiosWithTerritoryData[i];
         const s2 = studiosWithTerritoryData[j];
-        const dist = calculateDistanceMiles(s1.coords.lat, s1.coords.lng, s2.coords.lat, s2.coords.lng);
+        const c1 = storedStudioCoordinates(s1);
+        const c2 = storedStudioCoordinates(s2);
+        if (!c1 || !c2) continue;
+        const dist = calculateDistanceMiles(c1.lat, c1.lng, c2.lat, c2.lng);
         if (dist !== null && dist < activeSpacing) {
           conflicts.push({
             studio1: s1.name,
@@ -265,31 +255,21 @@ export default function TerritoriesView({ networkSettings }) {
     return () => { cancelled = true; };
   }, [useFallbackMap, filteredStudios, activeFilterPin, activeSpacing]);
 
-  // Handle PIN / ZIP Territory Check & Search
-  // US ZIP is numeric only: keep digits (and one ZIP+4 hyphen), strip letters.
+  // Handle ZIP/PIN territory check. Input is kept exactly as typed
+  // (letters are never silently cleared); validation runs on check.
   const handleZipInputChange = (e) => {
-    const raw = e.target.value.replace(/[^0-9-]/g, '');
-    const digits = raw.replace(/-/g, '').slice(0, 9);
-    const formatted = raw.includes('-') && digits.length > 5
-      ? `${digits.slice(0, 5)}-${digits.slice(5)}`
-      : digits;
-    setZipInput(formatted);
+    setZipInput(e.target.value);
     setZipError('');
   };
 
   const handleCheckZip = (e) => {
     e?.preventDefault?.();
     const clean = zipInput.trim();
-    if (clean && !/^(\d{5}|\d{6}|\d{5}-\d{4}|\d{9})$/.test(clean)) {
-      setZipError('Enter a valid ZIP code (5 digits, or ZIP+4).');
+    if (!/^(\d{5}|\d{6}|\d{5}-\d{4})$/.test(clean)) {
+      setZipError('Enter a valid ZIP/PIN (5-digit ZIP, ZIP+4, or 6-digit PIN).');
       return;
     }
     setZipError('');
-    if (!clean) {
-      // If empty: clear filter and show all studios in their correct real locations
-      handleClearPinFilter();
-      return;
-    }
 
     // Set active filter to show only this pincode
     setActiveFilterPin(clean);
@@ -309,8 +289,8 @@ export default function TerritoriesView({ networkSettings }) {
       setZipResult({
         type: 'empty',
         status: 'clear',
-        title: `PIN: ${clean}`,
-        message: `No studios found registered under PIN code "${clean}". This territory currently has no existing studios.`
+        title: `ZIP/PIN: ${clean}`,
+        message: `No studios found registered under ZIP/PIN "${clean}". This territory currently has no existing studios.`
       });
     } else {
       // Studios found in that pincode
@@ -319,15 +299,15 @@ export default function TerritoriesView({ networkSettings }) {
         setZipResult({
           type: 'found',
           status: 'conflict',
-          title: `PIN: ${clean} (${matchingStudios.length} studio${matchingStudios.length > 1 ? 's' : ''})`,
-          message: `${matchingStudios.length} studio(s) located in this PIN code. Warning: Spacing conflict detected (< ${activeSpacing} miles).`
+          title: `ZIP/PIN: ${clean} (${matchingStudios.length} studio${matchingStudios.length > 1 ? 's' : ''})`,
+          message: `${matchingStudios.length} studio(s) located in this ZIP/PIN. Warning: Spacing conflict detected (< ${activeSpacing} miles).`
         });
       } else {
         setZipResult({
           type: 'found',
           status: 'clear',
-          title: `PIN: ${clean} (${matchingStudios.length} studio${matchingStudios.length > 1 ? 's' : ''})`,
-          message: `${matchingStudios.length} studio(s) registered in PIN code "${clean}". Meets minimum separation rules.`
+          title: `ZIP/PIN: ${clean} (${matchingStudios.length} studio${matchingStudios.length > 1 ? 's' : ''})`,
+          message: `${matchingStudios.length} studio(s) registered in ZIP/PIN "${clean}". Meets minimum separation rules.`
         });
       }
     }
@@ -387,7 +367,7 @@ export default function TerritoriesView({ networkSettings }) {
                 </h2>
                 {activeFilterPin && (
                   <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
-                    <span>PIN: {activeFilterPin}</span>
+                    <span>ZIP/PIN: {activeFilterPin}</span>
                     <button type="button" onClick={handleClearPinFilter} className="hover:text-blue-900 cursor-pointer">
                       <X className="w-3 h-3" />
                     </button>
@@ -439,10 +419,10 @@ export default function TerritoriesView({ networkSettings }) {
                     <MapPin className="w-5 h-5 text-slate-400" />
                   </div>
                   <p className="text-sm font-bold text-slate-900">
-                    No studios in PIN {activeFilterPin}
+                    No studios in ZIP/PIN {activeFilterPin}
                   </p>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    There are no registered studios in this PIN code area.
+                    There are no registered studios in this ZIP/PIN area.
                   </p>
                 </div>
               </div>
@@ -454,7 +434,7 @@ export default function TerritoriesView({ networkSettings }) {
                 <MapPin className="w-3.5 h-3.5 text-blue-600" />
                 <span>
                   {activeFilterPin 
-                    ? `PIN Filter: ${filteredStudios.length} studios` 
+                    ? `ZIP/PIN filter: ${filteredStudios.length} studios` 
                     : `${filteredStudios.length} live locations`}
                 </span>
               </span>
@@ -514,7 +494,7 @@ export default function TerritoriesView({ networkSettings }) {
               {filteredStudios.length === 0 ? (
                 <div className="py-8 text-center text-slate-400 text-xs">
                   {activeFilterPin 
-                    ? `No studios found registered under PIN code or search "${activeFilterPin}".` 
+                    ? `No studios found registered under ZIP/PIN "${activeFilterPin}".` 
                     : 'No studios registered in the network yet.'}
                 </div>
               ) : (
@@ -570,13 +550,13 @@ export default function TerritoriesView({ networkSettings }) {
           </div>
         </div>
 
-        {/* Right Column: Check a ZIP code & One clear rule */}
+        {/* Right Column: Check a ZIP/PIN & One clear rule */}
         <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-5">
-          {/* Card 1: Check a ZIP code */}
+          {/* Card 1: Check a ZIP/PIN */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
             <div>
               <h2 className="text-base font-bold text-[#1C2C2E]">
-                Check a ZIP code
+                Check a ZIP/PIN
               </h2>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 See how a proposed location fits the network.
@@ -586,17 +566,16 @@ export default function TerritoriesView({ networkSettings }) {
             <form onSubmit={handleCheckZip} className="space-y-3">
               <div>
                 <label className="text-[11px] font-semibold text-slate-700 block mb-1.5">
-                  US ZIP code
+                  ZIP/PIN
                 </label>
                 <div className="relative">
                   <input
                     type="text"
-                    inputMode="numeric"
                     autoComplete="postal-code"
                     maxLength={10}
                     value={zipInput}
                     onChange={handleZipInputChange}
-                    placeholder="e.g. 78701"
+                    placeholder="e.g. 78701 or 110001"
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400 pr-8"
                   />
                   {zipInput && (
@@ -610,7 +589,7 @@ export default function TerritoriesView({ networkSettings }) {
                   )}
                 </div>
                 {zipError && (
-                  <p className="mt-1.5 text-[11px] font-medium text-red-600">{zipError}</p>
+                  <p role="alert" className="mt-1.5 text-[11px] font-medium text-red-600">{zipError}</p>
                 )}
               </div>
 
@@ -659,7 +638,7 @@ export default function TerritoriesView({ networkSettings }) {
             )}
 
             <p className="text-[11.5px] text-slate-500 leading-relaxed pt-0.5">
-              ZIP checks use the location coordinates available in this preview. A studio’s exact address must be verified before launch.
+              ZIP/PIN checks use the location coordinates recorded for each studio. A studio’s exact address must be verified before launch.
             </p>
           </div>
 

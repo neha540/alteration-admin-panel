@@ -103,7 +103,7 @@ export default function CustomersView() {
 
   const filteredCustomers = currentCustomers.filter((c) => {
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       return (
         (c.name && c.name.toLowerCase().includes(q)) ||
         (c.email && c.email.toLowerCase().includes(q))

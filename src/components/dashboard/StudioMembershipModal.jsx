@@ -51,7 +51,7 @@ export default function StudioMembershipModal({
   const expiryLabel = info.dateLabel ||
     (isTrial ? 'Trial ends' : isExpired ? 'Membership expired' : 'Membership expiry / renewal');
 
-  const approvalStatus = currentStudio.approval || currentStudio.status || currentStudio.reviewStatus || '—';
+  const approvalStatus = currentStudio.approval || currentStudio.approvalStatus || currentStudio.studioStatus || currentStudio.status || currentStudio.reviewStatus || '—';
   const listingText = currentStudio.listing === 'Live' || currentStudio.listing === 'Listing live'
     ? 'Live'
     : currentStudio.listing === 'Not live' || currentStudio.listing === 'Listing not live'
@@ -70,7 +70,10 @@ export default function StudioMembershipModal({
     }
     setHistoryLoading(true);
     setHistoryError('');
-    adminDataService.getAdminPayments({ type: 'subscription', search, page: 1, limit: 20 })
+    // Payment history = actual membership payment records for this studio
+    // (same records as Membership Payments), not the one-row subscription
+    // summary whose amount is only the studio's recorded paidAmount.
+    adminDataService.getAdminPayments({ type: 'membership', studioId: studioId || undefined, search: studioId ? undefined : search, page: 1, limit: 50 })
       .then((result) => {
         if (cancelled) return;
         // Keep only records that actually belong to this studio when the
@@ -253,6 +256,8 @@ export default function StudioMembershipModal({
                       </span>
                       <span className="text-[11px] text-slate-400 block mt-0.5">
                         {formatDateTime(recordDate(record))} · {prettyStatus(recordStatus(record))}
+                        {['trialing', 'open', 'pending', 'processing'].includes(String(recordStatus(record)).toLowerCase()) &&
+                          ' · subscription state, no payment taken yet'}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
@@ -296,7 +301,7 @@ export default function StudioMembershipModal({
               }}
               className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
             >
-              Review studio
+              View studio
             </button>
           </div>
         </div>

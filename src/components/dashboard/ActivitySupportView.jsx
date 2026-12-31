@@ -37,14 +37,20 @@ export default function ActivitySupportView({ networkSettings }) {
     return true;
   });
 
+  const [resolveError, setResolveError] = useState('');
   const handleResolveTicket = async (ticketId, resolutionText) => {
+    if (!String(resolutionText || '').trim()) {
+      setResolveError('Write a resolution message first — it is sent to the customer.');
+      return;
+    }
     try {
-      await adminDataService.resolveTicket(ticketId, resolutionText);
+      await adminDataService.resolveTicket(ticketId, resolutionText.trim());
+      setResolveError('');
       fetchTickets();
       setSelectedTicket(null);
     } catch (err) {
       console.warn('Error resolving ticket:', err);
-      setSelectedTicket(null);
+      setResolveError(err?.message || 'Could not resolve this ticket. Please try again.');
     }
   };
 
@@ -292,6 +298,10 @@ export default function ActivitySupportView({ networkSettings }) {
           </div>
           )}
         </div>
+      )}
+
+      {resolveError && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{resolveError}</p>
       )}
 
       {/* Support Request Detail Modal */}

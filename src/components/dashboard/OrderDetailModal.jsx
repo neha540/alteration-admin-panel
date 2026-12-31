@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import OrderRequestDetailsModal from './OrderRequestDetailsModal';
 import OrderTimelineModal from './OrderTimelineModal';
+import { formatMoney, parseMoneyValue } from '../../utils/financial';
 
 export default function OrderDetailModal({
   order,
@@ -27,15 +28,31 @@ export default function OrderDetailModal({
   const [showTimeline, setShowTimeline] = useState(false);
 
   const rawOrder = order?.raw || order || {};
+  // One amount source for header, line item, total and timeline: the
+  // order's own price, formatted as USD. Never a sample/default figure.
+  const priceValue = parseMoneyValue(rawOrder.price ?? order?.price ?? rawOrder.amount ?? order?.amount);
+  const amountText = priceValue !== null ? formatMoney(priceValue) : 'Pending quote';
   const currentOrder = {
     ...(order || {}),
+    raw: rawOrder,
     id: order?.id || rawOrder.id || '—',
     title: order?.title || rawOrder.title || 'Alteration order',
     studio: order?.studio || rawOrder.studioName || '—',
-    amount: order?.amount || (rawOrder.price ? `$${rawOrder.price}` : 'Pending quote'),
+    studioId: order?.studioId || rawOrder.studioId || '',
+    customer: order?.customer || rawOrder.customerName || '',
+    customerEmail: order?.customerEmail || rawOrder.customerEmail || '',
+    amount: amountText,
+    total: amountText,
+    service: rawOrder.service || order?.title || rawOrder.title ||
+      (rawOrder.garment && rawOrder.alterationType ? `${rawOrder.garment} - ${rawOrder.alterationType}` : (rawOrder.garment || 'Garment alteration')),
+    qty: rawOrder.qty || 1,
+    requestNote: rawOrder.requestNote || rawOrder.description || rawOrder.notes || 'Garment alteration quote requested.',
+    measurementNote: rawOrder.measurementNote || (rawOrder.customerPhone ? `Contact: ${rawOrder.customerPhone} • Email: ${rawOrder.customerEmail || 'N/A'}` : 'No phone provided.'),
+    photo: rawOrder.photo || order?.photo || '',
     // Offline flow: legacy 'Paid'/'Quote accepted' means In progress.
     status: ['Paid', 'Quote accepted', 'Accepted'].includes(order?.status || rawOrder.status)
-      ? 'In progress' : (order?.status || rawOrder.status || 'Quote requested'),
+      ? 'In progress'
+      : ((order?.status || rawOrder.status) === 'New request' ? 'Quote requested' : (order?.status || rawOrder.status || 'Quote requested')),
     completionDate: order?.completionDate || rawOrder.completionDate || rawOrder.targetCompletion || ''
   };
 
@@ -125,7 +142,7 @@ export default function OrderDetailModal({
                 {currentOrder.title}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                {currentOrder.studio}
+                Studio: {currentOrder.studio}
               </p>
             </div>
           </div>
@@ -153,14 +170,14 @@ export default function OrderDetailModal({
                       ? 'Alteration order completed successfully.'
                       : orderStatus === 'Cancelled'
                         ? 'This order has been cancelled.'
-                        : 'Your alteration is in progress.'}
+                        : 'Alteration is in progress at the studio.'}
             </h4>
             <p className="text-xs text-slate-500">
               {orderStatus === 'Quote requested'
                 ? 'The studio has received the garment details and photo to confirm pricing.'
                 : orderStatus === 'Ready for pickup'
                   ? 'Customer notified to visit the studio for fitting & pickup.'
-                  : 'Your studio will update you when it is ready.'}
+                  : 'The studio will update the customer when it is ready.'}
             </p>
             <p className="text-[11.5px] text-slate-400 pt-2 font-medium">
               {currentOrder.completionDate ? `Target completion: ${currentOrder.completionDate}` : 'Target completion not recorded'}
@@ -286,7 +303,7 @@ export default function OrderDetailModal({
               }}
               className="w-full py-3 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer text-center"
             >
-              Review studio
+              View studio
             </button>
           </div>
         </div>

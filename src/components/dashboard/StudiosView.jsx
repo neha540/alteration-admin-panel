@@ -8,12 +8,11 @@ import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import { PHONE_MAX_DIGITS, phoneDigitCount } from '../common/CountryPhoneInput';
+import { CITY_NAME_ERROR, cityKey, isValidCityName, normalizeCityName } from '../../utils/cityName';
 
 
 const PRELOAD_MIN = 1;
-// City names: letters (any language), spaces, hyphen, apostrophe, period only.
-const CITY_NAME_PATTERN = /^[\p{L}][\p{L}\s.'-]*$/u;
-const isValidCityName = (value) => CITY_NAME_PATTERN.test(String(value || '').trim().replace(/\s+/g, ' '));
+// City names: shared normalisation/validation (see utils/cityName).
 const PRELOAD_MAX = 20;
 
 // Same tolerant CSV parsing as the backend preload endpoint (quoted cells,
@@ -227,7 +226,7 @@ export default function StudiosView({ networkSettings }) {
   }, [filterTab, searchQuery]);
 
   // City launch flags from backend network settings. A city with no saved
-  // flag keeps its current live behaviour; only an explicit off holds it.
+  // flag has not been launched yet and shows Launch off.
   useEffect(() => {
     let mounted = true;
     adminDataService.getCityLaunch()
@@ -302,7 +301,7 @@ export default function StudiosView({ networkSettings }) {
   // search, so a search with no matches shows 0 in every tab.
   const searchMatchedStudios = currentStudios.filter((s) => {
     if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return (
       s.name.toLowerCase().includes(q) ||
       s.owner.toLowerCase().includes(q) ||
@@ -335,7 +334,7 @@ export default function StudiosView({ networkSettings }) {
   const launchCities = useMemo(() => {
     const byKey = new Map();
     for (const studio of currentStudios) {
-      const city = String(studio.city || '').trim();
+      const city = normalizeCityName(studio.city);
       if (!city) continue;
       const key = city.toLowerCase();
       const existing = byKey.get(key) || { city, key, studioCount: 0 };
@@ -343,17 +342,23 @@ export default function StudiosView({ networkSettings }) {
       byKey.set(key, existing);
     }
     for (const entry of Object.values(cityLaunch || {})) {
-      const city = String(entry?.city || '').trim();
+      const city = normalizeCityName(entry?.city);
       if (!city) continue;
       const key = city.toLowerCase();
       if (!byKey.has(key)) byKey.set(key, { city, key, studioCount: 0 });
     }
     return [...byKey.values()]
-      .map((item) => ({
-        ...item,
-        hasFlag: Boolean(cityLaunch?.[item.key]),
-        launched: cityLaunch?.[item.key] ? Boolean(cityLaunch[item.key].launched) : true
-      }))
+      .map((item) => {
+        const flag = cityLaunch?.[item.key] ||
+          Object.values(cityLaunch || {}).find((entry) => cityKey(entry?.city) === item.key);
+        return {
+          ...item,
+          hasFlag: Boolean(flag),
+          // Never toggled = not launched. Only an explicitly saved
+          // launched:true (or launchedCities entry) shows Launched.
+          launched: flag ? Boolean(flag.launched) : false
+        };
+      })
       .sort((a, b) => a.city.localeCompare(b.city));
   }, [currentStudios, cityLaunch]);
 
@@ -367,11 +372,7 @@ export default function StudiosView({ networkSettings }) {
     setCityLaunchBusyKey(key);
     setCityLaunchError('');
     try {
-      const result = await adminDataService.setCityLaunched(
-        city,
-        launched,
-        launchCities.map((item) => item.city)
-      );
+      const result = await adminDataService.setCityLaunched(city, launched);
       setCityLaunch(result.cityLaunch);
       window.dispatchEvent(new CustomEvent('admin_settings_updated', { detail: result.settings }));
       showToast(result.offlineSaved
@@ -465,17 +466,17 @@ export default function StudiosView({ networkSettings }) {
             <p className="text-xs text-slate-500 mt-0.5 max-w-xl leading-relaxed">
               Turn a city on when its 12–20 preloaded businesses are ready for customers.
               Off holds the city back while you review it; its studios stay visible here in admin.
-              Cities never toggled keep their current live behaviour.
+              Cities never toggled are not launched yet and show Launch off.
             </p>
           </div>
           <form
             className="flex gap-2 shrink-0"
             onSubmit={(event) => {
               event.preventDefault();
-              const city = newLaunchCity.trim().replace(/\s+/g, ' ');
+              const city = normalizeCityName(newLaunchCity);
               if (!city) return;
               if (!isValidCityName(city)) {
-                setNewLaunchCityError('Enter a valid city name using letters, spaces, hyphen, apostrophe or period only. Symbols are not allowed.');
+                setNewLaunchCityError(CITY_NAME_ERROR);
                 return;
               }
               setNewLaunchCityError('');
@@ -988,11 +989,7 @@ export default function StudiosView({ networkSettings }) {
                     let launchNote = '';
                     if (importedCity) {
                       try {
-                        const launchResult = await adminDataService.setCityLaunched(
-                          importedCity,
-                          preloadLaunch,
-                          [...launchCities.map((item) => item.city), importedCity]
-                        );
+                        const launchResult = await adminDataService.setCityLaunched(importedCity, preloadLaunch);
                         setCityLaunch(launchResult.cityLaunch);
                         window.dispatchEvent(new CustomEvent('admin_settings_updated', { detail: launchResult.settings }));
                         launchNote = launchResult.offlineSaved

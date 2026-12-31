@@ -16,10 +16,33 @@ const TABS = [
   { key: 'subscription', label: 'Subscriptions' }
 ];
 
+// Filter values are the exact statuses rows carry. Membership payment
+// records: succeeded is the paid state; trialing/open/pending/processing
+// are subscription/checkout states where no payment has been taken yet.
 const STATUS_OPTIONS = {
-  membership: ['paid', 'succeeded', 'pending', 'failed', 'past_due'],
-  subscription: ['trialing', 'active', 'past_due', 'canceled', 'expired', 'incomplete', 'unpaid']
+  membership: [
+    { value: 'succeeded', label: 'Succeeded (paid)' },
+    { value: 'trialing', label: 'Trialing (no payment yet)' },
+    { value: 'open', label: 'Open checkout (not paid)' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'processing', label: 'Processing' },
+    { value: 'failed', label: 'Failed' },
+    { value: 'refunded', label: 'Refunded' },
+    { value: 'partially_refunded', label: 'Partially refunded' },
+    { value: 'expired', label: 'Expired' }
+  ],
+  subscription: [
+    { value: 'active', label: 'Active / paid' },
+    { value: 'trialing', label: 'Trialing' },
+    { value: 'past_due', label: 'Past due' },
+    { value: 'canceled', label: 'Canceled' },
+    { value: 'expired', label: 'Expired' },
+    { value: 'inactive', label: 'Inactive' },
+    { value: 'incomplete', label: 'Incomplete' },
+    { value: 'unpaid', label: 'Unpaid' }
+  ]
 };
+const NO_PAYMENT_YET = ['trialing', 'open', 'pending', 'processing'];
 
 const SUMMARY_CARDS = [
   {
@@ -43,6 +66,11 @@ const SUMMARY_CARDS = [
     keys: ['pastDueSubscriptions', 'pastDueCount', 'past_dueCount']
   },
   {
+    label: 'Inactive',
+    money: false,
+    keys: ['inactiveSubscriptions', 'inactiveCount']
+  },
+  {
     label: 'Canceled / expired',
     money: false,
     keys: ['canceledSubscriptions', 'cancelledSubscriptions', 'expiredSubscriptions', 'canceledOrExpiredCount', 'expiredCount']
@@ -63,6 +91,12 @@ function referenceText(record) {
 function detailText(record, tab) {
   const info = membershipStatusInfo(record);
   const bits = [];
+  if (tab === 'membership') {
+    const st = String(recordStatus(record)).toLowerCase();
+    if (st === 'trialing') bits.push('Subscription trial — no payment taken yet');
+    else if (st === 'open') bits.push('Checkout open — payment not completed');
+    else if (st === 'pending' || st === 'processing') bits.push('Payment not completed yet');
+  }
   if (info.trialEnd && (info.status === 'trialing' || tab === 'subscription')) {
     bits.push(`Trial ends ${formatDateTime(info.trialEnd)}`);
   }
@@ -221,7 +255,7 @@ export default function PaymentsView() {
               >
                 <option value="all">All statuses</option>
                 {(STATUS_OPTIONS[tab] || []).map((option) => (
-                  <option key={option} value={option}>{prettyStatus(option)}</option>
+                  <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
             </div>
@@ -290,6 +324,9 @@ export default function PaymentsView() {
                         <span className="font-bold text-slate-900">{formatRecordMoney(record)}</span>
                         {tab === 'subscription' && (
                           <span className="text-[11px] text-slate-400 block mt-0.5">per month</span>
+                        )}
+                        {tab === 'membership' && NO_PAYMENT_YET.includes(String(recordStatus(record)).toLowerCase()) && (
+                          <span className="text-[11px] text-amber-700 block mt-0.5">plan amount — not charged yet</span>
                         )}
                       </td>
                       <td className="py-4 px-6">

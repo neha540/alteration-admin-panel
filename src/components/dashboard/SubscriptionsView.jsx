@@ -97,12 +97,22 @@ export default function SubscriptionsView({ networkSettings }) {
           membershipActive: record.membershipActive ?? record.membershipPaid,
           membershipExpired: info.status === 'expired',
           trialActive: isTrial,
+          listing: record.listing || (record.approvalStatus === 'Approved' || record.studioStatus === 'Approved' ? 'Listing live' : undefined),
           rawStudio: {
             ...(record.studio && typeof record.studio === 'object' ? record.studio : {}),
             id: studioId,
             name: partyName(record),
             email: partyEmail(record),
             billingEmail: partyEmail(record),
+            approval: record.approvalStatus || record.studioStatus || record.reviewStatus || '',
+            status: record.studioStatus || record.approvalStatus || '',
+            reviewStatus: record.reviewStatus || record.studioStatus || '',
+            listing: record.listing || (record.approvalStatus === 'Approved' || record.studioStatus === 'Approved' ? 'Live' : 'Not live'),
+            city: record.city || '',
+            address: record.address || '',
+            state: record.state || '',
+            zip: record.zip || '',
+            paidAmount: record.paidAmount,
             membership: ACTIVE_STATUSES.includes(info.status) ? 'Paid' : info.label,
             subscriptionStatus: info.status,
             trialActive: isTrial,
@@ -160,11 +170,12 @@ export default function SubscriptionsView({ networkSettings }) {
               : row.statusKey === wanted || actual === wanted ||
                 (wanted === 'trialing' && actual.startsWith('trial')) ||
                 (wanted === 'expired' && actual.startsWith('expired')) ||
-                (wanted === 'past_due' && (actual === 'past due' || actual === 'payment required'));
+                (wanted === 'past_due' && (actual === 'past due' || actual === 'payment required')) ||
+                (wanted === 'inactive' && (row.statusKey === 'inactive' || actual.startsWith('payment required')));
             if (!matches) return false;
           }
           if (search) {
-            const q = search.toLowerCase();
+            const q = search.trim().toLowerCase();
             return row.name.toLowerCase().includes(q) || row.email.toLowerCase().includes(q);
           }
           return true;
@@ -284,6 +295,7 @@ export default function SubscriptionsView({ networkSettings }) {
               <option value="incomplete">Incomplete</option>
               <option value="canceled">Canceled</option>
               <option value="expired">Expired</option>
+              <option value="inactive">Inactive</option>
             </select>
           </div>
         </div>

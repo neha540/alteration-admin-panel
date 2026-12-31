@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { adminDataService } from '../services/adminDataService';
 import { 
   LayoutGrid, 
@@ -46,6 +46,7 @@ import SupportTicketResolvedScreen from './dashboard/SupportTicketResolvedScreen
 export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialTab = 'overview', initialModal = null }) {
   const [activeNav, setActiveNav] = useState(initialTab);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const notificationRef = useRef(null);
   const [activeModal, setActiveModal] = useState(initialModal);
   const [awaitingCount, setAwaitingCount] = useState(0);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -150,6 +151,38 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
+
+  // Notifications panel closes on outside click and Escape.
+  useEffect(() => {
+    if (!notificationOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (notificationRef.current && !notificationRef.current.contains(e.target)) {
+        setNotificationOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setNotificationOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [notificationOpen]);
+
+  const openTicketsCount = liveTickets.filter(t => t.status === 'Open' || t.status === 'open').length;
+  const notificationCount = awaitingCount + openTicketsCount;
+
+  const handleInteractivePreview = () => {
+    const isLocal = typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    const customerWebUrl = (isLocal
+      ? 'http://localhost:5173'
+      : (import.meta.env.VITE_CUSTOMER_WEB_URL || 'https://alterationconnect.com')
+    ).replace(/\/+$/, '');
+    window.open(customerWebUrl, '_blank', 'noopener,noreferrer');
+  };
 
   const handleNavClick = (key) => {
     setActiveNav(key);
@@ -262,7 +295,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
           <div className="flex items-center justify-between text-xs text-emerald-200/70 pt-1">
             <button
               type="button"
-              onClick={() => alert(`Partner support: ${networkSettings.supportEmail}`)}
+              onClick={() => handleNavClick('activity')}
               className="inline-flex items-center gap-1.5 hover:text-white transition cursor-pointer"
             >
               <HelpCircle className="w-3.5 h-3.5" />
@@ -309,25 +342,62 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
             {/* Interactive preview pill */}
             <button
               type="button"
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white cursor-default shadow-2xs select-none"
+              onClick={handleInteractivePreview}
+              title="Open the customer website preview in a new tab"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer shadow-2xs select-none transition"
             >
               Interactive preview
             </button>
 
             {/* Bell Notification */}
-            <div className="relative">
+            <div className="relative" ref={notificationRef}>
               <button
                 type="button"
                 onClick={() => setNotificationOpen(!notificationOpen)}
-                className="w-8 h-8 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 transition cursor-pointer"
+                className="relative w-8 h-8 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 transition cursor-pointer"
                 aria-label="Notifications"
+                aria-expanded={notificationOpen}
               >
                 <Bell className="w-4 h-4" />
+                {notificationCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {notificationCount}
+                  </span>
+                )}
               </button>
               {notificationOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-slate-200 p-3 z-30 text-xs">
-                  <div className="font-bold text-slate-900 mb-1">Notifications</div>
-                  <div className="text-slate-500">2 studio applications are waiting for review.</div>
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-lg border border-slate-200 p-2 z-30 text-xs">
+                  <div className="font-bold text-slate-900 px-2 py-1.5">Notifications</div>
+                  {notificationCount === 0 ? (
+                    <div className="text-slate-500 px-2 pb-2">No new notifications.</div>
+                  ) : (
+                    <div className="space-y-1">
+                      {awaitingCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => { setNotificationOpen(false); handleNavClick('studios'); }}
+                          className="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+                        >
+                          <span className="font-semibold text-slate-900 block">
+                            {awaitingCount} studio application{awaitingCount === 1 ? '' : 's'} waiting for review
+                          </span>
+                          <span className="text-slate-500">Open Studios to review</span>
+                        </button>
+                      )}
+                      {openTicketsCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => { setNotificationOpen(false); handleNavClick('activity'); }}
+                          className="w-full text-left px-2 py-2 rounded-lg hover:bg-slate-50 text-slate-700 transition cursor-pointer"
+                        >
+                          <span className="font-semibold text-slate-900 block">
+                            {openTicketsCount} open support request{openTicketsCount === 1 ? '' : 's'}
+                          </span>
+                          <span className="text-slate-500">Open Activity &amp; support</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
