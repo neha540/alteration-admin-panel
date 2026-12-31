@@ -17,7 +17,8 @@ import {
   resolveStudioCoordinates,
   formatStudioLocation
 } from '../../utils/locationHelper';
-import { computeTerritory, sanitizeSpacingMiles } from '../../utils/territory';
+import { computeTerritory, sanitizeSpacingMiles, storedStudioCoordinates } from '../../utils/territory';
+import StudioLocationFields from '../common/StudioLocationFields';
 import { adminDataService } from '../../services/adminDataService';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import SuspendStudioModal from './SuspendStudioModal';
@@ -32,7 +33,8 @@ export default function StudioReviewModal({
   onApprove,
   onDecline,
   onSuspend,
-  onGrantWaiver
+  onGrantWaiver,
+  onSaveDetails
 }) {
   if (!studio) return null;
 
@@ -48,6 +50,73 @@ export default function StudioReviewModal({
   const [lightboxImage, setLightboxImage] = useState(null);
   const [isRegeneratingPassword, setIsRegeneratingPassword] = useState(false);
   const [regeneratedCredentials, setRegeneratedCredentials] = useState(null);
+
+  // Edit-location form (address autocomplete + map pin). Admin had no studio
+  // edit form before; this is it, saved through onSaveDetails when the
+  // parent provides it, otherwise directly through the admin API.
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [locationForm, setLocationForm] = useState(null);
+  const [locationSaving, setLocationSaving] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [locationSaved, setLocationSaved] = useState(false);
+
+  useEffect(() => {
+    setEditingLocation(false);
+    setLocationError('');
+    setLocationSaved(false);
+    const coords = storedStudioCoordinates(studio);
+    setLocationForm({
+      address: studio.address || studio.streetAddress || '',
+      zip: studio.zip || studio.zipCode || studio.postalCode || '',
+      city: studio.city || '',
+      state: studio.state || '',
+      latitude: coords ? coords.lat : null,
+      longitude: coords ? coords.lng : null,
+    });
+    // Reset only when a different studio is opened, not on parent polls.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studio.id]);
+
+  const handleSaveLocation = async () => {
+    if (!locationForm) return;
+    const address = locationForm.address.trim();
+    const city = locationForm.city.trim();
+    if (!address && !city) {
+      setLocationError('Enter a street address or a city before saving.');
+      return;
+    }
+    const { latitude, longitude } = locationForm;
+    const hasLat = latitude !== null && latitude !== undefined && latitude !== '';
+    const hasLng = longitude !== null && longitude !== undefined && longitude !== '';
+    if (hasLat !== hasLng
+      || (hasLat && (!Number.isFinite(Number(latitude)) || Math.abs(Number(latitude)) > 90))
+      || (hasLng && (!Number.isFinite(Number(longitude)) || Math.abs(Number(longitude)) > 180))) {
+      setLocationError('Latitude and longitude must both be set to valid values, or both left blank.');
+      return;
+    }
+    setLocationSaving(true);
+    setLocationError('');
+    setLocationSaved(false);
+    const updates = {
+      address,
+      city,
+      state: locationForm.state.trim(),
+      zip: locationForm.zip.trim(),
+      latitude: hasLat ? Number(latitude) : null,
+      longitude: hasLng ? Number(longitude) : null,
+    };
+    try {
+      if (onSaveDetails) await onSaveDetails(studio.id, updates);
+      else await adminDataService.updateStudio(studio.id, updates);
+      window.dispatchEvent(new Event('admin_studios_updated'));
+      setLocationSaved(true);
+      setEditingLocation(false);
+    } catch (err) {
+      setLocationError(err?.message || 'Failed to save studio location.');
+    } finally {
+      setLocationSaving(false);
+    }
+  };
 
   // Snapshot the studios list once per reviewed studio. Parent polling
   // recreates the allStudios array, and re-syncing on every identity change
@@ -487,6 +556,62 @@ export default function StudioReviewModal({
             </div>
 
           </div>
+
+          {/* Edit studio location: Places Autocomplete + draggable map pin */}
+          {studio.id && locationForm && (
+            <div className="mt-5 border border-slate-200 rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-bold text-slate-900">Studio location</h4>
+                {!editingLocation && (
+                  <button
+                    type="button"
+                    onClick={() => { setEditingLocation(true); setLocationSaved(false); setLocationError(''); }}
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-blue-700"
+                  >
+                    Edit location
+                  </button>
+                )}
+              </div>
+              {locationSaved && !editingLocation && (
+                <p role="status" className="text-xs font-medium text-emerald-700">Location saved.</p>
+              )}
+              {editingLocation ? (
+                <>
+                  <StudioLocationFields
+                    idPrefix="edit-studio-location"
+                    value={locationForm}
+                    onChange={(patch) => setLocationForm((prev) => ({ ...prev, ...patch }))}
+                  />
+                  {locationError && <p role="alert" className="text-xs font-medium text-rose-600">{locationError}</p>}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={locationSaving}
+                      onClick={() => { setEditingLocation(false); setLocationError(''); }}
+                      className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={locationSaving}
+                      onClick={handleSaveLocation}
+                      className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      {locationSaving ? 'Saving...' : 'Save location'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500 leading-relaxed wrap-anywhere">
+                  {[locationForm.address, locationForm.city, [locationForm.state, locationForm.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') || 'No address recorded yet.'}
+                  {locationForm.latitude !== null && locationForm.longitude !== null
+                    ? ` (${Number(locationForm.latitude).toFixed(5)}, ${Number(locationForm.longitude).toFixed(5)})`
+                    : ' No map pin recorded yet - territory spacing cannot be verified until one is set.'}
+                </p>
+              )}
+            </div>
+          )}
 
                     <div className="mt-5 border border-slate-200 rounded-2xl p-5">
             <h4 className="text-sm font-bold text-slate-900">Business documents for verification ({businessDocuments === null ? '...' : businessDocuments.length})</h4>

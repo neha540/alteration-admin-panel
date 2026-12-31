@@ -19,13 +19,30 @@ import { adminDataService } from '../../services/adminDataService';
 import { loadGoogleMaps } from '../../utils/googleMaps';
 import { loadLeaflet } from '../../utils/fallbackMap';
 import {
-  getStudioCoordinates,
   calculateDistanceMiles,
   getCoordinatesFromPinOrText,
   PLATFORM_CENTER
 } from '../../utils/locationHelper';
 import { computeTerritory, sanitizeSpacingMiles, storedStudioCoordinates } from '../../utils/territory';
 import { normalizeCityName } from '../../utils/cityName';
+
+// Studio name/address are user-entered: escape before putting them into a
+// Google InfoWindow / Leaflet popup HTML string.
+const escapeHtml = (value) => String(value || '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const studioPopupHtml = (st) => {
+  const distance = st.nearestDistanceMiles !== null && st.nearestDistanceMiles !== undefined
+    && Number.isFinite(st.nearestDistanceMiles)
+    ? `<p style="margin:4px 0;color:#5F7370">${st.nearestDistanceMiles.toFixed(1)} miles to nearest studio</p>`
+    : '';
+  return '<div style="font-family:sans-serif;font-size:12px;max-width:260px;overflow-wrap:anywhere"><strong>'
+    + escapeHtml(st.name || 'Studio') + '</strong><p style="margin:4px 0;color:#5F7370">'
+    + escapeHtml(st.locationDisplay || '') + '</p>'
+    + (st.statusLabel ? '<p style="margin:4px 0;color:#5F7370">' + escapeHtml(st.statusLabel) + '</p>' : '')
+    + distance + '</div>';
+};
 
 export default function TerritoriesView({ networkSettings }) {
   const [zipInput, setZipInput] = useState('');
@@ -88,7 +105,10 @@ export default function TerritoriesView({ networkSettings }) {
 
     // 1. Resolve coordinates for all studios
     const withCoords = rawList.map(s => {
-      const coords = getStudioCoordinates(s);
+      // Only real recorded coordinates get a pin/distance. A studio with
+      // none stays in the list as "Territory check pending" with no pin,
+      // instead of a fake pin at the platform centre.
+      const coords = storedStudioCoordinates(s);
       const cleanZip = s.zip || (s.address?.match(/\b\d{6}\b/) ? s.address.match(/\b\d{6}\b/)[0] : '');
       return {
         ...s,
@@ -174,9 +194,20 @@ export default function TerritoriesView({ networkSettings }) {
     return conflicts;
   }, [studiosWithTerritoryData, activeSpacing]);
 
-  // Google Map with a pin for every filtered studio; conflict studios get
-  // a red pin, others dark green, with the territory spacing circle around each.
+  // If the Google key is rejected after the script loads, gm_authFailure
+  // fires this event: switch to the Leaflet fallback instead of leaving
+  // Google's error overlay on the map.
   useEffect(() => {
+    const onAuthFailure = () => setUseFallbackMap(true);
+    window.addEventListener('google-maps-auth-failure', onAuthFailure);
+    return () => window.removeEventListener('google-maps-auth-failure', onAuthFailure);
+  }, []);
+
+  // Google Map (primary) with a pin for every filtered studio that has
+  // recorded coordinates; conflict studios get a red pin, others dark
+  // green, with the territory spacing circle around each.
+  useEffect(() => {
+    if (useFallbackMap) return undefined;
     let cancelled = false;
     loadGoogleMaps().then((maps) => {
       if (cancelled || !mapContainerRef.current) return;
@@ -191,7 +222,10 @@ export default function TerritoriesView({ networkSettings }) {
       markersLayerRef.current = [];
       const bounds = new maps.LatLngBounds();
       const info = new maps.InfoWindow();
+      let pinnedCount = 0;
       filteredStudios.forEach((st, idx) => {
+        if (!st.coords) return;
+        pinnedCount += 1;
         const position = { lat: st.coords.lat, lng: st.coords.lng };
         bounds.extend(position);
         const marker = new maps.Marker({
@@ -206,13 +240,13 @@ export default function TerritoriesView({ networkSettings }) {
         });
         marker.addListener('click', () => {
           setSelectedStudio(st);
-          info.setContent('<div style="font-family:sans-serif;font-size:12px;max-width:260px;overflow-wrap:anywhere"><strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#5F7370">' + (st.locationDisplay || '') + '</p></div>');
+          info.setContent(studioPopupHtml(st));
           info.open(map, marker);
         });
         markersLayerRef.current.push(marker, circle);
       });
-      if (filteredStudios.length === 1) { map.setCenter(bounds.getCenter()); map.setZoom(14); }
-      else if (filteredStudios.length > 1) map.fitBounds(bounds, 48);
+      if (pinnedCount === 1) { map.setCenter(bounds.getCenter()); map.setZoom(14); }
+      else if (pinnedCount > 1) map.fitBounds(bounds, 48);
       else if (activeFilterPin) {
         const target = getCoordinatesFromPinOrText(activeFilterPin);
         if (target && target.lat && target.lng) { map.setCenter({ lat: target.lat, lng: target.lng }); map.setZoom(12); }
@@ -220,7 +254,7 @@ export default function TerritoriesView({ networkSettings }) {
       setMapError('');
     }).catch(() => { if (!cancelled) setUseFallbackMap(true); });
     return () => { cancelled = true; };
-  }, [filteredStudios, activeFilterPin, activeSpacing]);
+  }, [useFallbackMap, filteredStudios, activeFilterPin, activeSpacing]);
 
   // Fallback: previous Leaflet/OpenStreetMap map, only when Google fails.
   useEffect(() => {
@@ -234,10 +268,11 @@ export default function TerritoriesView({ networkSettings }) {
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
       const bounds = [];
       filteredStudios.forEach((st) => {
+        if (!st.coords) return;
         const color = st.hasConflict ? '#DC2626' : '#0E3F48';
         L.circleMarker([st.coords.lat, st.coords.lng], { radius: 11, color: '#FFFFFF', weight: 2, fillColor: color, fillOpacity: 1 })
           .addTo(map)
-          .bindPopup('<strong>' + (st.name || '') + '</strong><p style="margin:4px 0;color:#5F7370">' + (st.locationDisplay || '') + '</p>')
+          .bindPopup(studioPopupHtml(st))
           .on('click', () => setSelectedStudio(st));
         L.circle([st.coords.lat, st.coords.lng], { radius: activeSpacing * 1609.34, color, weight: 1, fillColor: color, fillOpacity: 0.06 }).addTo(map);
         bounds.push([st.coords.lat, st.coords.lng]);
@@ -330,14 +365,14 @@ export default function TerritoriesView({ networkSettings }) {
 
   const handleRecenter = () => {
     if (fallbackMapRef.current) {
-      const pts = studiosWithTerritoryData.map((st) => [st.coords.lat, st.coords.lng]);
+      const pts = studiosWithTerritoryData.filter((st) => st.coords).map((st) => [st.coords.lat, st.coords.lng]);
       if (pts.length) fallbackMapRef.current.fitBounds(pts, { padding: [48, 48] });
       else fallbackMapRef.current.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
       return;
     }
     if (!mapInstanceRef.current || !window.google?.maps) return;
     const bounds = new window.google.maps.LatLngBounds();
-    studiosWithTerritoryData.forEach((st) => bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }));
+    studiosWithTerritoryData.forEach((st) => { if (st.coords) bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }); });
     if (!bounds.isEmpty()) mapInstanceRef.current.fitBounds(bounds, 48);
     else { mapInstanceRef.current.setCenter({ lat: PLATFORM_CENTER.lat, lng: PLATFORM_CENTER.lng }); mapInstanceRef.current.setZoom(10); }
   };
@@ -433,9 +468,9 @@ export default function TerritoriesView({ networkSettings }) {
               <span className="bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-800 border border-slate-200 shadow-xs pointer-events-auto flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-blue-600" />
                 <span>
-                  {activeFilterPin 
-                    ? `ZIP/PIN filter: ${filteredStudios.length} studios` 
-                    : `${filteredStudios.length} live locations`}
+                  {activeFilterPin
+                    ? `ZIP/PIN filter: ${filteredStudios.length} studios`
+                    : `${filteredStudios.filter((s) => s.coords).length} pinned locations`}
                 </span>
               </span>
             </div>
@@ -503,8 +538,12 @@ export default function TerritoriesView({ networkSettings }) {
                     key={s.id} 
                     onClick={() => {
                       setSelectedStudio(s);
-                      if (mapInstanceRef.current) {
-                        mapInstanceRef.current.flyTo([s.coords.lat, s.coords.lng], 14, { duration: 0.8 });
+                      if (!s.coords) return;
+                      if (fallbackMapRef.current) {
+                        fallbackMapRef.current.setView([s.coords.lat, s.coords.lng], 14);
+                      } else if (mapInstanceRef.current) {
+                        mapInstanceRef.current.panTo({ lat: s.coords.lat, lng: s.coords.lng });
+                        mapInstanceRef.current.setZoom(14);
                       }
                     }}
                     className={`py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 px-2.5 rounded-xl transition cursor-pointer ${
@@ -533,7 +572,7 @@ export default function TerritoriesView({ networkSettings }) {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      {s.nearestDistanceMiles !== null && (
+                      {s.nearestDistanceMiles !== null && s.nearestDistanceMiles !== undefined && Number.isFinite(s.nearestDistanceMiles) && (
                         <span className="text-[10.5px] text-slate-400 hidden sm:inline font-mono">
                           {s.nearestDistanceMiles.toFixed(1)} mi away
                         </span>

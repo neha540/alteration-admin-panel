@@ -959,6 +959,7 @@ export default function StudiosView({ networkSettings }) {
                   : preloadInfo.count === 0 ? preloadInfo.problem : `${preloadInfo.count} businesses - ${preloadInfo.problem}`
                 : 'Paste or choose a CSV for one city (up to 20 businesses). Email is optional.'}
             </p>
+            <p className="mt-2 text-[11px] text-slate-500">Address columns are imported as written. After import, open a studio and use Edit location to pick its address from Google suggestions and set the exact map pin.</p>
             <p className="mt-2 text-[11px] text-slate-500">Email is optional and used for listing claims. Businesses without an email are imported basic and unclaimed - no email is invented for them.</p>
             <label className="mt-4 flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer">
               <input
@@ -1131,6 +1132,7 @@ export default function StudiosView({ networkSettings }) {
               fetchStudios();
             } catch (err) {
               console.warn('Failed to update studio details:', err);
+              throw err;
             }
           }}
         />

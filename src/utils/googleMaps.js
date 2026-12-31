@@ -50,11 +50,15 @@ export async function googleReverseGeocode(lat, lng) {
   const best = results?.[0];
   if (!best) return null;
   const comp = (type) => best.address_components?.find((c) => c.types.includes(type))?.long_name || '';
-  const city = comp('locality') || comp('administrative_area_level_2') || comp('administrative_area_level_1');
+  const city = comp('locality') || comp('postal_town') || comp('sublocality_level_1') || comp('administrative_area_level_2') || comp('administrative_area_level_1');
   const state = comp('administrative_area_level_1');
   const pincode = comp('postal_code');
   const area = comp('sublocality_level_1') || comp('sublocality') || comp('neighborhood') || city;
-  return { city, area, state, pincode, road: comp('route'), fullAddress: best.formatted_address || '' };
+  const fullAddress = best.formatted_address || '';
+  return {
+    city, area, state, pincode, zip: pincode, road: comp('route'),
+    address: fullAddress, fullAddress, latitude: lat, longitude: lng,
+  };
 }
 
 export function parsePlace(place) {
@@ -62,7 +66,7 @@ export function parsePlace(place) {
   const comp = (type) => place.address_components?.find((c) => c.types.includes(type))?.long_name || '';
   return {
     address: place.formatted_address || place.name || '',
-    city: comp('locality') || comp('administrative_area_level_2') || '',
+    city: comp('locality') || comp('postal_town') || comp('sublocality_level_1') || comp('administrative_area_level_2') || '',
     state: comp('administrative_area_level_1'),
     zip: comp('postal_code'),
     latitude: place.geometry.location.lat(),

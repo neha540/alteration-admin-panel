@@ -1,11 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { studioService } from '../../services/studioService';
-import { geocodeAddress } from '../../utils/locationHelper';
 import ImageCropZoomModal from '../common/ImageCropZoomModal';
 import CountryPhoneInput from '../common/CountryPhoneInput';
-import AddressAutocomplete from '../common/AddressAutocomplete';
-import StudioLocationPicker from '../common/StudioLocationPicker';
+import StudioLocationFields from '../common/StudioLocationFields';
 import {
   ArrowLeft,
   X,
@@ -147,7 +145,6 @@ export default function StudioRegistrationModal({
   const [documentsError, setDocumentsError] = useState('');
   const [aboutError, setAboutError] = useState('');
   const documentsInputRef = useRef(null);
-  const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   // Once-guard: register the studio only once per modal session so retrying
@@ -159,24 +156,6 @@ export default function StudioRegistrationModal({
   // Crop / Zoom Modal state
   const [rawImageForCrop, setRawImageForCrop] = useState('');
   const [isCropModalOpen, setIsCropModalOpen] = useState(false);
-
-  // Auto-geocode address dynamically via Photon API when user fills address / zip
-  const lookupCoordinates = async (address, zip) => {
-    const fullQuery = [address, zip, 'India'].filter(Boolean).join(', ').trim();
-    if (fullQuery.length < 3) return;
-    try {
-      const geo = await geocodeAddress(fullQuery) || await geocodeAddress([address, zip].filter(Boolean).join(', '));
-      if (geo && geo.lat && geo.lng) {
-        setFormData((prev) => ({
-          ...prev,
-          latitude: geo.lat,
-          longitude: geo.lng
-        }));
-      }
-    } catch {
-      // silent fallback
-    }
-  };
 
   const resolveCityState = (address, zip) => {
     const text = [address, zip].filter(Boolean).join(' ').toLowerCase();
@@ -554,40 +533,28 @@ export default function StudioRegistrationModal({
                   </div>
                 </div>
 
-                {/* 4. Input Grid Row 3: Street address | ZIP code */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Street address
-                    </label>
-                    <AddressAutocomplete
-                      required
-                      value={formData.streetAddress}
-                      onChange={(value) => { setFormData((prev) => ({ ...prev, streetAddress: value })); lookupCoordinates(value, formData.zipCode); }}
-                      onPlaceSelect={(place) => { setFormData((prev) => ({ ...prev, streetAddress: place.address || prev.streetAddress, zipCode: place.zip ? String(place.zip).replace(/\D/g, '').slice(0, 10) : prev.zipCode, city: place.city || prev.city, state: place.state || prev.state, latitude: place.latitude, longitude: place.longitude })); setIsLocationPickerOpen(true); }}
-                      placeholder="Start typing your address..."
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      ZIP code
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.zipCode}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                        setFormData({ ...formData, zipCode: val });
-                        lookupCoordinates(formData.streetAddress, val);
-                      }}
-                      placeholder="e.g. 10012 or 90210"
-                      className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white"
-                    />
-                  </div>
-                </div>
+                {/* 4. Street address (Places Autocomplete) | ZIP | City | State + map pin */}
+                <StudioLocationFields
+                  required
+                  idPrefix="registration-location"
+                  value={{
+                    address: formData.streetAddress,
+                    zip: formData.zipCode,
+                    city: formData.city,
+                    state: formData.state,
+                    latitude: formData.latitude,
+                    longitude: formData.longitude,
+                  }}
+                  onChange={(patch) => setFormData((prev) => ({
+                    ...prev,
+                    ...(patch.address !== undefined ? { streetAddress: patch.address } : {}),
+                    ...(patch.zip !== undefined ? { zipCode: patch.zip } : {}),
+                    ...(patch.city !== undefined ? { city: patch.city } : {}),
+                    ...(patch.state !== undefined ? { state: patch.state } : {}),
+                    ...(patch.latitude !== undefined ? { latitude: patch.latitude } : {}),
+                    ...(patch.longitude !== undefined ? { longitude: patch.longitude } : {}),
+                  }))}
+                />
 
                 {/* 6. STUDIO IMAGE UPLOAD (WITH DRAG & DROP, EDIT, ZOOM IN/OUT) */}
                 <div className="space-y-1.5 pt-1">
@@ -699,17 +666,6 @@ export default function StudioRegistrationModal({
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-700">Shop location (optional)</span>
-                    <button type="button" onClick={() => setIsLocationPickerOpen((o) => !o)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-blue-700">{isLocationPickerOpen ? 'Hide map' : 'Select on map'}</button>
-                  </div>
-                  {isLocationPickerOpen && <StudioLocationPicker latitude={formData.latitude} longitude={formData.longitude} address={formData.streetAddress} zip={formData.zipCode} onConfirm={({ lat, lng }) => { setFormData((prev) => ({ ...prev, latitude: lat, longitude: lng })); setIsLocationPickerOpen(false); }} />}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <input type="number" step="any" aria-label="Latitude (optional)" value={formData.latitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, latitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Latitude (optional)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm" />
-                    <input type="number" step="any" aria-label="Longitude (optional)" value={formData.longitude ?? ''} onChange={(e) => setFormData((prev) => ({ ...prev, longitude: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Longitude (optional)" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm" />
-                  </div>
-                </div>
                 <div className="space-y-1.5 pt-1">
                   <label className="block text-xs font-semibold text-slate-700">Business documents for verification <span className="text-rose-500 font-bold">*</span></label>
                   <p className="text-[11px] text-slate-500">Upload at least 2 business documents. PDF or image, max 2 MB each.</p>

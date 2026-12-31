@@ -261,15 +261,15 @@ export function getStudioCoordinates(studio) {
  * Earth radius = 3958.8 miles
  */
 export function calculateDistanceMiles(lat1, lon1, lat2, lon2) {
-  if (lat1 === undefined || lat1 === null || lon1 === undefined || lon1 === null ||
-      lat2 === undefined || lat2 === null || lon2 === undefined || lon2 === null) {
+  const raw = [lat1, lon1, lat2, lon2];
+  // Missing/blank coordinates have no distance: never coerce '' to 0 and
+  // never invent a value for a studio whose location is not recorded.
+  if (raw.some((v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === ''))) {
     return null;
   }
-  const nLat1 = Number(lat1);
-  const nLon1 = Number(lon1);
-  const nLat2 = Number(lat2);
-  const nLon2 = Number(lon2);
-  if (isNaN(nLat1) || isNaN(nLon1) || isNaN(nLat2) || isNaN(nLon2)) return null;
+  const [nLat1, nLon1, nLat2, nLon2] = raw.map(Number);
+  if (![nLat1, nLon1, nLat2, nLon2].every(Number.isFinite)) return null;
+  if (Math.abs(nLat1) > 90 || Math.abs(nLat2) > 90 || Math.abs(nLon1) > 180 || Math.abs(nLon2) > 180) return null;
 
   const R = 3958.8; // Earth radius in miles
   const dLat = ((nLat2 - nLat1) * Math.PI) / 180;
@@ -281,10 +281,9 @@ export function calculateDistanceMiles(lat1, lon1, lat2, lon2) {
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const crowFlies = R * c;
-
-  // Real ground road factor: driving distance on roads is ~1.12x straight-line aerial chord
-  return crowFlies * 1.12;
+  // Straight-line (great-circle) distance only. No road/driving factor:
+  // territory spacing is a radius rule, so the haversine value is the rule.
+  return R * c;
 }
 
 export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
@@ -303,9 +302,6 @@ export function formatDistance(distanceMiles) {
   const miles = Number(distanceMiles);
   if (miles < 0.1) {
     return '< 0.1 mi away';
-  }
-  if (miles >= 100) {
-    return `${Math.round(miles)} mi away`;
   }
   return `${miles.toFixed(1)} mi away`;
 }

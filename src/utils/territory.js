@@ -51,7 +51,12 @@ export const computeTerritory = (studio, allStudios = [], spacingMiles, coordsBy
       }
     }
   }
-  const known = Boolean(studioCoords) && comparable > 0;
+  const otherCount = (allStudios || []).filter((o) => o && !(studio?.id && o.id === studio.id)).length;
+  // Known when this studio has coordinates and either some other studio can
+  // be compared, or there is no other studio to conflict with at all. If
+  // other studios exist but none has coordinates, spacing is unverifiable:
+  // pending, never a fake clear/conflict.
+  const known = Boolean(studioCoords) && (comparable > 0 || otherCount === 0);
   const hasConflict = known && !hasWaiver && minDistance !== null && minDistance < spacing;
   const verdict = hasWaiver ? 'waiver' : !known ? 'pending' : hasConflict ? 'conflict' : 'clear';
   const label = verdict === 'waiver' ? 'Territory waiver granted'
@@ -60,12 +65,14 @@ export const computeTerritory = (studio, allStudios = [], spacingMiles, coordsBy
     : 'Territory clear';
   const detail = verdict === 'waiver'
     ? (nearestStudio && minDistance !== null
-      ? `Pilot waiver active · ${minDistance.toFixed(2)} miles to ${nearestStudio.name}`
+      ? `Pilot waiver active · ${minDistance.toFixed(1)} miles to ${nearestStudio.name}`
       : 'Pilot waiver active · Territory exemption granted')
     : verdict === 'pending'
-      ? 'Location coordinates are not recorded yet, so spacing cannot be verified.'
+      ? (studioCoords
+        ? 'Nearby studios have no recorded coordinates yet, so spacing cannot be verified.'
+        : 'Location coordinates are not recorded yet, so spacing cannot be verified.')
       : nearestStudio && minDistance !== null
-        ? `${minDistance.toFixed(2)} miles to ${nearestStudio.name}`
+        ? `${minDistance.toFixed(1)} miles to ${nearestStudio.name}`
         : `No competing studios within ${spacing} miles`;
   return {
     verdict, label, detail, hasConflict, hasWaiver, known,

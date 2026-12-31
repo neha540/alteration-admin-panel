@@ -9,7 +9,7 @@ import { fallbackAddressSuggestions } from '../../utils/fallbackMap';
 // billing), the widget writes "Oops! Something went wrong." into the input
 // itself and blocks typing. With the service API, any Google failure is
 // silent: manual typing always works and OpenStreetMap suggestions take over.
-export default function AddressAutocomplete({ value, onChange, onPlaceSelect, placeholder, className, required }) {
+export default function AddressAutocomplete({ value, onChange, onPlaceSelect, placeholder, className, required, id }) {
   const callbackRef = useRef(onPlaceSelect);
   callbackRef.current = onPlaceSelect;
   const [suggestions, setSuggestions] = useState([]);
@@ -119,6 +119,7 @@ export default function AddressAutocomplete({ value, onChange, onPlaceSelect, pl
   return (
     <div className="relative">
       <input
+        id={id}
         type="text"
         required={required}
         value={value}

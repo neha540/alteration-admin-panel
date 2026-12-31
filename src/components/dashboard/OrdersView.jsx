@@ -511,6 +511,7 @@ export default function OrdersView() {
               fetchOrders();
             } catch (err) {
               console.warn('Failed to update studio details:', err);
+              throw err;
             }
           }}
         />

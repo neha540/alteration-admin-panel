@@ -424,8 +424,8 @@ export default function CustomersView() {
               await adminDataService.updateStudio(id, updates);
             } catch (err) {
               console.warn('Failed to update studio details:', err);
+              throw err;
             }
-            setActiveReviewStudio(null);
           }}
         />
       )}
