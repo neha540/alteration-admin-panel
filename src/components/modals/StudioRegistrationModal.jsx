@@ -144,6 +144,7 @@ export default function StudioRegistrationModal({
   const [imageError, setImageError] = useState('');
   const [documentsError, setDocumentsError] = useState('');
   const [aboutError, setAboutError] = useState('');
+  const [locationError, setLocationError] = useState('');
   const documentsInputRef = useRef(null);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
@@ -244,6 +245,7 @@ export default function StudioRegistrationModal({
     setImageError('');
     setDocumentsError('');
     setAboutError('');
+    setLocationError('');
     setIsSubmitting(false);
     setStep('details');
     onClose();
@@ -292,6 +294,16 @@ export default function StudioRegistrationModal({
   const handleProceedToPayment = (e) => {
     e.preventDefault();
     if (!formData.agreed) return;
+    const pinLat = Number(formData.latitude);
+    const pinLng = Number(formData.longitude);
+    if (formData.latitude === null || formData.latitude === undefined || formData.latitude === ''
+      || formData.longitude === null || formData.longitude === undefined || formData.longitude === ''
+      || !Number.isFinite(pinLat) || !Number.isFinite(pinLng)
+      || Math.abs(pinLat) > 90 || Math.abs(pinLng) > 180 || (pinLat === 0 && pinLng === 0)) {
+      setLocationError('Set the shop pin on the map before continuing - drag the pin, use current location, or select an address suggestion.');
+      return;
+    }
+    setLocationError('');
     const aboutWords = countWords(formData.about);
     if (aboutWords > ABOUT_WORD_LIMIT) {
       setAboutError(`About your studio must be ${ABOUT_WORD_LIMIT} words or fewer (currently ${aboutWords} words).`);
@@ -550,16 +562,20 @@ export default function StudioRegistrationModal({
                     latitude: formData.latitude,
                     longitude: formData.longitude,
                   }}
-                  onChange={(patch) => setFormData((prev) => ({
-                    ...prev,
-                    ...(patch.address !== undefined ? { streetAddress: patch.address } : {}),
-                    ...(patch.zip !== undefined ? { zipCode: patch.zip } : {}),
-                    ...(patch.city !== undefined ? { city: patch.city } : {}),
-                    ...(patch.state !== undefined ? { state: patch.state } : {}),
-                    ...(patch.latitude !== undefined ? { latitude: patch.latitude } : {}),
-                    ...(patch.longitude !== undefined ? { longitude: patch.longitude } : {}),
-                  }))}
+                  onChange={(patch) => {
+                    if (patch.latitude != null && patch.longitude != null) setLocationError('');
+                    setFormData((prev) => ({
+                      ...prev,
+                      ...(patch.address !== undefined ? { streetAddress: patch.address } : {}),
+                      ...(patch.zip !== undefined ? { zipCode: patch.zip } : {}),
+                      ...(patch.city !== undefined ? { city: patch.city } : {}),
+                      ...(patch.state !== undefined ? { state: patch.state } : {}),
+                      ...(patch.latitude !== undefined ? { latitude: patch.latitude } : {}),
+                      ...(patch.longitude !== undefined ? { longitude: patch.longitude } : {}),
+                    }));
+                  }}
                 />
+                {locationError && <p role="alert" className="text-xs font-medium text-rose-600">{locationError}</p>}
 
                 {/* 6. STUDIO IMAGE UPLOAD (WITH DRAG & DROP, EDIT, ZOOM IN/OUT) */}
                 <div className="space-y-1.5 pt-1">

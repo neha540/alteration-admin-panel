@@ -38,7 +38,8 @@ function fromNominatim(item) {
   return {
     lat: Number(item.lat), lng: Number(item.lon),
     city, area, state: a.state || '', pincode: a.postcode || '',
-    road: a.road || '', fullAddress: item.display_name || '',
+    road: a.road || '', street: [a.house_number, a.road].filter(Boolean).join(' '),
+    fullAddress: item.display_name || '',
     displayName: item.display_name || '',
   };
 }
@@ -54,7 +55,7 @@ export async function fallbackReverseGeocode(lat, lng) {
   if (!city) return null;
   return {
     lat, lng, city, area: d.locality && d.locality !== city ? d.locality : '',
-    state: d.principalSubdivision || '', pincode: d.postcode || '', road: '',
+    state: d.principalSubdivision || '', pincode: d.postcode || '', road: '', street: '',
     fullAddress: [d.locality, city, d.principalSubdivision, d.postcode].filter(Boolean).join(', '),
     displayName: city,
   };

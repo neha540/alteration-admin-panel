@@ -89,10 +89,11 @@ export default function StudioReviewModal({
     const { latitude, longitude } = locationForm;
     const hasLat = latitude !== null && latitude !== undefined && latitude !== '';
     const hasLng = longitude !== null && longitude !== undefined && longitude !== '';
-    if (hasLat !== hasLng
-      || (hasLat && (!Number.isFinite(Number(latitude)) || Math.abs(Number(latitude)) > 90))
-      || (hasLng && (!Number.isFinite(Number(longitude)) || Math.abs(Number(longitude)) > 180))) {
-      setLocationError('Latitude and longitude must both be set to valid values, or both left blank.');
+    if (!hasLat || !hasLng
+      || !Number.isFinite(Number(latitude)) || Math.abs(Number(latitude)) > 90
+      || !Number.isFinite(Number(longitude)) || Math.abs(Number(longitude)) > 180
+      || (Number(latitude) === 0 && Number(longitude) === 0)) {
+      setLocationError('Set the shop pin on the map before saving - drag the pin, use current location, or select an address suggestion.');
       return;
     }
     setLocationSaving(true);
@@ -594,6 +595,7 @@ export default function StudioReviewModal({
               {editingLocation ? (
                 <>
                   <StudioLocationFields
+                    required
                     idPrefix="edit-studio-location"
                     value={locationForm}
                     onChange={(patch) => setLocationForm((prev) => ({ ...prev, ...patch }))}

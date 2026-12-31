@@ -1,20 +1,20 @@
-import { useState } from 'react';
 import AddressAutocomplete from './AddressAutocomplete';
 import StudioLocationPicker from './StudioLocationPicker';
 
 // Shared studio location fields for every admin add/edit form (manual add /
 // registration and edit studio): Places Autocomplete on the address (Google
 // primary, OpenStreetMap suggestions only if Google fails), selecting a
-// suggestion fills address/city/state/ZIP + latitude/longitude and opens the
-// map, the pin is draggable for the exact spot, and "Use current location"
-// in the picker reverse-geocodes GPS into the fields.
+// suggestion fills address/city/state/ZIP + latitude/longitude, and the map
+// below is always shown with an always-draggable pin (no optional toggle).
+// With no address/coordinates the map opens on the current location and
+// reverse-geocodes the address fields; dragging the pin does the same.
+// Coordinates are required to submit (enforced by the parent forms).
 //
 // value: { address, zip, city, state, latitude, longitude }
 // onChange(patch): merge the patch into the parent form state.
 const inputClass = 'w-full border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:border-blue-600 bg-white';
 
 export default function StudioLocationFields({ value, onChange, required = false, idPrefix = 'studio-location' }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
   const { address = '', zip = '', city = '', state = '', latitude = null, longitude = null } = value || {};
 
   const handlePlaceSelect = (place) => {
@@ -27,7 +27,6 @@ export default function StudioLocationFields({ value, onChange, required = false
       latitude: place.latitude ?? latitude,
       longitude: place.longitude ?? longitude,
     });
-    setPickerOpen(true);
   };
 
   return (
@@ -95,36 +94,26 @@ export default function StudioLocationFields({ value, onChange, required = false
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-700">Shop location (optional)</span>
-          <button
-            type="button"
-            onClick={() => setPickerOpen((o) => !o)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-blue-700"
-          >
-            {pickerOpen ? 'Hide map' : 'Select on map'}
-          </button>
-        </div>
-        {pickerOpen && (
-          <StudioLocationPicker
-            latitude={latitude}
-            longitude={longitude}
-            address={address}
-            zip={zip}
-            onLocationChange={(patch) => onChange(patch)}
-            onConfirm={({ lat, lng }) => { onChange({ latitude: lat, longitude: lng }); setPickerOpen(false); }}
-          />
-        )}
+        <span className="block text-xs font-semibold text-slate-700">Shop location on map *</span>
+        <StudioLocationPicker
+          latitude={latitude}
+          longitude={longitude}
+          address={address}
+          zip={zip}
+          city={city}
+          state={state}
+          onLocationChange={(patch) => onChange(patch)}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <input
             type="number"
             step="any"
             min="-90"
             max="90"
-            aria-label="Latitude (optional)"
+            aria-label="Latitude"
             value={latitude ?? ''}
             onChange={(e) => onChange({ latitude: e.target.value === '' ? null : Number(e.target.value) })}
-            placeholder="Latitude (optional)"
+            placeholder="Latitude *"
             className={inputClass}
           />
           <input
@@ -132,10 +121,10 @@ export default function StudioLocationFields({ value, onChange, required = false
             step="any"
             min="-180"
             max="180"
-            aria-label="Longitude (optional)"
+            aria-label="Longitude"
             value={longitude ?? ''}
             onChange={(e) => onChange({ longitude: e.target.value === '' ? null : Number(e.target.value) })}
-            placeholder="Longitude (optional)"
+            placeholder="Longitude *"
             className={inputClass}
           />
         </div>

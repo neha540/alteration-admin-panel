@@ -55,8 +55,11 @@ export async function googleReverseGeocode(lat, lng) {
   const pincode = comp('postal_code');
   const area = comp('sublocality_level_1') || comp('sublocality') || comp('neighborhood') || city;
   const fullAddress = best.formatted_address || '';
+  const street = [comp('street_number'), comp('route')].filter(Boolean).join(' ')
+    || comp('premise') || comp('point_of_interest') || comp('neighborhood')
+    || comp('sublocality_level_1') || comp('sublocality') || '';
   return {
-    city, area, state, pincode, zip: pincode, road: comp('route'),
+    city, area, state, pincode, zip: pincode, road: comp('route'), street,
     address: fullAddress, fullAddress, latitude: lat, longitude: lng,
   };
 }
