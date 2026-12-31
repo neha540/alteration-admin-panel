@@ -11,7 +11,9 @@ import {
   Check,
   X,
   Compass,
-  Filter
+  Filter,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 
 import { adminDataService } from '../../services/adminDataService';
@@ -43,6 +45,61 @@ const studioPopupHtml = (st) => {
     + distance + '</div>';
 };
 
+
+// Group nearby studios into one small count bubble at low zoom so 800+
+// pins stay readable. Clustering is by on-screen distance (Web Mercator
+// pixels at the current zoom), so bubbles split apart as you zoom in and
+// every studio is its own small dot from zoom 15. The selected studio is
+// always pulled out as a single pin so it stays visible at any zoom.
+// A bubble's label is ONLY how many studios it contains.
+const CLUSTER_RADIUS_PX = 60;
+const SINGLE_PIN_ZOOM = 15;
+
+const projectToPixels = (lat, lng, zoom) => {
+  const worldSize = 256 * Math.pow(2, zoom);
+  const clampedLat = Math.max(-85, Math.min(85, lat));
+  const sinLat = Math.sin((clampedLat * Math.PI) / 180);
+  return {
+    x: ((lng + 180) / 360) * worldSize,
+    y: (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * worldSize,
+  };
+};
+
+const clusterStudios = (pinnedStudios, zoom, selectedId) => {
+  const makeCluster = (studios) => ({
+    id: studios.map((st) => st.id).join('-'),
+    studios,
+    count: studios.length,
+    lat: studios.reduce((sum, st) => sum + st.coords.lat, 0) / studios.length,
+    lng: studios.reduce((sum, st) => sum + st.coords.lng, 0) / studios.length,
+    hasConflict: studios.some((st) => st.hasConflict),
+  });
+  const selected = pinnedStudios.filter((st) => selectedId && st.id === selectedId);
+  const rest = pinnedStudios.filter((st) => !(selectedId && st.id === selectedId));
+  const clusters = selected.map((st) => makeCluster([st]));
+  if (zoom >= SINGLE_PIN_ZOOM) {
+    return clusters.concat(rest.map((st) => makeCluster([st])));
+  }
+  const points = rest.map((st) => ({ st, ...projectToPixels(st.coords.lat, st.coords.lng, zoom) }));
+  const used = new Array(points.length).fill(false);
+  for (let i = 0; i < points.length; i += 1) {
+    if (used[i]) continue;
+    used[i] = true;
+    const group = [points[i].st];
+    for (let j = i + 1; j < points.length; j += 1) {
+      if (used[j]) continue;
+      const dx = points[j].x - points[i].x;
+      const dy = points[j].y - points[i].y;
+      if (dx * dx + dy * dy <= CLUSTER_RADIUS_PX * CLUSTER_RADIUS_PX) {
+        used[j] = true;
+        group.push(points[j].st);
+      }
+    }
+    clusters.push(makeCluster(group));
+  }
+  return clusters;
+};
+
 export default function TerritoriesView({ networkSettings }) {
   const [zipInput, setZipInput] = useState('');
   const [zipError, setZipError] = useState('');
@@ -53,12 +110,25 @@ export default function TerritoriesView({ networkSettings }) {
   const [liveSettings, setLiveSettings] = useState(networkSettings || null);
   const [mapError, setMapError] = useState('');
   const [selectedStudio, setSelectedStudio] = useState(null);
+  // Default view: All cities, clustered by area (see clusterStudios).
+  const [mapZoom, setMapZoom] = useState(5);
+  // Spacing/conflict circles are hidden by default: they show for the
+  // selected or hovered studio, or for every conflict when toggled on.
+  const [showConflictCircles, setShowConflictCircles] = useState(false);
+  const [isMapExpanded, setIsMapExpanded] = useState(false);
 
   const mapContainerRef = useRef(null);
+  const mapWrapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
+  const hoverCircleRef = useRef(null);
+  const popupOpenRef = useRef(false);
+  // Only refit the view when the shown set changes (city/ZIP/data), never
+  // on zoom, selection or circle-toggle re-renders.
+  const lastFitKeyRef = useRef('');
   const [useFallbackMap, setUseFallbackMap] = useState(false);
   const fallbackMapRef = useRef(null);
+  const fallbackLayerRef = useRef(null);
   const infoWindowRef = useRef(null);
 
   // Opened studio details (map popup + highlighted row) close on an
@@ -66,12 +136,13 @@ export default function TerritoriesView({ networkSettings }) {
   useEffect(() => {
     if (!selectedStudio) return undefined;
     const closeDetails = () => {
+      popupOpenRef.current = false;
       if (infoWindowRef.current) infoWindowRef.current.close();
       if (fallbackMapRef.current) fallbackMapRef.current.closePopup();
       setSelectedStudio(null);
     };
     const onPointerDown = (event) => {
-      if (mapContainerRef.current && !mapContainerRef.current.contains(event.target)) {
+      if (mapWrapRef.current && !mapWrapRef.current.contains(event.target)) {
         closeDetails();
       }
     };
@@ -85,6 +156,42 @@ export default function TerritoriesView({ networkSettings }) {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [selectedStudio]);
+
+  // Full-page map: Esc closes it, page scroll locks behind it, and the
+  // map is told its new size (keeping centre/zoom) so tiles and pins
+  // fill the expanded area instead of a stale 360px box.
+  useEffect(() => {
+    if (!isMapExpanded) return undefined;
+    const onKeyDown = (event) => { if (event.key === 'Escape') setIsMapExpanded(false); };
+    document.addEventListener('keydown', onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMapExpanded]);
+
+  useEffect(() => {
+    const resizeMaps = () => {
+      if (fallbackMapRef.current) {
+        const center = fallbackMapRef.current.getCenter();
+        const zoom = fallbackMapRef.current.getZoom();
+        fallbackMapRef.current.invalidateSize({ pan: false });
+        fallbackMapRef.current.setView(center, zoom, { animate: false });
+      }
+      if (mapInstanceRef.current && window.google?.maps) {
+        const center = mapInstanceRef.current.getCenter();
+        const zoom = mapInstanceRef.current.getZoom();
+        window.google.maps.event.trigger(mapInstanceRef.current, 'resize');
+        if (center) mapInstanceRef.current.setCenter(center);
+        if (zoom) mapInstanceRef.current.setZoom(zoom);
+      }
+    };
+    const raf = requestAnimationFrame(resizeMaps);
+    const timer = setTimeout(resizeMaps, 120);
+    return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
+  }, [isMapExpanded]);
 
   // Sync settings
   useEffect(() => {
@@ -196,6 +303,26 @@ export default function TerritoriesView({ networkSettings }) {
     return result;
   }, [studiosWithTerritoryData, activeFilterPin, cityFilter]);
 
+  const cityCounts = useMemo(() => {
+    const counts = new Map();
+    studiosWithTerritoryData.forEach((s) => {
+      const city = normalizeCityName(s.city);
+      if (city) counts.set(city.toLowerCase(), (counts.get(city.toLowerCase()) || 0) + 1);
+    });
+    return counts;
+  }, [studiosWithTerritoryData]);
+
+  const pinnedStudios = useMemo(
+    () => filteredStudios.filter((st) => st.coords),
+    [filteredStudios]
+  );
+  const mapClusters = useMemo(
+    () => clusterStudios(pinnedStudios, mapZoom, selectedStudio?.id),
+    [pinnedStudios, mapZoom, selectedStudio]
+  );
+  // Identity of the shown set: refit only when this changes.
+  const fitKey = `${cityFilter}|${activeFilterPin}|${pinnedStudios.map((st) => st.id).join(',')}`;
+
   // Audit of conflicts across live approved studios
   const territoryAudit = useMemo(() => {
     const conflicts = [];
@@ -228,9 +355,11 @@ export default function TerritoriesView({ networkSettings }) {
     return () => window.removeEventListener('google-maps-auth-failure', onAuthFailure);
   }, []);
 
-  // Google Map (primary) with a pin for every filtered studio that has
-  // recorded coordinates; conflict studios get a red pin, others dark
-  // green, with the territory spacing circle around each.
+  // Google Map (primary). Nearby studios collapse into one small bubble
+  // labelled only with how many studios it holds; a lone studio is a
+  // small dot with no number. Clicking a bubble zooms into its studios.
+  // Spacing circles stay hidden unless toggled on (conflicts), or the
+  // studio is selected/hovered.
   useEffect(() => {
     if (useFallbackMap) return undefined;
     let cancelled = false;
@@ -239,83 +368,235 @@ export default function TerritoriesView({ networkSettings }) {
       if (!mapInstanceRef.current) {
         mapInstanceRef.current = new maps.Map(mapContainerRef.current, {
           center: { lat: PLATFORM_CENTER.lat, lng: PLATFORM_CENTER.lng },
-          zoom: 10, mapTypeControl: false, streetViewControl: false,
+          zoom: 5, minZoom: 3, maxZoom: 18,
+          mapTypeControl: false, streetViewControl: false,
+          zoomControl: false, fullscreenControl: false,
+          // Scroll/pinch zoom always works (no Ctrl+scroll barrier).
+          scrollwheel: true, gestureHandling: 'greedy', disableDoubleClickZoom: false,
+        });
+        const info = new maps.InfoWindow();
+        infoWindowRef.current = info;
+        info.addListener('closeclick', () => { popupOpenRef.current = false; });
+        mapInstanceRef.current.addListener('click', () => {
+          popupOpenRef.current = false;
+          info.close();
+          setSelectedStudio(null);
+        });
+        // Re-cluster at the settled zoom after any zoom/pan.
+        mapInstanceRef.current.addListener('idle', () => {
+          const zoom = mapInstanceRef.current?.getZoom();
+          if (zoom) setMapZoom((prev) => (prev === zoom ? prev : zoom));
         });
       }
       const map = mapInstanceRef.current;
+      const info = infoWindowRef.current;
       (markersLayerRef.current || []).forEach((m) => m.setMap(null));
       markersLayerRef.current = [];
-      const bounds = new maps.LatLngBounds();
-      const info = new maps.InfoWindow();
-      infoWindowRef.current = info;
-      map.addListener('click', () => { info.close(); setSelectedStudio(null); });
-      let pinnedCount = 0;
-      filteredStudios.forEach((st, idx) => {
-        if (!st.coords) return;
-        pinnedCount += 1;
-        const position = { lat: st.coords.lat, lng: st.coords.lng };
-        bounds.extend(position);
-        const marker = new maps.Marker({
-          map, position, title: st.name || 'Studio',
-          label: { text: String(idx + 1), color: '#FFFFFF', fontSize: '11px', fontWeight: 'bold' },
-          icon: { path: maps.SymbolPath.CIRCLE, scale: 13, fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 1, strokeColor: '#FFFFFF', strokeWeight: 2 },
-        });
+      if (hoverCircleRef.current) { hoverCircleRef.current.setMap(null); hoverCircleRef.current = null; }
+
+      const spacingRadius = activeSpacing * 1609.34;
+      const drawCircle = (st) => {
         const circle = new maps.Circle({
-          map, center: position, radius: activeSpacing * 1609.34,
-          strokeColor: st.hasConflict ? '#DC2626' : '#0E3F48', strokeOpacity: 0.5, strokeWeight: 1,
-          fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 0.06,
+          map, center: { lat: st.coords.lat, lng: st.coords.lng }, radius: spacingRadius,
+          strokeColor: st.hasConflict ? '#DC2626' : '#0E3F48', strokeOpacity: 0.55, strokeWeight: 1,
+          fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 0.06, zIndex: 1, clickable: false,
         });
-        marker.addListener('click', () => {
-          setSelectedStudio(st);
-          info.setContent(studioPopupHtml(st));
-          info.open(map, marker);
-        });
-        markersLayerRef.current.push(marker, circle);
+        markersLayerRef.current.push(circle);
+        return circle;
+      };
+
+      // Circles first (under the pins): all conflicts when toggled on,
+      // otherwise just the selected studio's.
+      pinnedStudios.forEach((st) => {
+        if ((showConflictCircles && st.hasConflict) || st.id === selectedStudio?.id) drawCircle(st);
       });
-      if (pinnedCount === 1) { map.setCenter(bounds.getCenter()); map.setZoom(14); }
-      else if (pinnedCount > 1) map.fitBounds(bounds, 48);
-      else if (activeFilterPin) {
-        const target = getCoordinatesFromPinOrText(activeFilterPin);
-        if (target && target.lat && target.lng) { map.setCenter({ lat: target.lat, lng: target.lng }); map.setZoom(12); }
+
+      let selectedMarker = null;
+      mapClusters.forEach((cluster) => {
+        const position = { lat: cluster.lat, lng: cluster.lng };
+        if (cluster.count === 1) {
+          const st = cluster.studios[0];
+          const isSelected = st.id === selectedStudio?.id;
+          const marker = new maps.Marker({
+            map, position, title: st.name || 'Studio', zIndex: isSelected ? 30 : 20,
+            icon: {
+              path: maps.SymbolPath.CIRCLE, scale: isSelected ? 9 : 7,
+              fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 1,
+              strokeColor: '#FFFFFF', strokeWeight: 2,
+            },
+          });
+          marker.addListener('click', () => {
+            setSelectedStudio(st);
+            popupOpenRef.current = true;
+            info.setContent(studioPopupHtml(st));
+            info.open(map, marker);
+          });
+          // Hover shows just this studio's spacing circle.
+          marker.addListener('mouseover', () => {
+            if (showConflictCircles && st.hasConflict) return;
+            if (st.id === selectedStudio?.id) return;
+            if (hoverCircleRef.current) hoverCircleRef.current.setMap(null);
+            hoverCircleRef.current = new maps.Circle({
+              map, center: position, radius: spacingRadius,
+              strokeColor: st.hasConflict ? '#DC2626' : '#0E3F48', strokeOpacity: 0.55, strokeWeight: 1,
+              fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 0.06, zIndex: 1, clickable: false,
+            });
+          });
+          marker.addListener('mouseout', () => {
+            if (hoverCircleRef.current) { hoverCircleRef.current.setMap(null); hoverCircleRef.current = null; }
+          });
+          if (isSelected) selectedMarker = marker;
+          markersLayerRef.current.push(marker);
+        } else {
+          const scale = cluster.count < 10 ? 11 : cluster.count < 100 ? 14 : 17;
+          const marker = new maps.Marker({
+            map, position, zIndex: 10,
+            title: `${cluster.count} studios — click to zoom in`,
+            label: { text: String(cluster.count), color: '#FFFFFF', fontSize: '11px', fontWeight: 'bold' },
+            icon: {
+              path: maps.SymbolPath.CIRCLE, scale,
+              fillColor: '#0E3F48', fillOpacity: 0.92,
+              // Red outline = at least one conflict inside this group.
+              strokeColor: cluster.hasConflict ? '#DC2626' : '#FFFFFF',
+              strokeWeight: cluster.hasConflict ? 3 : 2,
+            },
+          });
+          marker.addListener('click', () => {
+            const clusterBounds = new maps.LatLngBounds();
+            cluster.studios.forEach((st) => clusterBounds.extend({ lat: st.coords.lat, lng: st.coords.lng }));
+            const ne = clusterBounds.getNorthEast();
+            const sw = clusterBounds.getSouthWest();
+            const tiny = Math.abs(ne.lat() - sw.lat()) < 0.002 && Math.abs(ne.lng() - sw.lng()) < 0.002;
+            if (tiny) {
+              map.setCenter(position);
+              map.setZoom(Math.min(SINGLE_PIN_ZOOM + 1, (map.getZoom() || 5) + 3));
+            } else {
+              map.fitBounds(clusterBounds, 56);
+              // Never zoom past single pins or stay at the same level.
+              maps.event.addListenerOnce(map, 'idle', () => {
+                if ((map.getZoom() || 0) > SINGLE_PIN_ZOOM + 1) map.setZoom(SINGLE_PIN_ZOOM + 1);
+              });
+            }
+          });
+          markersLayerRef.current.push(marker);
+        }
+      });
+
+      // Keep an open popup attached after a zoom re-render.
+      if (popupOpenRef.current && selectedStudio && selectedMarker) {
+        info.setContent(studioPopupHtml(selectedStudio));
+        info.open(map, selectedMarker);
+      }
+
+      if (lastFitKeyRef.current !== fitKey) {
+        lastFitKeyRef.current = fitKey;
+        if (pinnedStudios.length === 1) {
+          map.setCenter({ lat: pinnedStudios[0].coords.lat, lng: pinnedStudios[0].coords.lng });
+          map.setZoom(SINGLE_PIN_ZOOM + 1);
+        } else if (pinnedStudios.length > 1) {
+          const bounds = new maps.LatLngBounds();
+          pinnedStudios.forEach((st) => bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }));
+          map.fitBounds(bounds, 48);
+        } else if (activeFilterPin) {
+          const target = getCoordinatesFromPinOrText(activeFilterPin);
+          if (target && target.lat && target.lng) { map.setCenter({ lat: target.lat, lng: target.lng }); map.setZoom(12); }
+        }
       }
       setMapError('');
     }).catch(() => { if (!cancelled) setUseFallbackMap(true); });
     return () => { cancelled = true; };
-  }, [useFallbackMap, filteredStudios, activeFilterPin, activeSpacing]);
+  }, [useFallbackMap, mapClusters, pinnedStudios, selectedStudio, showConflictCircles, activeFilterPin, activeSpacing, fitKey]);
 
-  // Fallback: previous Leaflet/OpenStreetMap map, only when Google fails.
+  // Fallback: Leaflet/OpenStreetMap, only when Google fails. Same
+  // clustering, small count bubbles, hidden-by-default circles.
   useEffect(() => {
-    if (!useFallbackMap) return;
+    if (!useFallbackMap) return undefined;
     let cancelled = false;
     loadLeaflet().then((L) => {
       if (cancelled || !mapContainerRef.current) return;
-      if (fallbackMapRef.current) { fallbackMapRef.current.remove(); fallbackMapRef.current = null; }
-      mapContainerRef.current.innerHTML = '';
-      const map = L.map(mapContainerRef.current).setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-      const bounds = [];
-      filteredStudios.forEach((st) => {
-        if (!st.coords) return;
-        const color = st.hasConflict ? '#DC2626' : '#0E3F48';
-        L.circleMarker([st.coords.lat, st.coords.lng], { radius: 11, color: '#FFFFFF', weight: 2, fillColor: color, fillOpacity: 1 })
-          .addTo(map)
-          .bindPopup(studioPopupHtml(st))
-          .on('click', () => setSelectedStudio(st));
-        L.circle([st.coords.lat, st.coords.lng], { radius: activeSpacing * 1609.34, color, weight: 1, fillColor: color, fillOpacity: 0.06 }).addTo(map);
-        bounds.push([st.coords.lat, st.coords.lng]);
-      });
-      if (bounds.length === 1) map.setView(bounds[0], 14);
-      else if (bounds.length > 1) map.fitBounds(bounds, { padding: [48, 48] });
-      else if (activeFilterPin) {
-        const target = getCoordinatesFromPinOrText(activeFilterPin);
-        if (target?.lat && target?.lng) map.setView([target.lat, target.lng], 12);
+      if (!fallbackMapRef.current) {
+        mapContainerRef.current.innerHTML = '';
+        const map = L.map(mapContainerRef.current, {
+          zoomControl: false, minZoom: 3, maxZoom: 18,
+          scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true,
+        }).setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+        fallbackLayerRef.current = L.layerGroup().addTo(map);
+        map.on('zoomend', () => setMapZoom((prev) => (prev === map.getZoom() ? prev : map.getZoom())));
+        map.on('click', () => { popupOpenRef.current = false; setSelectedStudio(null); });
+        fallbackMapRef.current = map;
+        lastFitKeyRef.current = '';
       }
-      fallbackMapRef.current = map;
+      const map = fallbackMapRef.current;
+      const layer = fallbackLayerRef.current;
+      layer.clearLayers();
+      if (hoverCircleRef.current) { hoverCircleRef.current = null; }
+
+      const spacingRadius = activeSpacing * 1609.34;
+      pinnedStudios.forEach((st) => {
+        if ((showConflictCircles && st.hasConflict) || st.id === selectedStudio?.id) {
+          L.circle([st.coords.lat, st.coords.lng], {
+            radius: spacingRadius, color: st.hasConflict ? '#DC2626' : '#0E3F48',
+            weight: 1, fillColor: st.hasConflict ? '#DC2626' : '#0E3F48', fillOpacity: 0.06, interactive: false,
+          }).addTo(layer);
+        }
+      });
+
+      mapClusters.forEach((cluster) => {
+        if (cluster.count === 1) {
+          const st = cluster.studios[0];
+          const color = st.hasConflict ? '#DC2626' : '#0E3F48';
+          const marker = L.circleMarker([st.coords.lat, st.coords.lng], {
+            radius: st.id === selectedStudio?.id ? 9 : 7,
+            color: '#FFFFFF', weight: 2, fillColor: color, fillOpacity: 1,
+          }).addTo(layer)
+            .bindPopup(studioPopupHtml(st))
+            .on('click', () => { popupOpenRef.current = true; setSelectedStudio(st); })
+            .on('mouseover', () => {
+              if ((showConflictCircles && st.hasConflict) || st.id === selectedStudio?.id) return;
+              hoverCircleRef.current = L.circle([st.coords.lat, st.coords.lng], {
+                radius: spacingRadius, color, weight: 1, fillColor: color, fillOpacity: 0.06, interactive: false,
+              }).addTo(layer);
+            })
+            .on('mouseout', () => {
+              if (hoverCircleRef.current) { layer.removeLayer(hoverCircleRef.current); hoverCircleRef.current = null; }
+            });
+          if (popupOpenRef.current && st.id === selectedStudio?.id) marker.openPopup();
+        } else {
+          const size = cluster.count < 10 ? 28 : cluster.count < 100 ? 34 : 40;
+          const ring = cluster.hasConflict ? 'border:3px solid #DC2626;' : 'border:2px solid #FFFFFF;';
+          L.marker([cluster.lat, cluster.lng], {
+            title: `${cluster.count} studios — click to zoom in`,
+            icon: L.divIcon({
+              className: '',
+              iconSize: [size, size],
+              html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:rgba(14,63,72,0.92);${ring}color:#FFFFFF;font:700 11px sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.35)">${cluster.count}</div>`,
+            }),
+          }).addTo(layer).on('click', () => {
+            const pts = cluster.studios.map((st) => [st.coords.lat, st.coords.lng]);
+            const clusterBounds = L.latLngBounds(pts);
+            const tiny = Math.abs(clusterBounds.getNorth() - clusterBounds.getSouth()) < 0.002
+              && Math.abs(clusterBounds.getEast() - clusterBounds.getWest()) < 0.002;
+            if (tiny) map.setView([cluster.lat, cluster.lng], Math.min(SINGLE_PIN_ZOOM + 1, map.getZoom() + 3));
+            else map.fitBounds(clusterBounds, { padding: [56, 56], maxZoom: SINGLE_PIN_ZOOM + 1 });
+          });
+        }
+      });
+
+      if (lastFitKeyRef.current !== fitKey) {
+        lastFitKeyRef.current = fitKey;
+        if (pinnedStudios.length === 1) map.setView([pinnedStudios[0].coords.lat, pinnedStudios[0].coords.lng], SINGLE_PIN_ZOOM + 1);
+        else if (pinnedStudios.length > 1) map.fitBounds(pinnedStudios.map((st) => [st.coords.lat, st.coords.lng]), { padding: [48, 48] });
+        else if (activeFilterPin) {
+          const target = getCoordinatesFromPinOrText(activeFilterPin);
+          if (target?.lat && target?.lng) map.setView([target.lat, target.lng], 12);
+        }
+      }
       setMapError('');
       setTimeout(() => map.invalidateSize(), 100);
     }).catch(() => { if (!cancelled) setMapError('Map could not load.'); });
     return () => { cancelled = true; };
-  }, [useFallbackMap, filteredStudios, activeFilterPin, activeSpacing]);
+  }, [useFallbackMap, mapClusters, pinnedStudios, selectedStudio, showConflictCircles, activeFilterPin, activeSpacing, fitKey]);
 
   // Handle ZIP/PIN territory check. Input is kept exactly as typed
   // (letters are never silently cleared); validation runs on check.
@@ -376,6 +657,8 @@ export default function TerritoriesView({ networkSettings }) {
   };
 
   const handleClearPinFilter = () => {
+    setSelectedStudio(null);
+    popupOpenRef.current = false;
     setZipInput('');
     setZipError('');
     setActiveFilterPin('');
@@ -385,23 +668,31 @@ export default function TerritoriesView({ networkSettings }) {
 
   // Map Recenter / Zoom Controls
   const handleZoom = (delta) => {
-    if (fallbackMapRef.current) { fallbackMapRef.current.setZoom(fallbackMapRef.current.getZoom() + delta); return; }
+    const clampZoom = (z) => Math.max(3, Math.min(18, z));
+    if (fallbackMapRef.current) { fallbackMapRef.current.setZoom(clampZoom(fallbackMapRef.current.getZoom() + delta)); return; }
     if (!mapInstanceRef.current) return;
-    mapInstanceRef.current.setZoom(mapInstanceRef.current.getZoom() + delta);
+    mapInstanceRef.current.setZoom(clampZoom((mapInstanceRef.current.getZoom() || 5) + delta));
   };
 
+  // Fit the studios currently shown (city/ZIP filter), not the whole network.
   const handleRecenter = () => {
     if (fallbackMapRef.current) {
-      const pts = studiosWithTerritoryData.filter((st) => st.coords).map((st) => [st.coords.lat, st.coords.lng]);
-      if (pts.length) fallbackMapRef.current.fitBounds(pts, { padding: [48, 48] });
-      else fallbackMapRef.current.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 10);
+      const pts = pinnedStudios.map((st) => [st.coords.lat, st.coords.lng]);
+      if (pts.length === 1) fallbackMapRef.current.setView(pts[0], SINGLE_PIN_ZOOM + 1);
+      else if (pts.length) fallbackMapRef.current.fitBounds(pts, { padding: [48, 48] });
+      else fallbackMapRef.current.setView([PLATFORM_CENTER.lat, PLATFORM_CENTER.lng], 5);
       return;
     }
     if (!mapInstanceRef.current || !window.google?.maps) return;
+    if (pinnedStudios.length === 1) {
+      mapInstanceRef.current.setCenter({ lat: pinnedStudios[0].coords.lat, lng: pinnedStudios[0].coords.lng });
+      mapInstanceRef.current.setZoom(SINGLE_PIN_ZOOM + 1);
+      return;
+    }
     const bounds = new window.google.maps.LatLngBounds();
-    studiosWithTerritoryData.forEach((st) => { if (st.coords) bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }); });
+    pinnedStudios.forEach((st) => bounds.extend({ lat: st.coords.lat, lng: st.coords.lng }));
     if (!bounds.isEmpty()) mapInstanceRef.current.fitBounds(bounds, 48);
-    else { mapInstanceRef.current.setCenter({ lat: PLATFORM_CENTER.lat, lng: PLATFORM_CENTER.lng }); mapInstanceRef.current.setZoom(10); }
+    else { mapInstanceRef.current.setCenter({ lat: PLATFORM_CENTER.lat, lng: PLATFORM_CENTER.lng }); mapInstanceRef.current.setZoom(5); }
   };
 
   return (
@@ -438,20 +729,30 @@ export default function TerritoriesView({ networkSettings }) {
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
                 {activeSpacing} miles minimum between publicly listed studios
+                {' · '}Numbered bubbles are studio groups — click one to zoom in
               </p>
             </div>
 
             {/* City Dropdown Filter */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1.5 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showConflictCircles}
+                  onChange={(e) => setShowConflictCircles(e.target.checked)}
+                  className="accent-[#DC2626] cursor-pointer"
+                />
+                <span>Conflict circles</span>
+              </label>
               <select
                 value={cityFilter}
                 disabled={Boolean(activeFilterPin)}
-                onChange={(e) => setCityFilter(e.target.value)}
+                onChange={(e) => { setCityFilter(e.target.value); setSelectedStudio(null); popupOpenRef.current = false; }}
                 className="min-w-[130px] px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-600 outline-none cursor-pointer disabled:bg-slate-50 disabled:opacity-60"
               >
-                <option value="all">All cities</option>
+                <option value="all">All cities (clustered)</option>
                 {availableCities.map(c => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>{c} ({cityCounts.get(c.toLowerCase()) || 0})</option>
                 ))}
               </select>
 
@@ -469,7 +770,12 @@ export default function TerritoriesView({ networkSettings }) {
           </div>
 
           {/* Interactive Google Map Container */}
-          <div className="relative w-full h-[360px] bg-slate-100 rounded-xl border border-slate-200/80 overflow-hidden shadow-2xs">
+          <div
+            ref={mapWrapRef}
+            className={isMapExpanded
+              ? 'fixed inset-0 z-[100] w-full h-[100dvh] bg-slate-100 overflow-hidden'
+              : 'relative w-full h-[360px] bg-slate-100 rounded-xl border border-slate-200/80 overflow-hidden shadow-2xs'}
+          >
             {/* Google Map with studio pins Container */}
             <div ref={mapContainerRef} className="w-full h-full" aria-label="Google Map with studio pins" />{mapError && <p role="alert" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-white border border-rose-200 text-rose-600 text-xs px-3 py-2 rounded-lg shadow">{mapError}</p>}
 
@@ -497,13 +803,13 @@ export default function TerritoriesView({ networkSettings }) {
                 <span>
                   {activeFilterPin
                     ? `ZIP/PIN filter: ${filteredStudios.length} studios`
-                    : `${filteredStudios.filter((s) => s.coords).length} pinned locations`}
+                    : `${pinnedStudios.length} pinned locations${mapClusters.length < pinnedStudios.length ? ` in ${mapClusters.length} groups` : ''}`}
                 </span>
               </span>
             </div>
 
             {/* Floating Map Zoom Controls (Top Right) */}
-            <div className="absolute top-3 right-3 z-10 flex flex-col bg-white rounded-lg border border-slate-200 shadow-md overflow-hidden">
+            <div className="absolute top-3 right-3 z-20 flex flex-col bg-white rounded-lg border border-slate-200 shadow-md overflow-hidden">
               <button 
                 type="button" 
                 onClick={() => handleZoom(1)} 
@@ -522,26 +828,49 @@ export default function TerritoriesView({ networkSettings }) {
                 <Minus className="w-3.5 h-3.5" />
               </button>
               <div className="h-[1px] bg-slate-200" />
-              <button 
-                type="button" 
-                onClick={handleRecenter} 
-                title="Fit all studios"
+              <button
+                type="button"
+                onClick={handleRecenter}
+                title="Fit shown studios"
                 className="p-2 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
               >
                 <Crosshair className="w-3.5 h-3.5" />
               </button>
+              <div className="h-[1px] bg-slate-200" />
+              <button
+                type="button"
+                onClick={() => setIsMapExpanded((prev) => !prev)}
+                title={isMapExpanded ? 'Close full-page map (Esc)' : 'Expand map to full page'}
+                aria-label={isMapExpanded ? 'Close full-page map' : 'Expand map to full page'}
+                className="p-2 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+              >
+                {isMapExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              </button>
             </div>
 
             {/* Bottom Map Legend */}
-            <div className="absolute bottom-3 left-3 z-10 flex items-center gap-3 text-[10px] text-slate-600 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs pointer-events-auto">
+            <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[calc(100%-24px)] text-[10px] text-slate-600 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs pointer-events-auto">
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-                <span className="font-medium">Approved / Clear</span>
+                <span className="w-5 h-5 rounded-full bg-[#0E3F48] text-white text-[9px] font-bold flex items-center justify-center">12</span>
+                <span className="font-medium">Group of studios — click to zoom in</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-red-200"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0E3F48]"></span>
+                <span className="font-medium">Studio (clear)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
                 <span className="font-medium">Conflict (&lt; {activeSpacing} mi)</span>
               </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-5 h-5 rounded-full bg-[#0E3F48] border-2 border-red-600"></span>
+                <span className="font-medium">Group contains a conflict</span>
+              </div>
+              <span className="font-medium text-slate-500">
+                {showConflictCircles
+                  ? `Circles: ${activeSpacing}-mile spacing around conflict studios`
+                  : 'Spacing circle shows on select/hover, or via Conflict circles'}
+              </span>
             </div>
           </div>
 
@@ -567,10 +896,10 @@ export default function TerritoriesView({ networkSettings }) {
                       setSelectedStudio(s);
                       if (!s.coords) return;
                       if (fallbackMapRef.current) {
-                        fallbackMapRef.current.setView([s.coords.lat, s.coords.lng], 14);
+                        fallbackMapRef.current.setView([s.coords.lat, s.coords.lng], SINGLE_PIN_ZOOM + 1);
                       } else if (mapInstanceRef.current) {
                         mapInstanceRef.current.panTo({ lat: s.coords.lat, lng: s.coords.lng });
-                        mapInstanceRef.current.setZoom(14);
+                        mapInstanceRef.current.setZoom(SINGLE_PIN_ZOOM + 1);
                       }
                     }}
                     title="Show this studio on the map"
