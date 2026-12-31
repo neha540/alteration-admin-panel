@@ -30,6 +30,7 @@ import ReviewsView from './dashboard/ReviewsView';
 import FaqsView from './dashboard/FaqsView';
 import ActivitySupportView from './dashboard/ActivitySupportView';
 import NetworkSettingsView from './dashboard/NetworkSettingsView';
+import AboutUsView from './dashboard/AboutUsView';
 
 import StudioReviewModal from './dashboard/StudioReviewModal';
 import StudioMembershipModal from './dashboard/StudioMembershipModal';
@@ -174,6 +175,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
     { key: 'faqs', label: 'FAQs & Help', icon: HelpCircle, breadcrumb: 'FAQs & Help' },
     { key: 'activity', label: 'Activity & support', icon: Clock, breadcrumb: 'Activity & support' },
     { key: 'settings', label: 'Network settings', icon: Settings, breadcrumb: 'Network settings' },
+    { key: 'about', label: 'About Us', icon: FileText, breadcrumb: 'About Us' },
   ];
 
   const currentItem = navItems.find((n) => n.key === activeNav) || navItems[0];
@@ -363,6 +365,7 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
           {activeNav === 'faqs' && <FaqsView networkSettings={networkSettings} />}
           {activeNav === 'activity' && <ActivitySupportView networkSettings={networkSettings} />}
           {activeNav === 'settings' && <NetworkSettingsView networkSettings={networkSettings} />}
+          {activeNav === 'about' && <AboutUsView />}
         </main>
 
         {/* Bottom Footer */}

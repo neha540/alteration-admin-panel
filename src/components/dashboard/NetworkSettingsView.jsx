@@ -41,8 +41,32 @@ export default function NetworkSettingsView() {
     };
   }, []);
 
+  const positiveError = (value, label) => {
+    if (value === '' || value === null || value === undefined) return `${label} is required.`;
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return `${label} must be greater than 0.`;
+    return '';
+  };
+  const fieldErrors = {
+    membershipFee: positiveError(membershipFee, 'Monthly membership fee'),
+    annualMembershipFee: positiveError(annualMembershipFee, 'Annual membership fee'),
+    discoveryRadius: positiveError(discoveryRadius, 'Discovery radius'),
+    studioSpacing: positiveError(studioSpacing, 'Minimum studio spacing'),
+    trialDays: (() => {
+      if (trialDays === '' || trialDays === null || trialDays === undefined) return 'Free trial days is required.';
+      const num = Number(trialDays);
+      if (!Number.isFinite(num) || num < 0 || num > 365) return 'Free trial days must be between 0 and 365.';
+      return '';
+    })()
+  };
+  const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
+
   const handleSave = async (e) => {
     e.preventDefault();
+    if (hasFieldErrors) {
+      setSaveError('Please fix the highlighted fields before saving.');
+      return;
+    }
     setIsSaving(true);
     setSaveError('');
     try {
@@ -127,10 +151,13 @@ export default function NetworkSettingsView() {
               type="number"
               value={membershipFee}
               onChange={(e) => setMembershipFee(e.target.value)}
+              min="0.01"
+              step="any"
               required
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+            {fieldErrors.membershipFee && <p className="text-[11px] text-rose-600 font-semibold mt-1.5">{fieldErrors.membershipFee}</p>}
             <p className="text-[11px] text-slate-500 mt-1.5">Charged by Stripe auto-debit every month after the free trial, until the studio cancels in the Stripe billing portal.</p>
           </div>
 
@@ -144,10 +171,12 @@ export default function NetworkSettingsView() {
               min="0"
               value={annualMembershipFee}
               onChange={(e) => setAnnualMembershipFee(e.target.value)}
+              step="any"
               required
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+            {fieldErrors.annualMembershipFee && <p className="text-[11px] text-rose-600 font-semibold mt-1.5">{fieldErrors.annualMembershipFee}</p>}
             <p className="text-[11px] text-slate-500 mt-1.5">Charged by Stripe for 12 months prepaid (pay for 10 months, get 12). Includes a custom studio website built and hosted for the prepaid year at no extra charge. No free trial on this plan.</p>
           </div>
 
@@ -166,6 +195,7 @@ export default function NetworkSettingsView() {
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+            {fieldErrors.trialDays && <p className="text-[11px] text-rose-600 font-semibold mt-1.5">{fieldErrors.trialDays}</p>}
             <p className="text-[11px] text-slate-500 mt-1.5">The studio adds its card upfront in Stripe Checkout, pays nothing during the trial, then the monthly membership fee is auto-debited when the trial ends. 0 = no trial (first payment at checkout). Applies to new trials.</p>
           </div>
 
@@ -178,10 +208,13 @@ export default function NetworkSettingsView() {
               type="number"
               value={discoveryRadius}
               onChange={(e) => setDiscoveryRadius(e.target.value)}
+              min="0.01"
+              step="any"
               required
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+            {fieldErrors.discoveryRadius && <p className="text-[11px] text-rose-600 font-semibold mt-1.5">{fieldErrors.discoveryRadius}</p>}
           </div>
 
           {/* Minimum studio spacing (miles) */}
@@ -193,10 +226,13 @@ export default function NetworkSettingsView() {
               type="number"
               value={studioSpacing}
               onChange={(e) => setStudioSpacing(e.target.value)}
+              min="0.01"
+              step="any"
               required
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+            {fieldErrors.studioSpacing && <p className="text-[11px] text-rose-600 font-semibold mt-1.5">{fieldErrors.studioSpacing}</p>}
           </div>
 
           {/* Support email */}
@@ -219,7 +255,7 @@ export default function NetworkSettingsView() {
         <div className="pt-5 border-t border-slate-100 flex justify-end">
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || hasFieldErrors}
             className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] active:bg-[#0A2E35] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSaving ? (

@@ -604,7 +604,12 @@ export const adminDataService = {
         localStorage.getItem('alteration_admin_network_settings') || '{}'
       ) || {};
     } catch (e) { }
-    const payload = { ...cachedSettings, ...(settings || {}) };
+    // Only carry city-launch flags from cache; resending every cached field
+    // would re-submit stale values (e.g. old fees) on partial saves.
+    const payload = {};
+    if (cachedSettings.cityLaunch !== undefined) payload.cityLaunch = cachedSettings.cityLaunch;
+    if (cachedSettings.launchedCities !== undefined) payload.launchedCities = cachedSettings.launchedCities;
+    Object.assign(payload, settings || {});
     delete payload._offlineSaved;
     settings = payload;
     try {
