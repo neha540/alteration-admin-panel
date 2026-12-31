@@ -144,12 +144,15 @@ export default function StudiosView({ networkSettings }) {
 
   useEffect(() => {
     let outcome = null;
+    let returnSessionId = null;
     try {
       const params = new URLSearchParams(window.location.search);
       const payment = params.get('payment');
+      returnSessionId = params.get('session_id');
       if (payment === 'success' || payment === 'cancel') outcome = payment;
       if (outcome) {
         params.delete('payment');
+        params.delete('session_id');
         const query = params.toString();
         window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
       }
@@ -163,7 +166,15 @@ export default function StudiosView({ networkSettings }) {
     }
     setResumeError('');
     setPaymentReturn(outcome);
-    fetchStudios();
+    // Verify the Checkout session with the backend (Stripe retrieve) so
+    // the trial is marked even if the webhook was missed, then refresh.
+    if (outcome === 'success' && returnSessionId) {
+      adminDataService.confirmMembershipCheckout(returnSessionId)
+        .catch(() => { })
+        .finally(() => fetchStudios());
+    } else {
+      fetchStudios();
+    }
   }, []);
 
   const handleResumeCardSetup = async () => {
@@ -264,7 +275,7 @@ export default function StudiosView({ networkSettings }) {
         const info = membershipStatusInfo(s);
         const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         const cancelNote = info.cancelAtPeriodEnd ? ' - cancels at period end' : '';
-        if (info.status === 'trialing') return `Trialing${info.trialEnd ? ` (trial ends ${fmt(info.trialEnd)})` : ''}${cancelNote}`;
+        if (info.status === 'trialing') return `Trialing (card added) - free trial active${info.trialEnd ? ` until ${fmt(info.trialEnd)}` : ''}${cancelNote}`;
         if (info.status === 'past_due') return 'Past due (basic)';
         if (info.status === 'canceled') return 'Canceled (basic)';
         if (info.status === 'expired') return `Expired (basic)${info.periodEnd ? ` - ${fmt(info.periodEnd)}` : ''}`;
@@ -661,7 +672,7 @@ export default function StudiosView({ networkSettings }) {
                 <th className="py-3 px-6">Location</th>
                 <th className="py-3 px-6">Review status</th>
                 <th className="py-3 px-6">Membership</th>
-                <th className="py-3 px-6">Free website</th>
+                <th className="py-3 px-6">Plan</th>
                 <th className="py-3 px-6">Listing</th>
                 <th className="py-3 px-6 text-right">Actions</th>
               </tr>
@@ -805,7 +816,7 @@ export default function StudiosView({ networkSettings }) {
                       {(s.websiteOfferAccepted || s.selectedPlan === 'annual_website') ? (
                         <div className="space-y-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200/80">
-                            Annual + free website
+                            Annual plan
                           </span>
                           <select
                             value={s.websiteStatus || 'requested'}

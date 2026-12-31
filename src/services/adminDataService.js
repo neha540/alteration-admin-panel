@@ -268,6 +268,22 @@ export const adminDataService = {
     return { ...data, url };
   },
 
+  // Stripe return: backend verifies the Checkout session with Stripe and
+  // marks the trial/membership (webhook alone must not be the only path).
+  async confirmMembershipCheckout(sessionId) {
+    if (!sessionId) return null;
+    const res = await fetch(`${API_BASE_URL}/payments/checkout/membership/confirm`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ sessionId })
+    });
+    const data = await readJsonSafe(res);
+    if (!res.ok || data?.success === false) {
+      throw paymentError(data, res, 'Membership checkout could not be confirmed. Please try again.');
+    }
+    return data;
+  },
+
   async preloadCityStudios(csv) {
     const res = await fetch(`${API_BASE_URL}/admin/studios/preload`, {
       method: 'POST',

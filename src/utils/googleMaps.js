@@ -62,14 +62,31 @@ export async function googleReverseGeocode(lat, lng) {
 }
 
 export function parsePlace(place) {
-  if (!place?.geometry?.location) return null;
-  const comp = (type) => place.address_components?.find((c) => c.types.includes(type))?.long_name || '';
+  // Places API (New) Place: formattedAddress / addressComponents
+  // (longText) / location (LatLng). Legacy PlacesService result:
+  // formatted_address / address_components (long_name) / geometry.location.
+  const location = place?.location || place?.geometry?.location;
+  if (!location) return null;
+  const lat = typeof location.lat === 'function' ? location.lat() : Number(location.lat);
+  const lng = typeof location.lng === 'function' ? location.lng() : Number(location.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const components = place.addressComponents || place.address_components || [];
+  const comp = (type) => {
+    const found = components.find((c) => (c.types || []).includes(type));
+    return found?.longText || found?.long_name || '';
+  };
+  const street = [comp('street_number'), comp('route')].filter(Boolean).join(' ');
+  const city = comp('locality') || comp('postal_town') || comp('sublocality_level_1')
+    || comp('sublocality') || comp('administrative_area_level_3')
+    || comp('administrative_area_level_2') || '';
   return {
-    address: place.formatted_address || place.name || '',
-    city: comp('locality') || comp('postal_town') || comp('sublocality_level_1') || comp('administrative_area_level_2') || '',
+    address: place.formattedAddress || place.formatted_address || place.displayName || place.name || street,
+    street,
+    city,
     state: comp('administrative_area_level_1'),
     zip: comp('postal_code'),
-    latitude: place.geometry.location.lat(),
-    longitude: place.geometry.location.lng(),
+    country: comp('country'),
+    latitude: lat,
+    longitude: lng,
   };
 }

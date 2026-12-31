@@ -81,13 +81,39 @@ export async function fallbackGeocodeAddress(query) {
   };
 }
 
-// Address suggestions while typing (fallback for Google Places).
+// Address suggestions while typing (fallback only when Google Places
+// fails, e.g. key/billing/API not enabled). Photon first: it is built for
+// type-ahead and answers far faster than Nominatim, whose usage policy
+// (max 1 request/second) made suggestions feel slow. No country
+// restriction either way, so Indian and US addresses both suggest.
 export async function fallbackAddressSuggestions(query) {
   const clean = String(query || '').trim();
-  if (clean.length < 3) return [];
+  if (clean.length < 2) return [];
+  try {
+    const photon = await fetchJson(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(clean)}&limit=6&lang=en`, 4000);
+    const seen = new Set();
+    const results = (photon?.features || []).map((f) => {
+      const [lng, lat] = f.geometry?.coordinates || [];
+      const props = f.properties || {};
+      const street = [props.housenumber, props.street].filter(Boolean).join(' ');
+      const city = props.city || props.county || props.state || '';
+      const address = [props.name, street, props.district, city, props.state, props.postcode, props.country]
+        .filter(Boolean).join(', ');
+      return {
+        address, street, city, state: props.state || '', zip: props.postcode || '',
+        country: props.country || '', latitude: Number(lat), longitude: Number(lng),
+      };
+    }).filter((r) => {
+      if (!r.address || !Number.isFinite(r.latitude) || seen.has(r.address)) return false;
+      seen.add(r.address);
+      return true;
+    });
+    if (results.length) return results.slice(0, 5);
+  } catch { /* fall through to Nominatim */ }
   const data = await fetchJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(clean)}&limit=5&addressdetails=1`);
   return (Array.isArray(data) ? data : []).map((item) => {
     const r = fromNominatim(item);
-    return { address: r.fullAddress, city: r.city, state: r.state, zip: r.pincode, latitude: r.lat, longitude: r.lng };
+    return { address: r.fullAddress, street: r.road, city: r.city, state: r.state, zip: r.pincode, latitude: r.lat, longitude: r.lng };
   });
 }

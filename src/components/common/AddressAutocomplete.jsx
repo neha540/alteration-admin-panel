@@ -1,77 +1,203 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { loadGoogleMaps, parsePlace } from '../../utils/googleMaps';
 import { fallbackAddressSuggestions } from '../../utils/fallbackMap';
 
-// Address input with Google Places suggestions while typing (primary).
-// Suggestions are fetched programmatically (AutocompleteService) and shown
-// in our own dropdown. The Google Places *widget* is deliberately NOT used:
-// when the API key is rejected (referrer restriction / API not enabled /
-// billing), the widget writes "Oops! Something went wrong." into the input
-// itself and blocks typing. With the service API, any Google failure is
-// silent: manual typing always works and OpenStreetMap suggestions take over.
-export default function AddressAutocomplete({ value, onChange, onPlaceSelect, placeholder, className, required, id }) {
+// Address input with Google Places API (New) suggestions while typing:
+// AutocompleteSuggestion + a session token, fetched programmatically and
+// shown in our own dropdown (the Google widget is deliberately NOT used:
+// when the key is rejected it writes an error into the input itself).
+//
+// Accuracy/speed rules:
+// - 180ms debounce, suggestions from 2 characters.
+// - No country restriction and no address-only type filter: a locality
+//   such as "Patrapali, Raigarh" must suggest just like a US street
+//   address. (The old legacy call used types:['address'], which filtered
+//   villages/areas out and returned ZERO_RESULTS with no fallback.)
+// - Location bias only when a position is already available (granted
+//   geolocation permission or biasLat/biasLng props); never a restriction.
+// - Typing before Google finishes loading waits for it instead of dropping
+//   straight to the slow Nominatim fallback; fallback (Photon/Nominatim)
+//   is used only when Google actually fails (key/billing/API disabled).
+// - Dropdown is portalled to <body> at z-[200] so modal overflow/stacking
+//   can never clip or bury it; full keyboard selection.
+export default function AddressAutocomplete({
+  value, onChange, onPlaceSelect, placeholder, className, required,
+  types, autoFocus = false, id, biasLat, biasLng,
+}) {
   const callbackRef = useRef(onPlaceSelect);
   callbackRef.current = onPlaceSelect;
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
+  const [rect, setRect] = useState(null);
+  const inputRef = useRef(null);
   const timerRef = useRef(null);
-  const serviceRef = useRef(null);
-  const detailsRef = useRef(null);
+  const placesRef = useRef(null); // { AutocompleteSuggestion, AutocompleteSessionToken, legacyService, legacyDetails }
+  const placesPromiseRef = useRef(null);
   const tokenRef = useRef(null);
   const failedRef = useRef(false);
   const requestRef = useRef(0);
+  const biasRef = useRef(null);
 
-  const markGoogleFailed = () => {
-    failedRef.current = true;
+  const newSessionToken = () => {
+    const Token = placesRef.current?.AutocompleteSessionToken
+      || window.google?.maps?.places?.AutocompleteSessionToken;
+    tokenRef.current = Token ? new Token() : null;
+  };
+
+  const ensurePlaces = () => {
+    if (placesRef.current) return Promise.resolve(placesRef.current);
+    if (!placesPromiseRef.current) {
+      placesPromiseRef.current = (async () => {
+        const maps = await loadGoogleMaps();
+        let places = maps.places || {};
+        if (typeof maps.importLibrary === 'function') {
+          try { places = { ...places, ...(await maps.importLibrary('places')) }; } catch { /* legacy below */ }
+        }
+        placesRef.current = {
+          AutocompleteSuggestion: places.AutocompleteSuggestion || null,
+          AutocompleteSessionToken: places.AutocompleteSessionToken || null,
+          legacyService: places.AutocompleteService ? new places.AutocompleteService() : null,
+          legacyDetails: places.PlacesService ? new places.PlacesService(document.createElement('div')) : null,
+        };
+        if (!placesRef.current.AutocompleteSuggestion && !placesRef.current.legacyService) {
+          throw new Error('Places library unavailable');
+        }
+        newSessionToken();
+        return placesRef.current;
+      })().catch((err) => {
+        placesPromiseRef.current = null;
+        failedRef.current = true;
+        throw err;
+      });
+    }
+    return placesPromiseRef.current;
   };
 
   useEffect(() => {
     let cancelled = false;
-    const onAuthFailure = () => { if (!cancelled) markGoogleFailed(); };
+    const onAuthFailure = () => { if (!cancelled) failedRef.current = true; };
     window.addEventListener('google-maps-auth-failure', onAuthFailure);
-    loadGoogleMaps().then((maps) => {
-      if (cancelled) return;
-      serviceRef.current = new maps.places.AutocompleteService();
-      detailsRef.current = new maps.places.PlacesService(document.createElement('div'));
-      tokenRef.current = new maps.places.AutocompleteSessionToken();
-    }).catch(() => { if (!cancelled) markGoogleFailed(); });
+    ensurePlaces().catch(() => { });
+    // Location bias only if permission was already granted (no prompt).
+    if (navigator.permissions?.query && navigator.geolocation) {
+      navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+        if (status.state === 'granted') {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => { biasRef.current = { lat: pos.coords.latitude, lng: pos.coords.longitude }; },
+            () => { }, { timeout: 4000, maximumAge: 300000 },
+          );
+        }
+      }).catch(() => { });
+    }
     return () => {
       cancelled = true;
       window.removeEventListener('google-maps-auth-failure', onAuthFailure);
       clearTimeout(timerRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const updateRect = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setRect({ left: r.left, top: r.bottom + 4, width: r.width });
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    updateRect();
+    window.addEventListener('scroll', updateRect, true);
+    window.addEventListener('resize', updateRect);
+    return () => {
+      window.removeEventListener('scroll', updateRect, true);
+      window.removeEventListener('resize', updateRect);
+    };
+  }, [open, suggestions.length]);
+
+  const showSuggestions = (list) => {
+    setSuggestions(list);
+    setHighlight(list.length ? 0 : -1);
+    setOpen(list.length > 0);
+    if (list.length) updateRect();
+  };
 
   const fetchFallback = async (text, requestId) => {
     try {
       const results = await fallbackAddressSuggestions(text);
       if (requestRef.current !== requestId) return;
-      setSuggestions(results.map((s) => ({ ...s, label: s.address, source: 'fallback' })));
-      setOpen(results.length > 0);
+      showSuggestions(results.map((s) => ({ ...s, label: s.address, source: 'fallback' })));
     } catch {
-      if (requestRef.current === requestId) setSuggestions([]);
+      if (requestRef.current === requestId) showSuggestions([]);
+    } finally {
+      if (requestRef.current === requestId) setLoading(false);
     }
   };
 
-  const fetchSuggestions = (text) => {
+  const fetchSuggestions = async (text) => {
     const requestId = ++requestRef.current;
-    if (text.trim().length < 3) { setSuggestions([]); setOpen(false); return; }
-    if (failedRef.current || !serviceRef.current) { fetchFallback(text, requestId); return; }
-    serviceRef.current.getPlacePredictions(
-      { input: text, types: ['address'], sessionToken: tokenRef.current || undefined },
+    if (text.trim().length < 2) { showSuggestions([]); setLoading(false); return; }
+    setLoading(true);
+    let places = null;
+    if (!failedRef.current) {
+      try { places = await ensurePlaces(); } catch { places = null; }
+    }
+    if (requestRef.current !== requestId) return;
+    if (!places) { fetchFallback(text, requestId); return; }
+
+    const bias = (Number.isFinite(Number(biasLat)) && Number.isFinite(Number(biasLng)) && biasLat != null && biasLng != null)
+      ? { lat: Number(biasLat), lng: Number(biasLng) }
+      : biasRef.current;
+
+    if (places.AutocompleteSuggestion) {
+      try {
+        const request = {
+          input: text,
+          sessionToken: tokenRef.current || undefined,
+          language: 'en',
+          // No includedRegionCodes / country restriction on purpose.
+          ...(bias ? { locationBias: { center: bias, radius: 50000 } } : {}),
+        };
+        const { suggestions: results } =
+          await places.AutocompleteSuggestion.fetchAutocompleteSuggestions(request);
+        if (requestRef.current !== requestId) return;
+        const list = (results || [])
+          .map((s) => s.placePrediction)
+          .filter(Boolean)
+          .map((p) => ({
+            label: p.text?.toString() || p.mainText?.toString() || '',
+            placeId: p.placeId,
+            prediction: p,
+            source: 'google',
+          }))
+          .filter((s) => s.label);
+        setLoading(false);
+        if (list.length) showSuggestions(list);
+        else fetchFallback(text, requestId); // e.g. a place Google has no match for
+        return;
+      } catch {
+        if (requestRef.current !== requestId) return;
+        failedRef.current = true;
+        fetchFallback(text, requestId);
+        return;
+      }
+    }
+
+    // Legacy fallback for environments without Places API (New) classes.
+    places.legacyService.getPlacePredictions(
+      { input: text, sessionToken: tokenRef.current || undefined },
       (predictions, status) => {
         if (requestRef.current !== requestId) return;
+        setLoading(false);
         if (status === 'OK' && predictions?.length) {
-          setSuggestions(predictions.map((p) => ({ label: p.description, placeId: p.place_id, source: 'google' })));
-          setOpen(true);
+          showSuggestions(predictions.map((p) => ({ label: p.description, placeId: p.place_id, source: 'google-legacy' })));
         } else if (status === 'ZERO_RESULTS') {
-          setSuggestions([]);
-          setOpen(false);
+          fetchFallback(text, requestId);
         } else {
-          // REQUEST_DENIED / OVER_QUERY_LIMIT / INVALID_REQUEST etc:
-          // key or API problem. Never show Google's error in the field;
-          // switch to fallback suggestions for this and later typing.
-          markGoogleFailed();
+          failedRef.current = true;
           fetchFallback(text, requestId);
         }
       },
@@ -81,71 +207,129 @@ export default function AddressAutocomplete({ value, onChange, onPlaceSelect, pl
   const handleChange = (text) => {
     onChange(text);
     clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => fetchSuggestions(text), 300);
+    if (text.trim().length < 2) { requestRef.current += 1; showSuggestions([]); setLoading(false); return; }
+    setLoading(true);
+    timerRef.current = setTimeout(() => fetchSuggestions(text), 180);
   };
 
-  const handleSelect = (suggestion) => {
-    setSuggestions([]);
+  const handleSelect = async (suggestion) => {
+    if (!suggestion) return;
+    showSuggestions([]);
     setOpen(false);
-    if (suggestion.source !== 'google' || !detailsRef.current) {
+    if (suggestion.source === 'fallback') {
       onChange(suggestion.address || suggestion.label);
       callbackRef.current?.(suggestion);
       return;
     }
-    detailsRef.current.getDetails(
-      {
-        placeId: suggestion.placeId,
-        fields: ['formatted_address', 'address_components', 'geometry', 'name'],
-        sessionToken: tokenRef.current || undefined,
-      },
-      (place, status) => {
-        // Session ends after a details call; start a fresh one.
-        if (window.google?.maps?.places) {
-          tokenRef.current = new window.google.maps.places.AutocompleteSessionToken();
-        }
-        const parsed = status === 'OK' ? parsePlace(place) : null;
+    setLoading(true);
+    try {
+      if (suggestion.prediction?.toPlace) {
+        const place = suggestion.prediction.toPlace();
+        await place.fetchFields({
+          fields: ['formattedAddress', 'addressComponents', 'location', 'displayName'],
+        });
+        newSessionToken(); // session ends after the details fetch
+        const parsed = parsePlace(place);
         if (parsed) {
           onChange(parsed.address);
           callbackRef.current?.(parsed);
-        } else {
-          // Details failed: keep the chosen text, manual entry still works.
-          onChange(suggestion.label);
-          if (status !== 'OK') markGoogleFailed();
+          return;
         }
-      },
-    );
+      }
+      if (suggestion.source === 'google-legacy' && placesRef.current?.legacyDetails) {
+        const parsed = await new Promise((resolve) => {
+          placesRef.current.legacyDetails.getDetails(
+            {
+              placeId: suggestion.placeId,
+              fields: ['formatted_address', 'address_components', 'geometry', 'name'],
+              sessionToken: tokenRef.current || undefined,
+            },
+            (place, status) => resolve(status === 'OK' ? parsePlace(place) : null),
+          );
+        });
+        newSessionToken();
+        if (parsed) {
+          onChange(parsed.address);
+          callbackRef.current?.(parsed);
+          return;
+        }
+      }
+      onChange(suggestion.label);
+    } catch {
+      failedRef.current = true;
+      onChange(suggestion.label);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'ArrowDown' && suggestions.length) {
+      e.preventDefault();
+      setOpen(true);
+      setHighlight((h) => Math.min(h + 1, suggestions.length - 1));
+    } else if (e.key === 'ArrowUp' && suggestions.length) {
+      e.preventDefault();
+      setHighlight((h) => Math.max(h - 1, 0));
+    } else if (e.key === 'Enter' && open && highlight >= 0 && suggestions[highlight]) {
+      e.preventDefault();
+      handleSelect(suggestions[highlight]);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  };
+
+  const listboxId = id ? `${id}-suggestions` : undefined;
 
   return (
     <div className="relative">
       <input
+        ref={inputRef}
         id={id}
         type="text"
         required={required}
+        autoFocus={autoFocus}
         value={value}
         onChange={(e) => handleChange(e.target.value)}
-        onFocus={() => { if (suggestions.length > 0) setOpen(true); }}
+        onFocus={() => { if (suggestions.length > 0) { setOpen(true); updateRect(); } }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+        onKeyDown={handleKeyDown}
         placeholder={placeholder}
         autoComplete="off"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listboxId}
+        aria-activedescendant={open && highlight >= 0 && listboxId ? `${listboxId}-${highlight}` : undefined}
         className={className}
       />
-      {open && suggestions.length > 0 && (
-        <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+      {loading && (
+        <span
+          aria-label="Loading address suggestions"
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600"
+        />
+      )}
+      {open && suggestions.length > 0 && rect && createPortal(
+        <ul
+          id={listboxId}
+          role="listbox"
+          style={{ position: 'fixed', left: rect.left, top: rect.top, width: rect.width }}
+          className="z-[200] max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg"
+        >
           {suggestions.map((s, i) => (
-            <li key={s.placeId || i}>
+            <li key={s.placeId || `${s.label}-${i}`} id={listboxId ? `${listboxId}-${i}` : undefined} role="option" aria-selected={i === highlight}>
               <button
                 type="button"
-                className="block w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50"
+                className={`block w-full px-3 py-2 text-left text-xs text-slate-700 ${i === highlight ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
                 onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setHighlight(i)}
                 onClick={() => handleSelect(s)}
               >
                 {s.label}
               </button>
             </li>
           ))}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );
