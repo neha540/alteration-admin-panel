@@ -76,7 +76,14 @@ function analyzePreloadCsv(csv) {
     return entry;
   }).filter((entry) => Object.values(entry).some(Boolean));
   const splitCity = (value) => String(value || '').split(',')[0].trim();
-  const cities = [...new Set(entries.map((entry) => splitCity(entry.city)).filter(Boolean))];
+  // One-city check is case-insensitive and ignores a state/country
+  // suffix ("London, United Kingdom" / "london"), matching the backend.
+  const cityByKey = new Map();
+  for (const entry of entries) {
+    const city = splitCity(entry.city);
+    if (city && !cityByKey.has(city.toLowerCase())) cityByKey.set(city.toLowerCase(), city);
+  }
+  const cities = [...cityByKey.values()];
   const noEmailCount = entries.filter((entry) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(entry.email || '').trim())).length;
   let problem = '';
   const badPhoneRow = entries.findIndex((entry) => phoneDigitCount(entry.phone) > PHONE_MAX_DIGITS);
@@ -938,12 +945,12 @@ export default function StudiosView({ networkSettings }) {
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <h2 id="preload-city-title" className="text-lg font-bold text-slate-900">Preload a city</h2>
-                <p className="mt-1 text-xs text-slate-500">Import up to 20 businesses for one city. Only Business name and City are required - whichever other columns the CSV has will be used, the rest stay blank.</p>
+                <p className="mt-1 text-xs text-slate-500">Import up to 20 businesses for one city. Only Business name and City are required - whichever other columns the CSV has will be used, the rest stay blank. City may be written as "London, United Kingdom" or "Toronto, ON"; the country comes from the Country column or the city suffix.</p>
               </div>
               <button type="button" onClick={closePreloadModal} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 cursor-pointer" aria-label="Close" title="Close"><X className="h-6 w-6" /></button>
             </div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-semibold text-slate-700" htmlFor="city-preload-csv">CSV headers (any order, extra columns are ignored): City, Business name, Category / specialty, Address, Phone, Website, Email, image</label>
+              <label className="block text-xs font-semibold text-slate-700" htmlFor="city-preload-csv">CSV headers (any order, extra columns are ignored): City, Country, Business name, Category / specialty, Address, Phone, Website, Email, image</label>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose CSV file</span>
@@ -970,7 +977,7 @@ export default function StudiosView({ networkSettings }) {
               id="city-preload-csv"
               value={preloadCsv}
               onChange={(event) => setPreloadCsv(event.target.value)}
-              placeholder={'City,Business name,Category / specialty,Address,Phone,Website,Email,image\nPaste one city\'s business rows here'}
+              placeholder={'City,Country,Business name,Category / specialty,Address,Phone,Website,Email,image\nPaste one city\'s business rows here'}
               rows={9}
               className="w-full rounded-xl border border-slate-200 p-3 font-mono text-xs outline-none focus:border-blue-500"
             />
