@@ -275,12 +275,12 @@ export default function StudiosView({ networkSettings }) {
         const info = membershipStatusInfo(s);
         const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         const cancelNote = info.cancelAtPeriodEnd ? ' - cancels at period end' : '';
-        if (info.status === 'trialing') return `Trialing (card added) - free trial active${info.trialEnd ? ` until ${fmt(info.trialEnd)}` : ''}${cancelNote}`;
+        if (info.status === 'trialing') return `Trialing${info.trialEnd ? ` \u00b7 until ${fmt(info.trialEnd)}` : ''}${info.cancelAtPeriodEnd ? ' \u00b7 cancels' : ''}`;
         if (info.status === 'past_due') return 'Past due (basic)';
         if (info.status === 'canceled') return 'Canceled (basic)';
-        if (info.status === 'expired') return `Expired (basic)${info.periodEnd ? ` - ${fmt(info.periodEnd)}` : ''}`;
+        if (info.status === 'expired') return `Expired (basic)${info.periodEnd ? ` \u00b7 ${fmt(info.periodEnd)}` : ''}`;
         if (s.membershipActive === true || info.status === 'active') {
-          return `Paid${s.paidAmount || s.membershipFee ? ` ($${s.paidAmount || s.membershipFee})` : ''}${info.periodEnd ? ` - expires ${fmt(info.periodEnd)}` : ''}${cancelNote}`;
+          return `Paid${s.paidAmount || s.membershipFee ? ` ($${s.paidAmount || s.membershipFee})` : ''}${info.periodEnd ? ` \u00b7 expires ${fmt(info.periodEnd)}` : ''}${info.cancelAtPeriodEnd ? ' \u00b7 cancels' : ''}`;
         }
         if (s.membershipActive === false) return 'Not paid (basic)';
         if (s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid') {
@@ -293,6 +293,13 @@ export default function StudiosView({ networkSettings }) {
           (s.membershipActive === undefined && Boolean(s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid')))
         ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
         : 'bg-rose-50 text-rose-700 border-rose-200/80 font-bold',
+      membershipTitle: (() => {
+        const info = membershipStatusInfo(s);
+        const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        if (info.status === 'trialing') return `Trialing (card added) - free trial active${info.trialEnd ? ` until ${fmt(info.trialEnd)}` : ''}${info.cancelAtPeriodEnd ? ' - cancels at period end' : ''}`;
+        if (s.membershipActive === true || info.status === 'active') return `Paid membership${info.periodEnd ? ` - expires ${fmt(info.periodEnd)}` : ''}${info.cancelAtPeriodEnd ? ' - cancels at period end' : ''}`;
+        return '';
+      })(),
       listing: isApproved ? 'Live' : 'Hidden',
       listingColor: isApproved ? 'text-emerald-600' : 'text-slate-400',
       action: isApproved ? 'Manage' : 'Review',
@@ -665,16 +672,16 @@ export default function StudiosView({ networkSettings }) {
 
         {/* Studios Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[1020px] text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 font-semibold bg-slate-50/50">
-                <th className="py-3 px-6">Studio</th>
-                <th className="py-3 px-6">Location</th>
-                <th className="py-3 px-6">Review status</th>
-                <th className="py-3 px-6">Membership</th>
-                <th className="py-3 px-6">Plan</th>
-                <th className="py-3 px-6">Listing</th>
-                <th className="py-3 px-6 text-right">Actions</th>
+                <th className="py-3 px-4 min-w-[210px]">Studio</th>
+                <th className="py-3 px-4 min-w-[190px]">Location</th>
+                <th className="py-3 px-4 whitespace-nowrap">Review status</th>
+                <th className="py-3 px-4 min-w-[190px]">Membership</th>
+                <th className="py-3 px-4">Plan</th>
+                <th className="py-3 px-4">Listing</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -703,7 +710,7 @@ export default function StudiosView({ networkSettings }) {
                     <td className="py-4 px-6">
                       <div className="h-5 bg-slate-200 rounded-md w-16" />
                     </td>
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-4 text-right whitespace-nowrap align-top">
                       <div className="h-7 bg-slate-100 rounded-lg w-16 ml-auto" />
                     </td>
                   </tr>
@@ -760,7 +767,7 @@ export default function StudiosView({ networkSettings }) {
                 filteredStudios.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/60 transition group">
                     {/* Studio Name + Owner */}
-                    <td className="py-4 px-6 max-w-[260px] align-top">
+                    <td className="py-4 px-4 min-w-[210px] max-w-[280px] align-top">
                       <div className="flex items-start gap-3 min-w-0">
                         {s.image ? (
                           <img
@@ -785,7 +792,7 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Location */}
-                    <td className="py-4 px-6 text-slate-700 max-w-[220px] align-top">
+                    <td className="py-4 px-4 text-slate-700 min-w-[190px] max-w-[240px] align-top">
                       {(() => {
                         const loc = formatStudioLocation(s);
                         return (
@@ -798,21 +805,21 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Review Status */}
-                    <td className="py-4 px-6">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${s.reviewColor}`}>
+                    <td className="py-4 px-4 whitespace-nowrap align-top">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${s.reviewColor}`}>
                         {s.reviewStatus}
                       </span>
                     </td>
 
                     {/* Membership */}
-                    <td className="py-4 px-6">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${s.membershipColor}`}>
+                    <td className="py-4 px-4 min-w-[190px] max-w-[230px] align-top">
+                      <span title={s.membershipTitle || s.membership} className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${s.membershipColor}`}>
                         {s.membership}
                       </span>
                     </td>
 
                     {/* Free website offer */}
-                    <td className="py-4 px-6 align-top min-w-[190px]">
+                    <td className="py-4 px-4 align-top min-w-[150px]">
                       {(s.websiteOfferAccepted || s.selectedPlan === 'annual_website') ? (
                         <div className="space-y-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200/80">
@@ -853,7 +860,7 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Listing */}
-                    <td className="py-4 px-6 font-semibold">
+                    <td className="py-4 px-4 font-semibold whitespace-nowrap align-top">
                       <span className={s.listingColor}>
                         {s.listing}
                       </span>
@@ -861,18 +868,18 @@ export default function StudiosView({ networkSettings }) {
 
                     {/* Actions */}
                     <td className="py-4 px-6 text-right">
-                      <div className="inline-flex items-center gap-2">
+                      <div className="inline-flex items-center gap-2 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setActiveReviewStudio(s)}
-                          className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100 font-semibold text-slate-800 transition cursor-pointer text-xs"
+                          className="px-3 py-1.5 min-w-[76px] whitespace-nowrap shrink-0 rounded-lg border border-slate-300 hover:bg-slate-100 font-semibold text-slate-800 transition cursor-pointer text-xs"
                         >
                           {s.action}
                         </button>
                         <button
                           type="button"
                           onClick={() => setActivePreviewStudio(s)}
-                          className="p-1.5 text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                          className="p-1.5 shrink-0 text-slate-400 hover:text-slate-700 transition cursor-pointer"
                           title="Preview profile"
                         >
                           <Eye className="w-4 h-4" />
