@@ -20,6 +20,7 @@ import {
 import { computeTerritory, sanitizeSpacingMiles, storedStudioCoordinates } from '../../utils/territory';
 import StudioLocationFields from '../common/StudioLocationFields';
 import { adminDataService } from '../../services/adminDataService';
+import { formatMoney } from '../../utils/financial';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import SuspendStudioModal from './SuspendStudioModal';
 import ImageLightbox from './ImageLightbox';
@@ -241,7 +242,8 @@ export default function StudioReviewModal({
   }, [studio, studiosList, activeSpacing, waiverActive, resolvedCoords, territoryChecking]);
 
   // 2. DYNAMIC MEMBERSHIP CHECK CALCULATION
-  const membershipFee = studio.paidAmount || studio.membershipFee || networkSettings?.membershipFee || '';
+  const membershipFee = studio.paidAmount || studio.fee || studio.membershipFee || networkSettings?.membershipFee || '';
+  const membershipCurrency = studio.membershipCurrency || studio.currencyCode || studio.currency || studio.pricing?.currencyCode || 'USD';
 
   // 3. DYNAMIC STUDIO APPROVAL STATUS
   const isApproved = studioStatus === 'Approved';
@@ -540,7 +542,7 @@ export default function StudioReviewModal({
                         {membershipActive ? 'Membership paid' : 'Membership is not active'}
                       </span>
                       <span className="text-[11.5px] text-slate-500 block mt-0.5">
-                        {membershipFee ? `$${membershipFee} per month` : 'Monthly membership'}
+                        {membershipFee ? `${formatMoney(membershipFee, membershipCurrency)} per month` : 'Monthly membership'}
                       </span>
                     </div>
                   </div>

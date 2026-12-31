@@ -58,8 +58,10 @@ export default function StudioMembershipModal({
       ? 'Not live'
       : approvalStatus === 'Approved' ? 'Live' : 'Not live';
 
-  const planFee = currentStudio.membershipFee || currentStudio.subscriptionFee || networkSettings?.membershipFee;
+  const planFee = currentStudio.fee || currentStudio.membershipFee || currentStudio.subscriptionFee || networkSettings?.membershipFee;
   const paidAmount = currentStudio.paidAmount;
+  const studioCurrency = currentStudio.membershipCurrency || currentStudio.currencyCode ||
+    currentStudio.currency || currentStudio.pricing?.currencyCode || 'USD';
 
   useEffect(() => {
     let cancelled = false;
@@ -188,12 +190,12 @@ export default function StudioMembershipModal({
             )}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <span className="text-slate-500 font-medium">Monthly plan fee</span>
-              <span className="font-bold text-slate-900">{planFee ? formatMoney(planFee) : '—'}</span>
+              <span className="font-bold text-slate-900">{planFee ? formatMoney(planFee, studioCurrency) : '—'}</span>
             </div>
             {paidAmount !== undefined && paidAmount !== null && paidAmount !== '' && (
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                 <span className="text-slate-500 font-medium">Recorded paid amount</span>
-                <span className="font-bold text-slate-900">{formatMoney(paidAmount)}</span>
+                <span className="font-bold text-slate-900">{formatMoney(paidAmount, studioCurrency)}</span>
               </div>
             )}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">

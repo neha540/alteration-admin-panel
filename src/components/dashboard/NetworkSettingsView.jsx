@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Check, Loader2, AlertCircle } from 'lucide-react';
+import { Check, Loader2, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { adminDataService } from '../../services/adminDataService';
+import { toPricingFormRows, pricingRowError, toPricingPayload } from '../../utils/countryPricing';
 
 export default function NetworkSettingsView() {
   const [membershipFee, setMembershipFee] = useState('');
@@ -9,6 +10,7 @@ export default function NetworkSettingsView() {
   const [discoveryRadius, setDiscoveryRadius] = useState('');
   const [studioSpacing, setStudioSpacing] = useState('');
   const [supportEmail, setSupportEmail] = useState('');
+  const [countryPricing, setCountryPricing] = useState(() => toPricingFormRows(null));
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveMessage, setSaveMessage] = useState('Network settings saved successfully.');
   const [saveError, setSaveError] = useState('');
@@ -28,6 +30,8 @@ export default function NetworkSettingsView() {
           if (settings.discoveryRadius !== undefined) setDiscoveryRadius(String(settings.discoveryRadius));
           if (settings.studioSpacing !== undefined) setStudioSpacing(String(settings.studioSpacing));
           if (settings.supportEmail !== undefined) setSupportEmail(String(settings.supportEmail));
+          setCountryPricing(toPricingFormRows(
+            settings.countryPricing, settings.membershipFee, settings.annualMembershipFee));
         }
       } catch (err) {
         console.warn('Failed to load network settings:', err);
@@ -59,7 +63,41 @@ export default function NetworkSettingsView() {
       return '';
     })()
   };
-  const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
+  const pricingErrors = countryPricing.map(pricingRowError);
+  const duplicateCodes = countryPricing
+    .map((row) => String(row.countryCode || '').trim().toUpperCase())
+    .filter((code, index, all) => code && all.indexOf(code) !== index);
+  const hasPricingErrors = pricingErrors.some(Boolean) || duplicateCodes.length > 0;
+  const hasFieldErrors = Object.values(fieldErrors).some(Boolean) || hasPricingErrors;
+
+  // US row and the global fee fields are the same price; keep them in sync.
+  const syncUsRow = (patch) => setCountryPricing((rows) => rows.map((row) =>
+    (String(row.countryCode).toUpperCase() === 'US' ? { ...row, ...patch } : row)));
+  const handleMembershipFeeChange = (value) => { setMembershipFee(value); syncUsRow({ monthly: value }); };
+  const handleAnnualFeeChange = (value) => { setAnnualMembershipFee(value); syncUsRow({ annual: value }); };
+
+  const updatePricingRow = (index, field, value) => {
+    setCountryPricing((rows) => rows.map((row, i) => {
+      if (i !== index) return row;
+      const next = { ...row, [field]: value };
+      // Annual auto = monthly x 10 when monthly changes; annual stays editable.
+      if (field === 'monthly') next.annual = Number(value) > 0 ? String(Number(value) * 10) : '';
+      return next;
+    }));
+    const row = countryPricing[index];
+    if (row && String(row.countryCode).toUpperCase() === 'US') {
+      if (field === 'monthly') {
+        setMembershipFee(value);
+        setAnnualMembershipFee(Number(value) > 0 ? String(Number(value) * 10) : '');
+      }
+      if (field === 'annual') setAnnualMembershipFee(value);
+    }
+  };
+  const addPricingRow = () => setCountryPricing((rows) => [
+    ...rows, { country: '', countryCode: '', currency: '', monthly: '', annual: '' }
+  ]);
+  const removePricingRow = (index) =>
+    setCountryPricing((rows) => rows.filter((_, i) => i !== index));
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -76,7 +114,8 @@ export default function NetworkSettingsView() {
         trialDays: Math.min(365, Math.max(0, Math.floor(Number(trialDays) || 0))),
         discoveryRadius: String(discoveryRadius),
         studioSpacing: String(studioSpacing),
-        supportEmail: String(supportEmail)
+        supportEmail: String(supportEmail),
+        countryPricing: toPricingPayload(countryPricing)
       };
       try {
         localStorage.setItem('alteration_network_settings', JSON.stringify(payload));
@@ -84,6 +123,10 @@ export default function NetworkSettingsView() {
       } catch (e) {}
 
       const updated = await adminDataService.updateSettings(payload);
+      if (updated?.countryPricing) {
+        setCountryPricing(toPricingFormRows(
+          updated.countryPricing, updated.membershipFee, updated.annualMembershipFee));
+      }
       window.dispatchEvent(new CustomEvent('admin_settings_updated', { detail: updated || payload }));
       setSaveMessage(updated?._offlineSaved ? 'Network settings saved locally in your browser.' : 'Network settings saved successfully.');
       setSaveSuccess(true);
@@ -97,7 +140,7 @@ export default function NetworkSettingsView() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-5xl">
       {/* Page Header */}
       <div>
         <h1 className="text-2xl sm:text-[32px] font-bold text-slate-900 tracking-tight leading-tight">
@@ -150,7 +193,7 @@ export default function NetworkSettingsView() {
             <input
               type="number"
               value={membershipFee}
-              onChange={(e) => setMembershipFee(e.target.value)}
+              onChange={(e) => handleMembershipFeeChange(e.target.value)}
               min="0.01"
               step="any"
               required
@@ -158,7 +201,7 @@ export default function NetworkSettingsView() {
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
             {fieldErrors.membershipFee && <p className="text-[11px] text-rose-600 font-semibold mt-1.5">{fieldErrors.membershipFee}</p>}
-            <p className="text-[11px] text-slate-500 mt-1.5">Charged by Stripe auto-debit every month after the free trial, until the studio cancels in the Stripe billing portal.</p>
+            <p className="text-[11px] text-slate-500 mt-1.5">Default / United States price. Charged by Stripe auto-debit every month after the free trial, until the studio cancels in the Stripe billing portal. Other countries use the country pricing table below.</p>
           </div>
 
           {/* Prepaid annual membership with free website ($) */}
@@ -170,7 +213,7 @@ export default function NetworkSettingsView() {
               type="number"
               min="0"
               value={annualMembershipFee}
-              onChange={(e) => setAnnualMembershipFee(e.target.value)}
+              onChange={(e) => handleAnnualFeeChange(e.target.value)}
               step="any"
               required
               disabled={isSaving}
@@ -248,6 +291,113 @@ export default function NetworkSettingsView() {
               disabled={isSaving}
               className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs text-slate-900 disabled:bg-slate-50"
             />
+          </div>
+        </div>
+
+        {/* Country-wise membership pricing */}
+        <div className="pt-5 border-t border-slate-100 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Country-wise membership pricing</h2>
+              <p className="text-[11.5px] text-slate-500 mt-1 leading-relaxed max-w-xl">
+                A studio pays the price for its own country, in that currency, at Stripe checkout.
+                Annual auto-fills as monthly x 10 and can be edited. Countries not listed use the
+                default monthly/annual fee above (USD). Saving also moves existing subscriptions
+                in the same currency to the new price from their next renewal.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={addPricingRow}
+              disabled={isSaving}
+              className="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-lg transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add country
+            </button>
+          </div>
+          {duplicateCodes.length > 0 && (
+            <p className="text-[11px] text-rose-600 font-semibold">
+              Duplicate country code: {[...new Set(duplicateCodes)].join(', ')}. Each country can appear once.
+            </p>
+          )}
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-xs min-w-[640px]">
+              <thead>
+                <tr className="bg-slate-50 text-left text-slate-500">
+                  <th className="px-3 py-2.5 font-semibold">Country</th>
+                  <th className="px-3 py-2.5 font-semibold w-20">Code</th>
+                  <th className="px-3 py-2.5 font-semibold w-24">Currency</th>
+                  <th className="px-3 py-2.5 font-semibold w-32">Monthly</th>
+                  <th className="px-3 py-2.5 font-semibold w-32">Annual (x10)</th>
+                  <th className="px-3 py-2.5 font-semibold w-12"><span className="sr-only">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {countryPricing.map((row, index) => (
+                  <tr key={index} className="border-t border-slate-100 align-top">
+                    <td className="px-3 py-2">
+                      <input
+                        type="text" value={row.country} disabled={isSaving}
+                        onChange={(e) => updatePricingRow(index, 'country', e.target.value)}
+                        placeholder="e.g. Japan"
+                        className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 disabled:bg-slate-50"
+                      />
+                      {pricingErrors[index] && (
+                        <p className="text-[11px] text-rose-600 font-semibold mt-1">{pricingErrors[index]}</p>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="text" value={row.countryCode} disabled={isSaving} maxLength={2}
+                        onChange={(e) => updatePricingRow(index, 'countryCode', e.target.value.toUpperCase())}
+                        placeholder="JP"
+                        className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs uppercase outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 disabled:bg-slate-50"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="text" value={row.currency} disabled={isSaving} maxLength={3}
+                        onChange={(e) => updatePricingRow(index, 'currency', e.target.value.toUpperCase())}
+                        placeholder="JPY"
+                        className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs uppercase outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 disabled:bg-slate-50"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number" value={row.monthly} disabled={isSaving} min="0.01" step="any"
+                        onChange={(e) => updatePricingRow(index, 'monthly', e.target.value)}
+                        className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 disabled:bg-slate-50"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <input
+                        type="number" value={row.annual} disabled={isSaving} min="0.01" step="any"
+                        onChange={(e) => updatePricingRow(index, 'annual', e.target.value)}
+                        className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-slate-900 disabled:bg-slate-50"
+                      />
+                    </td>
+                    <td className="px-3 py-2">
+                      <button
+                        type="button"
+                        onClick={() => removePricingRow(index)}
+                        disabled={isSaving}
+                        aria-label={`Remove ${row.country || 'country'} pricing row`}
+                        className="w-9 h-9 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-500 inline-flex items-center justify-center cursor-pointer disabled:opacity-60"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {countryPricing.length === 0 && (
+                  <tr className="border-t border-slate-100">
+                    <td colSpan={6} className="px-3 py-4 text-slate-500">
+                      No country rows. Every studio will pay the default fee above. Use Add country to add one.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
 

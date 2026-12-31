@@ -113,6 +113,9 @@ export default function SubscriptionsView({ networkSettings }) {
             state: record.state || '',
             zip: record.zip || '',
             paidAmount: record.paidAmount,
+            membershipCurrency: record.membershipCurrency || record.currencyCode || record.currency,
+            currency: record.currency,
+            country: record.country,
             membership: ACTIVE_STATUSES.includes(info.status) ? 'Paid' : info.label,
             subscriptionStatus: info.status,
             trialActive: isTrial,
@@ -141,7 +144,9 @@ export default function SubscriptionsView({ networkSettings }) {
             studioId: s.id,
             name: s.name || '—',
             email: s.email || s.contactEmail || '',
-            amountText: paidAmount ? formatMoney(paidAmount) : (planFee ? `${formatMoney(planFee)} plan` : '—'),
+            amountText: paidAmount
+            ? formatMoney(paidAmount, s.membershipCurrency || s.currency || s.currencyCode || 'USD')
+            : (planFee ? `${formatMoney(planFee)} plan` : '—'),
             status,
             statusKey: membershipStatusInfo(s).status,
             cancelAtPeriodEnd: cancelAtPeriodEnd(s),
@@ -211,8 +216,12 @@ export default function SubscriptionsView({ networkSettings }) {
   const summaryRevenue = summaryValue(summary, ['subscriptionRevenueTotal', 'subscriptionRevenue', 'subscriptionsTotal', 'membershipRevenue', 'monthlyRecurringRevenue', 'mrr']);
   // Page revenue counts Stripe subscriptions only; legacy amounts are not
   // Stripe revenue.
+  // Never sum different currencies: page value covers the summary/default
+  // currency only (backend revenueByCurrency has the per-currency totals).
+  const pageRevenueCurrency = String(summary?.currency || 'USD').toUpperCase();
   const pageRevenue = rows
     .filter((r) => r.isStripe && (PAID_STATUSES.includes(r.status.toLowerCase()) || r.statusKey === 'active'))
+    .filter((r) => String(r.record?.currency || r.record?.currencyCode || r.record?.membershipCurrency || 'USD').toUpperCase() === pageRevenueCurrency)
     .reduce((sum, r) => sum + (recordAmount(r.record) || 0), 0);
 
   const handleExport = () => {

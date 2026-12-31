@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { adminDataService } from '../../services/adminDataService';
 import { Search, Plus, Eye, Check, X, Building2, Upload } from 'lucide-react';
 import { formatStudioLocation } from '../../utils/locationHelper';
-import { membershipStatusInfo } from '../../utils/financial';
+import { formatMoney, membershipStatusInfo } from '../../utils/financial';
 import StudioRegistrationModal from '../modals/StudioRegistrationModal';
 import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
@@ -292,11 +292,11 @@ export default function StudiosView({ networkSettings }) {
         if (info.status === 'canceled') return 'Canceled (basic)';
         if (info.status === 'expired') return `Expired (basic)${info.periodEnd ? ` \u00b7 ${fmt(info.periodEnd)}` : ''}`;
         if (s.membershipActive === true || info.status === 'active') {
-          return `Paid${s.paidAmount || s.membershipFee ? ` ($${s.paidAmount || s.membershipFee})` : ''}${info.periodEnd ? ` \u00b7 expires ${fmt(info.periodEnd)}` : ''}${info.cancelAtPeriodEnd ? ' \u00b7 cancels' : ''}`;
+          return `Paid${s.paidAmount || s.membershipFee ? ` (${formatMoney(s.paidAmount || s.membershipFee, s.membershipCurrency || s.currencyCode || s.currency || 'USD')})` : ''}${info.periodEnd ? ` \u00b7 expires ${fmt(info.periodEnd)}` : ''}${info.cancelAtPeriodEnd ? ' \u00b7 cancels' : ''}`;
         }
         if (s.membershipActive === false) return 'Not paid (basic)';
         if (s.membershipPaid === true || s.paymentStatus === 'paid' || s.membership === 'Paid') {
-          return s.paidAmount || s.membershipFee ? `Paid ($${s.paidAmount || s.membershipFee})` : 'Paid';
+          return s.paidAmount || s.membershipFee ? `Paid (${formatMoney(s.paidAmount || s.membershipFee, s.membershipCurrency || s.currencyCode || s.currency || 'USD')})` : 'Paid';
         }
         return 'Not paid';
       })(),

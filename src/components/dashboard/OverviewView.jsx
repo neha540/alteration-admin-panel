@@ -339,7 +339,7 @@ export default function OverviewView({ onNavigateTab, networkSettings }) {
                           </h3>
                           {Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid') ? (
                             <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                              {studio.paidAmount ? `Paid ($${studio.paidAmount})` : 'Paid'}
+                              {studio.paidAmount ? `Paid (${formatMoney(studio.paidAmount, studio.membershipCurrency || studio.currencyCode || studio.currency || 'USD')})` : 'Paid'}
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">

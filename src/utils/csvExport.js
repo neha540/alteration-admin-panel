@@ -78,7 +78,9 @@ export const ADMIN_ORDER_CSV_HEADERS = [
 // Format an Admin Subscription/Membership record into a standardized CSV row
 export function formatAdminSubscriptionForCsv(sub) {
   const s = sub?.rawStudio || sub || {};
-  const fee = sub?.fee || s?.fee || (s?.paidAmount ? `$${s.paidAmount}` : (s?.membershipFee ? `$${s.membershipFee}` : ''));
+  const currencyCode = String(s?.membershipCurrency || s?.currencyCode || s?.currency || sub?.currencyCode || sub?.currency || 'USD').toUpperCase();
+  const feeAmount = s?.paidAmount || s?.membershipFee || sub?.fee || s?.fee || '';
+  const fee = feeAmount ? `${currencyCode} ${feeAmount}` : '';
   return [
     s.id || 'N/A',
     s.name || 'Studio',

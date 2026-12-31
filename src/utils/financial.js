@@ -1,6 +1,17 @@
 // Shared helpers for real admin financial records.
-// Amount contract: plain amount/total/fee fields are major units (dollars);
-// fields explicitly named *Cents / *Minor are minor units and divided by 100.
+// Amount contract: plain amount/total/fee fields are major units;
+// fields explicitly named *Cents / *Minor are Stripe minor units, divided
+// by the currency exponent (JPY/KRW /1, BHD /1000, most others /100).
+const ZERO_DECIMAL = new Set(['BIF','CLP','DJF','GNF','JPY','KMF','KRW','MGA','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF']);
+const THREE_DECIMAL = new Set(['BHD','IQD','JOD','KWD','LYD','OMR','TND']);
+export const currencyExponent = (currency) => {
+  const code = String(currency || 'USD').trim().toUpperCase();
+  if (ZERO_DECIMAL.has(code)) return 0;
+  if (THREE_DECIMAL.has(code)) return 3;
+  return 2;
+};
+export const minorToMajor = (minor, currency) =>
+  (Number(minor) || 0) / (10 ** currencyExponent(currency));
 
 export const firstValue = (record, keys) => {
   if (!record || typeof record !== 'object') return undefined;
@@ -30,7 +41,7 @@ export const recordAmount = (record, extraKeys = []) => {
     if (raw === undefined || raw === null || raw === '') continue;
     const parsed = parseMoneyValue(raw);
     if (parsed === null) continue;
-    return /cents|minor/i.test(key) ? parsed / 100 : parsed;
+    return /cents|minor/i.test(key) ? minorToMajor(parsed, recordCurrency(record)) : parsed;
   }
   const cents = firstValue(record, [
     'amountCents', 'amountInCents', 'cents', 'amountMinor', 'minorAmount',
@@ -38,7 +49,7 @@ export const recordAmount = (record, extraKeys = []) => {
   ]);
   if (cents !== undefined) {
     const parsed = parseMoneyValue(cents);
-    if (parsed !== null) return parsed / 100;
+    if (parsed !== null) return minorToMajor(parsed, recordCurrency(record));
   }
   const nested = firstValue(record, ['amountDetails', 'money']);
   if (nested && typeof nested === 'object') {
@@ -52,7 +63,8 @@ export const recordAmount = (record, extraKeys = []) => {
 };
 
 export const recordCurrency = (record) =>
-  String(firstValue(record, ['currency', 'currencyCode']) || 'USD').toUpperCase();
+  String(firstValue(record, ['currency', 'currencyCode', 'membershipCurrency']) ||
+    record?.pricing?.currencyCode || 'USD').toUpperCase();
 
 export const formatMoney = (value, currency = 'USD') => {
   const num = typeof value === 'number' ? value : parseMoneyValue(value);
@@ -87,7 +99,7 @@ export const summaryValue = (summary, keys) => {
       }
       if (/cents|minor/i.test(key)) {
         const parsed = parseMoneyValue(raw);
-        if (parsed !== null) return parsed / 100;
+        if (parsed !== null) return minorToMajor(parsed, summary?.currency || summary?.currencyCode || 'USD');
         continue;
       }
       const parsed = parseMoneyValue(raw);
