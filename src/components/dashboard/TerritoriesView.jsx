@@ -374,7 +374,7 @@ export default function TerritoriesView({ networkSettings }) {
           // Scroll/pinch zoom always works (no Ctrl+scroll barrier).
           scrollwheel: true, gestureHandling: 'greedy', disableDoubleClickZoom: false,
         });
-        const info = new maps.InfoWindow();
+        const info = new maps.InfoWindow({ pixelOffset: new maps.Size(16, -12) });
         infoWindowRef.current = info;
         info.addListener('closeclick', () => { popupOpenRef.current = false; });
         mapInstanceRef.current.addListener('click', () => {
@@ -545,7 +545,7 @@ export default function TerritoriesView({ networkSettings }) {
           const marker = L.marker([st.coords.lat, st.coords.lng], {
             title: st.name || 'Studio', zIndexOffset: st.id === selectedStudio?.id ? 1000 : 0,
           }).addTo(layer)
-            .bindPopup(studioPopupHtml(st))
+            .bindPopup(studioPopupHtml(st), { offset: [16, -12] })
             .on('click', () => { popupOpenRef.current = true; setSelectedStudio(st); })
             .on('mouseover', () => {
               if ((showConflictCircles && st.hasConflict) || st.id === selectedStudio?.id) return;

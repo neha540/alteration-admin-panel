@@ -137,6 +137,10 @@ export default function StudiosView({ networkSettings }) {
   const [cityLaunchError, setCityLaunchError] = useState('');
   const [newLaunchCity, setNewLaunchCity] = useState('');
   const [newLaunchCityError, setNewLaunchCityError] = useState('');
+  const [cityLaunchSearch, setCityLaunchSearch] = useState('');
+  const [cityLaunchFilter, setCityLaunchFilter] = useState('all');
+  const [cityLaunchPage, setCityLaunchPage] = useState(1);
+  const cityLaunchPerPage = 10;
   const [preloadFileKey, setPreloadFileKey] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
   // Stripe membership checkout return (?payment=success|cancel on the Studios
@@ -393,6 +397,20 @@ export default function StudiosView({ networkSettings }) {
       .sort((a, b) => a.city.localeCompare(b.city));
   }, [currentStudios, cityLaunch]);
 
+  const filteredLaunchCities = launchCities.filter((item) => {
+    const q = cityLaunchSearch.trim().toLowerCase();
+    if (q && !item.city.toLowerCase().includes(q)) return false;
+    if (cityLaunchFilter === 'launched' && !item.launched) return false;
+    if (cityLaunchFilter === 'off' && item.launched) return false;
+    return true;
+  });
+  const cityLaunchTotalPages = Math.max(1, Math.ceil(filteredLaunchCities.length / cityLaunchPerPage));
+  const safeCityLaunchPage = Math.min(cityLaunchPage, cityLaunchTotalPages);
+  const pagedLaunchCities = filteredLaunchCities.slice(
+    (safeCityLaunchPage - 1) * cityLaunchPerPage,
+    safeCityLaunchPage * cityLaunchPerPage
+  );
+
   const showToast = (message) => {
     setToastMessage(message);
     setTimeout(() => setToastMessage(''), 4500);
@@ -541,13 +559,37 @@ export default function StudiosView({ networkSettings }) {
           <p className="mt-4 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 min-w-0 wrap-anywhere">{cityLaunchError}</p>
         )}
 
+        <div className="mt-4 flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={cityLaunchSearch}
+            onChange={(event) => { setCityLaunchSearch(event.target.value); setCityLaunchPage(1); }}
+            placeholder="Search city..."
+            aria-label="Search launch cities"
+            className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs placeholder:text-slate-400"
+          />
+          <select
+            value={cityLaunchFilter}
+            onChange={(event) => { setCityLaunchFilter(event.target.value); setCityLaunchPage(1); }}
+            aria-label="Filter launch cities"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition shadow-2xs cursor-pointer"
+          >
+            <option value="all">All cities</option>
+            <option value="launched">Launched</option>
+            <option value="off">Launch off</option>
+          </select>
+        </div>
+
         {launchCities.length === 0 ? (
           <p className="mt-4 text-xs text-slate-500">
             No cities yet. Preload a city CSV above, or add a city here and keep it off until its businesses are imported.
           </p>
+        ) : filteredLaunchCities.length === 0 ? (
+          <p className="mt-4 text-xs text-slate-500">No cities match this search.</p>
         ) : (
+          <>
           <ul className="mt-4 divide-y divide-slate-100">
-            {launchCities.map((item) => (
+            {pagedLaunchCities.map((item) => (
               <li key={item.key} className="py-3 flex items-start justify-between gap-4 min-w-0">
                 <div className="min-w-0 flex-1 max-w-full overflow-hidden">
                   <span className="block max-w-full text-xs font-bold text-slate-900 break-words [overflow-wrap:anywhere]">{item.city}</span>
@@ -581,6 +623,31 @@ export default function StudiosView({ networkSettings }) {
               </li>
             ))}
           </ul>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11px] text-slate-500">
+              {`Showing ${(safeCityLaunchPage - 1) * cityLaunchPerPage + 1} to ${Math.min(safeCityLaunchPage * cityLaunchPerPage, filteredLaunchCities.length)} of ${filteredLaunchCities.length} cities`}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safeCityLaunchPage === 1}
+                onClick={() => setCityLaunchPage((page) => Math.max(1, page - 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <span className="text-xs font-semibold text-slate-600">{safeCityLaunchPage} / {cityLaunchTotalPages}</span>
+              <button
+                type="button"
+                disabled={safeCityLaunchPage >= cityLaunchTotalPages}
+                onClick={() => setCityLaunchPage((page) => Math.min(cityLaunchTotalPages, page + 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+          </>
         )}
       </div>
 
