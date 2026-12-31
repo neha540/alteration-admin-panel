@@ -276,34 +276,35 @@ export default function OrdersView() {
       {/* Orders Table Card */}
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="admin-table w-full min-w-[860px] text-left">
+              <colgroup><col style={{ width: '30%' }} /><col style={{ width: '22%' }} /><col style={{ width: '16%' }} /><col style={{ width: '14%' }} /><col style={{ width: '18%' }} /></colgroup>
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th className="py-3.5 px-6">ORDER &amp; CUSTOMER</th>
-                <th className="py-3.5 px-6">STUDIO</th>
-                <th className="py-3.5 px-6">STATUS</th>
-                <th className="py-3.5 px-6">AMOUNT</th>
-                <th className="py-3.5 px-6 text-right">DETAILS</th>
+                <th className="py-3.5 px-4">ORDER &amp; CUSTOMER</th>
+                <th className="py-3.5 px-4">STUDIO</th>
+                <th className="py-3.5 px-4">STATUS</th>
+                <th className="py-3.5 px-4">AMOUNT</th>
+                <th className="py-3.5 px-4 text-right">DETAILS</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 [1, 2, 3, 4].map((k) => (
                   <tr key={k} className="animate-pulse">
-                    <td className="py-4 px-6 space-y-2">
+                    <td className="py-4 px-4 space-y-2">
                       <div className="h-4 bg-slate-200 rounded w-44" />
                       <div className="h-3 bg-slate-100 rounded w-28" />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="h-4 bg-slate-200 rounded w-32" />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="h-5 bg-slate-200 rounded-md w-24" />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="h-4 bg-slate-200 rounded w-16" />
                     </td>
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-4 text-right">
                       <div className="h-7 bg-slate-100 rounded-lg w-20 ml-auto" />
                     </td>
                   </tr>
@@ -328,7 +329,7 @@ export default function OrdersView() {
                 filteredOrders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((order) => (
                   <tr key={order.id} className="hover:bg-slate-50/60 transition">
                     {/* Order & Customer */}
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className="font-bold text-slate-900 block text-xs sm:text-[13px]">
                         {order.title}
                       </span>
@@ -338,7 +339,7 @@ export default function OrdersView() {
                     </td>
 
                     {/* Studio */}
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <button
                         type="button"
                         onClick={() => handleReviewStudioFromOrder(order)}
@@ -350,7 +351,7 @@ export default function OrdersView() {
                     </td>
 
                     {/* Status matching Figma Screen 18 */}
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="inline-flex flex-col items-start">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${order.statusColor}`}>
                           {order.displayStatus}
@@ -368,12 +369,12 @@ export default function OrdersView() {
                     </td>
 
                     {/* Amount */}
-                    <td className="py-4 px-6 font-semibold text-slate-800">
+                    <td className="py-4 px-4 font-semibold text-slate-800">
                       {order.amount}
                     </td>
 
                     {/* Details Button */}
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedOrder(order)}

@@ -301,14 +301,15 @@ export default function SubscriptionsView({ networkSettings }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="admin-table w-full min-w-[860px] text-left">
+              <colgroup><col style={{ width: '28%' }} /><col style={{ width: '14%' }} /><col style={{ width: '20%' }} /><col style={{ width: '20%' }} /><col style={{ width: '18%' }} /></colgroup>
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th className="py-3.5 px-6">STUDIO</th>
-                <th className="py-3.5 px-6">AMOUNT</th>
-                <th className="py-3.5 px-6">MEMBERSHIP</th>
-                <th className="py-3.5 px-6">TRIAL END / EXPIRY</th>
-                <th className="py-3.5 px-6 text-right">MANAGE</th>
+                <th className="py-3.5 px-4">STUDIO</th>
+                <th className="py-3.5 px-4">AMOUNT</th>
+                <th className="py-3.5 px-4">MEMBERSHIP</th>
+                <th className="py-3.5 px-4">TRIAL END / EXPIRY</th>
+                <th className="py-3.5 px-4 text-right">MANAGE</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -338,17 +339,17 @@ export default function SubscriptionsView({ networkSettings }) {
               ) : (
                 rows.map((row) => (
                   <tr key={row.key} className="hover:bg-slate-50/60 transition">
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className="font-bold text-slate-900 block text-xs sm:text-[13px]">{row.name}</span>
                       <span className="text-[11.5px] text-slate-400 block mt-0.5 break-all">
                         {[row.listing, row.email].filter(Boolean).join(' · ') || '—'}
                       </span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className="font-bold text-slate-900">{row.amountText}</span>
                       <span className="text-[11px] text-slate-400 block mt-0.5">per month</span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass(row.status)}`}>
                         {prettyStatus(row.status)}
                       </span>
@@ -356,11 +357,11 @@ export default function SubscriptionsView({ networkSettings }) {
                         <span className="text-[11px] text-amber-700 block mt-1">Cancels at period end</span>
                       )}
                     </td>
-                    <td className="py-4 px-6 text-slate-600">
+                    <td className="py-4 px-4 text-slate-600">
                       {row.dateLabel && <span className="text-[11px] text-slate-400 block">{row.dateLabel}</span>}
                       {row.nextBilling ? formatDateTime(row.nextBilling) : '—'}
                     </td>
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedStudio(row.rawStudio)}

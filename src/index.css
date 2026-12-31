@@ -809,3 +809,19 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"])[class~="pl-1
 :where(p, h1, h2, h3, h4, h5, h6, span, li, a, button, label, td, th) {
   overflow-wrap: anywhere;
 }
+
+/* ---------- Admin tables: equal column spacing everywhere ----------
+   One shared layout for every admin table (Studios, Customers, Orders,
+   Payments, Subscriptions): fixed layout with per-table colgroup widths
+   so no column grabs the leftover space (Plan/Listing gap) or gets
+   squeezed, the same 16px cell padding in every column (12px on small
+   screens via the rules above), badges/buttons never wrap, and each
+   table keeps a min-width so narrow screens scroll horizontally
+   instead of crushing columns. */
+.admin-table { table-layout: fixed; width: 100%; }
+.admin-table thead th { white-space: nowrap; overflow-wrap: normal; }
+.admin-table tbody td { overflow-wrap: anywhere; }
+.admin-table tbody td button,
+.admin-table tbody td a { white-space: nowrap; }
+.admin-table tbody td select,
+.admin-table tbody td input { max-width: 100%; }

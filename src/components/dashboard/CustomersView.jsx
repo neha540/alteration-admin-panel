@@ -203,21 +203,22 @@ export default function CustomersView() {
         {/* Table or Loading Skeletons or Empty State */}
         {isLoading ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="admin-table w-full min-w-[880px] text-left">
+              <colgroup><col style={{ width: '34%' }} /><col style={{ width: '10%' }} /><col style={{ width: '14%' }} /><col style={{ width: '16%' }} /><col style={{ width: '12%' }} /><col style={{ width: '14%' }} /></colgroup>
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="py-3.5 px-6">CUSTOMER</th>
-                  <th className="py-3.5 px-6">ORDERS</th>
-                  <th className="py-3.5 px-6">STUDIOS VISITED</th>
-                  <th className="py-3.5 px-6">PAID ORDER VALUE</th>
-                  <th className="py-3.5 px-6">ACTIVE ORDERS</th>
-                  <th className="py-3.5 px-6 text-right">DETAILS</th>
+                  <th className="py-3.5 px-4">CUSTOMER</th>
+                  <th className="py-3.5 px-4">ORDERS</th>
+                  <th className="py-3.5 px-4">STUDIOS VISITED</th>
+                  <th className="py-3.5 px-4">PAID ORDER VALUE</th>
+                  <th className="py-3.5 px-4">ACTIVE ORDERS</th>
+                  <th className="py-3.5 px-4 text-right">DETAILS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {[1, 2, 3, 4].map((k) => (
                   <tr key={k} className="animate-pulse">
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-slate-200 shrink-0" />
                         <div className="space-y-1.5">
@@ -226,11 +227,11 @@ export default function CustomersView() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6"><div className="h-4 bg-slate-200 rounded w-8" /></td>
-                    <td className="py-4 px-6"><div className="h-4 bg-slate-200 rounded w-8" /></td>
-                    <td className="py-4 px-6"><div className="h-4 bg-slate-200 rounded w-16" /></td>
-                    <td className="py-4 px-6"><div className="h-4 bg-slate-200 rounded w-8" /></td>
-                    <td className="py-4 px-6 text-right"><div className="h-7 bg-slate-100 rounded-lg w-16 ml-auto" /></td>
+                    <td className="py-4 px-4"><div className="h-4 bg-slate-200 rounded w-8" /></td>
+                    <td className="py-4 px-4"><div className="h-4 bg-slate-200 rounded w-8" /></td>
+                    <td className="py-4 px-4"><div className="h-4 bg-slate-200 rounded w-16" /></td>
+                    <td className="py-4 px-4"><div className="h-4 bg-slate-200 rounded w-8" /></td>
+                    <td className="py-4 px-4 text-right"><div className="h-7 bg-slate-100 rounded-lg w-16 ml-auto" /></td>
                   </tr>
                 ))}
               </tbody>
@@ -248,22 +249,23 @@ export default function CustomersView() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="admin-table w-full min-w-[880px] text-left">
+              <colgroup><col style={{ width: '34%' }} /><col style={{ width: '10%' }} /><col style={{ width: '14%' }} /><col style={{ width: '16%' }} /><col style={{ width: '12%' }} /><col style={{ width: '14%' }} /></colgroup>
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="py-3.5 px-6">CUSTOMER</th>
-                  <th className="py-3.5 px-6">ORDERS</th>
-                  <th className="py-3.5 px-6">STUDIOS VISITED</th>
-                  <th className="py-3.5 px-6">PAID ORDER VALUE</th>
-                  <th className="py-3.5 px-6">ACTIVE ORDERS</th>
-                  <th className="py-3.5 px-6 text-right">DETAILS</th>
+                  <th className="py-3.5 px-4">CUSTOMER</th>
+                  <th className="py-3.5 px-4">ORDERS</th>
+                  <th className="py-3.5 px-4">STUDIOS VISITED</th>
+                  <th className="py-3.5 px-4">PAID ORDER VALUE</th>
+                  <th className="py-3.5 px-4">ACTIVE ORDERS</th>
+                  <th className="py-3.5 px-4 text-right">DETAILS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredCustomers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/60 transition">
                     {/* Customer */}
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full ${c.avatarBg} font-bold text-xs flex items-center justify-center shrink-0`}>
                           {c.initials}
@@ -280,27 +282,27 @@ export default function CustomersView() {
                     </td>
 
                     {/* Orders */}
-                    <td className="py-4 px-6 font-semibold text-slate-800">
+                    <td className="py-4 px-4 font-semibold text-slate-800">
                       {c.ordersCount}
                     </td>
 
                     {/* Studios Visited */}
-                    <td className="py-4 px-6 font-semibold text-slate-800">
+                    <td className="py-4 px-4 font-semibold text-slate-800">
                       {c.studiosVisited}
                     </td>
 
                     {/* Paid Order Value */}
-                    <td className="py-4 px-6 font-semibold text-slate-900">
+                    <td className="py-4 px-4 font-semibold text-slate-900">
                       {c.paidValue}
                     </td>
 
                     {/* Active Orders */}
-                    <td className="py-4 px-6 font-semibold text-slate-800">
+                    <td className="py-4 px-4 font-semibold text-slate-800">
                       {c.activeOrders}
                     </td>
 
                     {/* Details Button */}
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedCustomer(c)}

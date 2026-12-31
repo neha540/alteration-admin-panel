@@ -270,15 +270,16 @@ export default function PaymentsView() {
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="admin-table w-full min-w-[980px] text-left">
+              <colgroup><col style={{ width: '22%' }} /><col style={{ width: '13%' }} /><col style={{ width: '14%' }} /><col style={{ width: '17%' }} /><col style={{ width: '20%' }} /><col style={{ width: '14%' }} /></colgroup>
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                <th className="py-3.5 px-6">STUDIO</th>
-                <th className="py-3.5 px-6">AMOUNT</th>
-                <th className="py-3.5 px-6">STATUS</th>
-                <th className="py-3.5 px-6">{tab === 'subscription' ? 'TRIAL END / EXPIRY' : 'DATE'}</th>
-                <th className="py-3.5 px-6">DETAILS</th>
-                <th className="py-3.5 px-6">REFERENCE</th>
+                <th className="py-3.5 px-4">STUDIO</th>
+                <th className="py-3.5 px-4">AMOUNT</th>
+                <th className="py-3.5 px-4">STATUS</th>
+                <th className="py-3.5 px-4">{tab === 'subscription' ? 'TRIAL END / EXPIRY' : 'DATE'}</th>
+                <th className="py-3.5 px-4">DETAILS</th>
+                <th className="py-3.5 px-4">REFERENCE</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -316,11 +317,11 @@ export default function PaymentsView() {
                     : recordDate(record);
                   return (
                     <tr key={recordId(record) || index} className="hover:bg-slate-50/60 transition">
-                      <td className="py-4 px-6">
+                      <td className="py-4 px-4">
                         <span className="font-bold text-slate-900 block text-xs sm:text-[13px] break-words">{partyName(record)}</span>
                         <span className="text-[11.5px] text-slate-400 block mt-0.5 break-all">{partyEmail(record) || '-'}</span>
                       </td>
-                      <td className="py-4 px-6">
+                      <td className="py-4 px-4">
                         <span className="font-bold text-slate-900">{formatRecordMoney(record)}</span>
                         {tab === 'subscription' && (
                           <span className="text-[11px] text-slate-400 block mt-0.5">per month</span>
@@ -329,7 +330,7 @@ export default function PaymentsView() {
                           <span className="text-[11px] text-amber-700 block mt-0.5">plan amount — not charged yet</span>
                         )}
                       </td>
-                      <td className="py-4 px-6">
+                      <td className="py-4 px-4">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${statusBadgeClass(label)}`}>
                           {label}
                         </span>
@@ -337,14 +338,14 @@ export default function PaymentsView() {
                           <span className="text-[11px] text-amber-700 block mt-1">Cancels at period end</span>
                         )}
                       </td>
-                      <td className="py-4 px-6 text-slate-600">
+                      <td className="py-4 px-4 text-slate-600">
                         {tab === 'subscription' && info.dateLabel && (
                           <span className="text-[11px] text-slate-400 block">{info.dateLabel}</span>
                         )}
                         {dateValue ? formatDateTime(dateValue) : '-'}
                       </td>
-                      <td className="py-4 px-6 text-slate-600 break-words">{detailText(record, tab)}</td>
-                      <td className="py-4 px-6 text-slate-500 break-all">{referenceText(record)}</td>
+                      <td className="py-4 px-4 text-slate-600 break-words">{detailText(record, tab)}</td>
+                      <td className="py-4 px-4 text-slate-500 break-all">{referenceText(record)}</td>
                     </tr>
                   );
                 })

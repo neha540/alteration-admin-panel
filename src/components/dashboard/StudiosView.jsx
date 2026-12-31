@@ -672,13 +672,14 @@ export default function StudiosView({ networkSettings }) {
 
         {/* Studios Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1020px] text-left border-collapse text-xs">
+          <table className="admin-table w-full min-w-[1180px] text-left text-xs">
+              <colgroup><col style={{ width: '19%' }} /><col style={{ width: '15%' }} /><col style={{ width: '12%' }} /><col style={{ width: '17%' }} /><col style={{ width: '16%' }} /><col style={{ width: '9%' }} /><col style={{ width: '12%' }} /></colgroup>
             <thead>
               <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 font-semibold bg-slate-50/50">
-                <th className="py-3 px-4 min-w-[210px]">Studio</th>
-                <th className="py-3 px-4 min-w-[190px]">Location</th>
+                <th className="py-3 px-4">Studio</th>
+                <th className="py-3 px-4">Location</th>
                 <th className="py-3 px-4 whitespace-nowrap">Review status</th>
-                <th className="py-3 px-4 min-w-[190px]">Membership</th>
+                <th className="py-3 px-4">Membership</th>
                 <th className="py-3 px-4">Plan</th>
                 <th className="py-3 px-4">Listing</th>
                 <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
@@ -688,7 +689,7 @@ export default function StudiosView({ networkSettings }) {
               {isLoading && liveStudios.length === 0 ? (
                 [1, 2, 3, 4].map((k) => (
                   <tr key={k} className="animate-pulse">
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-slate-200 shrink-0" />
                         <div className="space-y-1.5">
@@ -697,18 +698,21 @@ export default function StudiosView({ networkSettings }) {
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6 space-y-1.5">
+                    <td className="py-4 px-4 space-y-1.5">
                       <div className="h-4 bg-slate-200 rounded w-28" />
                       <div className="h-3 bg-slate-100 rounded w-16" />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="h-5 bg-slate-200 rounded-md w-24" />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="h-5 bg-slate-200 rounded-md w-20" />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="h-5 bg-slate-200 rounded-md w-16" />
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="h-5 bg-slate-200 rounded-md w-14" />
                     </td>
                     <td className="py-4 px-4 text-right whitespace-nowrap align-top">
                       <div className="h-7 bg-slate-100 rounded-lg w-16 ml-auto" />
@@ -767,7 +771,7 @@ export default function StudiosView({ networkSettings }) {
                 filteredStudios.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/60 transition group">
                     {/* Studio Name + Owner */}
-                    <td className="py-4 px-4 min-w-[210px] max-w-[280px] align-top">
+                    <td className="py-4 px-4 align-top">
                       <div className="flex items-start gap-3 min-w-0">
                         {s.image ? (
                           <img
@@ -792,7 +796,7 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Location */}
-                    <td className="py-4 px-4 text-slate-700 min-w-[190px] max-w-[240px] align-top">
+                    <td className="py-4 px-4 text-slate-700 align-top">
                       {(() => {
                         const loc = formatStudioLocation(s);
                         return (
@@ -812,14 +816,14 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Membership */}
-                    <td className="py-4 px-4 min-w-[190px] max-w-[230px] align-top">
+                    <td className="py-4 px-4 align-top">
                       <span title={s.membershipTitle || s.membership} className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap ${s.membershipColor}`}>
                         {s.membership}
                       </span>
                     </td>
 
                     {/* Free website offer */}
-                    <td className="py-4 px-4 align-top min-w-[150px]">
+                    <td className="py-4 px-4 align-top">
                       {(s.websiteOfferAccepted || s.selectedPlan === 'annual_website') ? (
                         <div className="space-y-2">
                           <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200/80">
@@ -867,7 +871,7 @@ export default function StudiosView({ networkSettings }) {
                     </td>
 
                     {/* Actions */}
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-4 text-right">
                       <div className="inline-flex items-center gap-2 whitespace-nowrap">
                         <button
                           type="button"
