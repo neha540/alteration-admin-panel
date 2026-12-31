@@ -307,8 +307,14 @@ export default function StudiosView({ networkSettings }) {
         if (s.membershipActive === true || info.status === 'active') return `Paid membership${info.periodEnd ? ` - expires ${fmt(info.periodEnd)}` : ''}${info.cancelAtPeriodEnd ? ' - cancels at period end' : ''}`;
         return '';
       })(),
-      listing: isApproved ? 'Live' : 'Hidden',
-      listingColor: isApproved ? 'text-emerald-600' : 'text-slate-400',
+      // Basic visibility is separate from approval: a preloaded
+      // unclaimed studio shows 'Basic (public)' while still In review.
+      listing: s.effectiveListingStatus === 'Basic' || s.basicListing
+        ? 'Basic (public)'
+        : (isApproved ? 'Live' : 'Hidden'),
+      listingColor: s.effectiveListingStatus === 'Basic' || s.basicListing
+        ? 'text-amber-600'
+        : (isApproved ? 'text-emerald-600' : 'text-slate-400'),
       action: isApproved ? 'Manage' : 'Review',
       phone: s.phone,
       email: s.email,
