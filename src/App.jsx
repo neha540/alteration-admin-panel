@@ -25,7 +25,7 @@ export default function App() {
   });
   const [authEmail, setAuthEmail] = useState(() => {
     const admin = typeof adminAuthService !== 'undefined' ? adminAuthService.getCurrentAdmin() : null;
-    return admin?.email || 'admin@alterationconnect.com';
+    return admin?.email || 'alterationconnect@gmail.com';
   });
   const [serverOtp, setServerOtp] = useState('');
   const [resetCode, setResetCode] = useState('');

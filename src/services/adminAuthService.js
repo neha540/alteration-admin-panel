@@ -196,7 +196,14 @@ export const adminAuthService = {
   getCurrentAdmin() {
     try {
       const stored = localStorage.getItem('ac_admin_user');
-      return stored ? JSON.parse(stored) : null;
+      const admin = stored ? JSON.parse(stored) : null;
+      // Admin email changed in the DB: migrate a stale stored prefill so
+      // the sign-in form never shows the old, failing address again.
+      if (admin && String(admin.email || '').trim().toLowerCase() === 'admin@alterationconnect.com') {
+        admin.email = 'alterationconnect@gmail.com';
+        localStorage.setItem('ac_admin_user', JSON.stringify(admin));
+      }
+      return admin;
     } catch {
       return null;
     }

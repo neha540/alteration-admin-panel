@@ -52,7 +52,7 @@ export default function AdminSignInScreen({
         }
       } else if (onSignIn) {
         onSignIn(res.user || {
-          email: email || 'admin@alterationconnect.com',
+          email: email || 'alterationconnect@gmail.com',
           name: 'Admin Workspace Owner',
           role: 'Admin'
         });

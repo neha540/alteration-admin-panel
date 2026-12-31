@@ -7,7 +7,7 @@ export default function AdminTwoFactorScreen({
   onVerify,
   onUseDifferentEmail,
   onUseRecoveryCode,
-  email = 'admin@alterationconnect.com',
+  email = 'alterationconnect@gmail.com',
   twoFactorToken = '',
   serverOtp = ''
 }) {

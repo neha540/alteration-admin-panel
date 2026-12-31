@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { adminDataService } from '../services/adminDataService';
+import { customerWebUrl } from '../utils/frontendUrls';
 import { 
   LayoutGrid, 
   Building2, 
@@ -177,11 +178,8 @@ export default function AdminDashboard({ user, onSignOut, onBackToAuth, initialT
   const handleInteractivePreview = () => {
     const isLocal = typeof window !== 'undefined' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    const customerWebUrl = (isLocal
-      ? 'http://localhost:5173'
-      : (import.meta.env.VITE_CUSTOMER_WEB_URL || 'https://alterationconnect.com')
-    ).replace(/\/+$/, '');
-    window.open(customerWebUrl, '_blank', 'noopener,noreferrer');
+    const webOrigin = isLocal ? 'http://localhost:5173' : customerWebUrl();
+    window.open(webOrigin, '_blank', 'noopener,noreferrer');
   };
 
   const handleNavClick = (key) => {

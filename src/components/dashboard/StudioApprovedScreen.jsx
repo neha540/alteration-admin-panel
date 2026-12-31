@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X, Copy, Mail, ExternalLink, Loader2 } from 'lucide-react';
 import AdminLogo from '../AdminLogo';
+import { studioPanelUrl } from '../../utils/frontendUrls';
 
 export default function StudioApprovedScreen({
   studio,
@@ -16,7 +17,7 @@ export default function StudioApprovedScreen({
   const studioId = credentials?.studioId || studio?.id || '—';
   const loginEmail = credentials?.email || studio?.email || '—';
   const tempPassword = credentials?.password || '';
-  const portalUrl = credentials?.portalUrl || 'https://altration-panel.jitcloud.workers.dev';
+  const portalUrl = studioPanelUrl(credentials?.portalUrl);
 
   const handleCopy = () => {
     if (!tempPassword) return;

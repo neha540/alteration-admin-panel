@@ -5,7 +5,7 @@ import { adminAuthService } from '../services/adminAuthService';
 export default function AdminSetNewPasswordScreen({ 
   onPasswordUpdated, 
   onBackToSignIn,
-  email = 'admin@alterationconnect.com',
+  email = 'alterationconnect@gmail.com',
   resetCode = ''
 }) {
   const [password, setPassword] = useState('');
