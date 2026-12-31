@@ -141,14 +141,6 @@ export default function StudioProfilePreviewModal({
         {/* Top Header Bar */}
         <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
-              title="Back"
-            >
-              <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-            </button>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
@@ -599,7 +591,7 @@ export default function StudioProfilePreviewModal({
             className="px-4 py-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-xl transition shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Review</span>
+            <span>Back</span>
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">

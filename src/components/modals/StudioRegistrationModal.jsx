@@ -398,14 +398,19 @@ export default function StudioRegistrationModal({
         >
           {/* Top Header Bar matching user's image */}
           <div className="register-stable-header px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0 bg-white">
-            <button
-              type="button"
-              onClick={() => { if (step === 'payment') { setCheckoutError(''); setStep('details'); } else { handleClose(); } } }
-              className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
-              title="Back"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
+            {step === 'payment' ? (
+              <button
+                type="button"
+                onClick={() => { setCheckoutError(''); setStep('details'); }}
+                className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+                title="Back to details"
+                aria-label="Back to details"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            ) : (
+              <span className="w-10 h-10 shrink-0" aria-hidden="true" />
+            )}
 
             <h2 className="font-bold text-base sm:text-lg text-slate-900 tracking-tight text-center px-2 truncate min-w-0">
               Bring your craft to the neighborhood

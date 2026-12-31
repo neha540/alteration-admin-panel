@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, X, Check, CheckCircle2 } from 'lucide-react';
+import { X, Check, CheckCircle2 } from 'lucide-react';
 
 export default function SupportTicketModal({ 
   ticket, 
@@ -40,18 +40,9 @@ export default function SupportTicketModal({
         
         {/* Header Bar matching Image 26 */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-            </button>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Support request
-            </h2>
-          </div>
+          <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            Support request
+          </h2>
 
           <button
             type="button"

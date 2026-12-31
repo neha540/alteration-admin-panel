@@ -6,8 +6,7 @@ import {
   Minus, 
   Crosshair, 
   ShieldCheck, 
-  CheckCircle2, 
-  ChevronRight,
+  CheckCircle2,
   AlertTriangle,
   Check,
   X,
@@ -60,6 +59,32 @@ export default function TerritoriesView({ networkSettings }) {
   const markersLayerRef = useRef(null);
   const [useFallbackMap, setUseFallbackMap] = useState(false);
   const fallbackMapRef = useRef(null);
+  const infoWindowRef = useRef(null);
+
+  // Opened studio details (map popup + highlighted row) close on an
+  // outside click or Escape, like every other popover in admin.
+  useEffect(() => {
+    if (!selectedStudio) return undefined;
+    const closeDetails = () => {
+      if (infoWindowRef.current) infoWindowRef.current.close();
+      if (fallbackMapRef.current) fallbackMapRef.current.closePopup();
+      setSelectedStudio(null);
+    };
+    const onPointerDown = (event) => {
+      if (mapContainerRef.current && !mapContainerRef.current.contains(event.target)) {
+        closeDetails();
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') closeDetails();
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedStudio]);
 
   // Sync settings
   useEffect(() => {
@@ -222,6 +247,8 @@ export default function TerritoriesView({ networkSettings }) {
       markersLayerRef.current = [];
       const bounds = new maps.LatLngBounds();
       const info = new maps.InfoWindow();
+      infoWindowRef.current = info;
+      map.addListener('click', () => { info.close(); setSelectedStudio(null); });
       let pinnedCount = 0;
       filteredStudios.forEach((st, idx) => {
         if (!st.coords) return;
@@ -546,6 +573,7 @@ export default function TerritoriesView({ networkSettings }) {
                         mapInstanceRef.current.setZoom(14);
                       }
                     }}
+                    title="Show this studio on the map"
                     className={`py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50 px-2.5 rounded-xl transition cursor-pointer ${
                       selectedStudio?.id === s.id ? 'bg-blue-50/70 border border-blue-200' : ''
                     }`}
@@ -580,7 +608,6 @@ export default function TerritoriesView({ networkSettings }) {
                       <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${s.statusColor}`}>
                         {s.statusLabel}
                       </span>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
                     </div>
                   </div>
                 ))
@@ -720,7 +747,11 @@ export default function TerritoriesView({ networkSettings }) {
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
               : 'bg-red-50 text-red-700 border-red-200'
           }`}>
-            {territoryAudit.length === 0 ? 'All clear' : `${territoryAudit.length} conflict(s) detected`}
+            {territoryAudit.length === 0
+              ? (studiosWithTerritoryData.length === 0
+                ? 'No territory conflicts — no studios to check yet'
+                : `No territory conflicts (${studiosWithTerritoryData.length} ${studiosWithTerritoryData.length === 1 ? 'studio' : 'studios'} checked)`)
+              : `${territoryAudit.length} territory conflict${territoryAudit.length === 1 ? '' : 's'} detected`}
           </span>
         </div>
 

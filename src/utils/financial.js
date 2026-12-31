@@ -200,8 +200,16 @@ export const membershipStatusInfo = (record) => {
   const trialEnd = trialEndDate(record) || null;
   const periodEnd = periodEndDate(record) || null;
   const cancels = cancelAtPeriodEnd(record);
-  const isTrial = truthyFlag(record?.trialActive) || raw === 'trialing' || raw === 'trial' || record?.source === 'trial';
   const isExpired = truthyFlag(record?.membershipExpired) || truthyFlag(record?.expired) || raw === 'expired';
+  // Trialing means a trial that is still running. A stale raw
+  // 'trial'/'trialing' (or trialActive flag) on an expired, canceled or
+  // past-due record must not label it Trialing: the Membership filter
+  // (backend effective status) would then never match the column.
+  const trialEndMs = trialEnd ? new Date(trialEnd).getTime() : null;
+  const trialEnded = trialEndMs !== null && Number.isFinite(trialEndMs) && trialEndMs <= Date.now();
+  const isTrial = !isExpired && !trialEnded &&
+    !['canceled', 'cancelled', 'past_due', 'past due', 'inactive'].includes(raw) &&
+    (truthyFlag(record?.trialActive) || raw === 'trialing' || raw === 'trial' || record?.source === 'trial');
 
   let status = raw;
   let label;
@@ -215,6 +223,8 @@ export const membershipStatusInfo = (record) => {
     // Note: a studio record's generic status may be its approval state
     // ('Approved'), so explicit paid flags must win over that raw value.
     status = 'active'; label = 'Active';
+  } else if (trialEnded && ['trial', 'trialing'].includes(raw)) {
+    status = 'expired'; label = 'Expired (basic)';
   } else if (raw && !['approved', 'pending', 'in review', 'suspended', 'declined'].includes(raw)) {
     label = prettyStatus(raw);
   } else { status = 'inactive'; label = 'Payment required (basic)'; }

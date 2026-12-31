@@ -30,6 +30,7 @@ export default function StudioReviewModal({
   allStudios = [],
   networkSettings,
   onClose,
+  onBack,
   onApprove,
   onDecline,
   onSuspend,
@@ -152,7 +153,18 @@ export default function StudioReviewModal({
   const isPending = studio.status === 'In review' || studio.reviewStatus === 'In review';
   const isPaid = Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid' || waiverActive);
   const [membershipActive, setMembershipActive] = useState(isPaid);
-  const [studioStatus, setStudioStatus] = useState(studio.status || (isPending ? 'In review' : 'Approved'));
+  // Parents pass the approval state under different field names
+  // (status / reviewStatus / approval); a suspended studio must show
+  // Suspended + Reactivate on reopen whichever one carries it.
+  const propStatus = [studio.status, studio.reviewStatus, studio.approval, studio.approvalStatus, studio.studioStatus]
+    .find((value) => ['Suspended', 'Declined', 'Approved', 'In review'].includes(value));
+  const [studioStatus, setStudioStatus] = useState(propStatus || (isPending ? 'In review' : 'Approved'));
+  const [isReactivating, setIsReactivating] = useState(false);
+
+  useEffect(() => {
+    if (propStatus) setStudioStatus(propStatus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studio.id, propStatus]);
 
   useEffect(() => {
     setMembershipActive(Boolean(studio.membershipPaid === true || studio.paymentStatus === 'paid' || studio.membership === 'Paid' || waiverActive));
@@ -352,13 +364,17 @@ export default function StudioReviewModal({
         {/* Modal Top Header Bar matching Figma Image 21 & 22 */}
         <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-            </button>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back to membership details"
+                title="Back to membership details"
+                className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+              </button>
+            )}
             <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               Studio review
             </h2>
@@ -742,16 +758,34 @@ export default function StudioReviewModal({
                 </button>
               </div>
             ) : isSuspended ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setStudioStatus('Approved');
-                  if (onApprove) onApprove(studio.id);
-                }}
-                className="px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition cursor-pointer"
-              >
-                Reactivate listing
-              </button>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-rose-600 font-semibold">Suspended</span>
+                <button
+                  type="button"
+                  disabled={isReactivating}
+                  onClick={async () => {
+                    setIsReactivating(true);
+                    try {
+                      if (onApprove) {
+                        await onApprove(studio.id);
+                      } else {
+                        await adminDataService.updateStudioStatus(studio.id, 'Approved');
+                        window.dispatchEvent(new Event('admin_studios_updated'));
+                        onClose();
+                      }
+                      setStudioStatus('Approved');
+                    } catch (err) {
+                      alert(err?.message || 'Could not reactivate this studio.');
+                    } finally {
+                      setIsReactivating(false);
+                    }
+                  }}
+                  className="px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {isReactivating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {isReactivating ? 'Reactivating...' : 'Unsuspend / reactivate listing'}
+                </button>
+              </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 {!(studio.isPreloaded && !studio.isClaimed) && (

@@ -196,7 +196,7 @@ export default function StudiosView({ networkSettings }) {
   const itemsPerPage = 8;
 
   const fetchStudios = () => {
-    adminDataService.getStudios().then(data => {
+    return adminDataService.getStudios().then(data => {
       if (Array.isArray(data)) {
         setLiveStudios(data);
         window.dispatchEvent(new Event('admin_studios_updated'));
@@ -1099,7 +1099,11 @@ export default function StudiosView({ networkSettings }) {
           onSuspend={async (id) => {
             try {
               await adminDataService.updateStudioStatus(id, 'Suspended');
-              fetchStudios();
+              // Show the suspended state at once (and refresh) so
+              // reopening offers Unsuspend/Reactivate, not Suspend again.
+              setLiveStudios((prev) => prev.map((s) => (String(s.id) === String(id)
+                ? { ...s, status: 'Suspended', reviewStatus: 'Suspended' } : s)));
+              await fetchStudios();
               setToastMessage(`Studio "${activeReviewStudio.name}" has been suspended.`);
               setTimeout(() => setToastMessage(''), 5000);
             } catch (err) {

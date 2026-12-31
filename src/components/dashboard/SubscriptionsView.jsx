@@ -239,19 +239,19 @@ export default function SubscriptionsView({ networkSettings }) {
           <button
             type="button"
             onClick={load}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 shrink-0 ${isLoading ? 'animate-spin' : ''}`} />
+            <span className="whitespace-nowrap">Refresh</span>
           </button>
           <button
             type="button"
             onClick={handleExport}
             disabled={!rows.length}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer disabled:opacity-40"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-2xs transition cursor-pointer disabled:opacity-40"
           >
-            <Download className="w-4 h-4" />
-            <span>Export page</span>
+            <Download className="w-4 h-4 shrink-0" />
+            <span className="whitespace-nowrap">Export page</span>
           </button>
         </div>
       </div>
@@ -435,7 +435,9 @@ export default function SubscriptionsView({ networkSettings }) {
           networkSettings={networkSettings}
           onClose={() => setSelectedStudio(null)}
           onReviewStudio={(studioToReview) => {
-            setSelectedStudio(null);
+            // Keep Membership details mounted underneath so Studio
+            // review's back arrow returns to it (bug 115); its X
+            // closes the whole flow.
             setReviewingStudio(studioToReview);
           }}
           onGrantWaiver={async (studioId) => {
@@ -451,7 +453,8 @@ export default function SubscriptionsView({ networkSettings }) {
         <StudioReviewModal
           studio={reviewingStudio}
           networkSettings={networkSettings}
-          onClose={() => setReviewingStudio(null)}
+          onBack={() => setReviewingStudio(null)}
+          onClose={() => { setReviewingStudio(null); setSelectedStudio(null); }}
           onApprove={async (id) => {
             try {
               await adminDataService.updateStudio(id, { status: 'Approved' });
@@ -460,6 +463,18 @@ export default function SubscriptionsView({ networkSettings }) {
               setActionError(err.message || 'Could not approve this studio.');
             }
             setReviewingStudio(null);
+            setSelectedStudio(null);
+          }}
+          onSuspend={async (id) => {
+            await adminDataService.updateStudioStatus(id, 'Suspended');
+            // Reflect the suspended state at once so reopening the same
+            // studio shows Suspended / Reactivate, not Suspend again.
+            setRows((prev) => prev.map((row) => (String(row.studioId) === String(id)
+              ? { ...row, listing: 'Listing not live', rawStudio: { ...row.rawStudio, status: 'Suspended', reviewStatus: 'Suspended', approval: 'Suspended', listing: 'Not live' } }
+              : row)));
+            load();
+            setReviewingStudio(null);
+            setSelectedStudio(null);
           }}
           onDecline={async (id) => {
             try {
@@ -469,6 +484,7 @@ export default function SubscriptionsView({ networkSettings }) {
               setActionError(err.message || 'Could not decline this studio.');
             }
             setReviewingStudio(null);
+            setSelectedStudio(null);
           }}
           onGrantWaiver={async (id) => {
             try {
@@ -478,6 +494,7 @@ export default function SubscriptionsView({ networkSettings }) {
               setActionError(err.message || 'Could not grant the waiver.');
             }
             setReviewingStudio(null);
+            setSelectedStudio(null);
           }}
         />
       )}

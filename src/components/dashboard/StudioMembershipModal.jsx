@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, Loader2, X } from 'lucide-react';
+import { Download, Loader2, X } from 'lucide-react';
 import { adminDataService } from '../../services/adminDataService';
 import { downloadReceipt } from '../../utils/receipt';
 import {
@@ -16,7 +16,7 @@ export default function StudioMembershipModal({
   onGrantWaiver
 }) {
   const [history, setHistory] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState('');
   const [waiverBusy, setWaiverBusy] = useState(false);
   const [waiverError, setWaiverError] = useState('');
@@ -136,16 +136,7 @@ export default function StudioMembershipModal({
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 z-50 overflow-y-auto select-none font-['Arial',sans-serif]">
       <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200/80 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-10 h-10 rounded-full border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-            </button>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">Membership details</h2>
-          </div>
+          <h2 className="text-base sm:text-lg font-bold text-slate-900">Membership details</h2>
           <button
             type="button"
             onClick={onClose}
@@ -232,9 +223,17 @@ export default function StudioMembershipModal({
           <div className="space-y-3 pt-2">
             <h4 className="text-xs font-bold text-slate-900">Subscription payment history</h4>
             {historyLoading ? (
-              <p className="text-xs text-slate-500 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> Loading payment history…
-              </p>
+              <div className="space-y-2" aria-label="Loading payment history">
+                <p className="text-xs text-slate-500 flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" /> Loading payment history…
+                </p>
+                {[0, 1].map((i) => (
+                  <div key={i} className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 animate-pulse">
+                    <div className="h-3 w-2/5 rounded bg-slate-200" />
+                    <div className="mt-2 h-2.5 w-3/5 rounded bg-slate-100" />
+                  </div>
+                ))}
+              </div>
             ) : historyError ? (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800">
                 Payment history unavailable: {historyError}
@@ -296,8 +295,8 @@ export default function StudioMembershipModal({
             <button
               type="button"
               onClick={() => {
-                onClose();
                 if (onReviewStudio) onReviewStudio(currentStudio);
+                else onClose();
               }}
               className="px-5 py-2.5 bg-[#0E3F48] hover:bg-[#0A333C] text-white text-xs font-semibold rounded-lg transition shadow-xs cursor-pointer"
             >
