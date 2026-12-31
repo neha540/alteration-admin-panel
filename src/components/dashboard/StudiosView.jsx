@@ -8,7 +8,7 @@ import StudioReviewModal from './StudioReviewModal';
 import StudioApprovedScreen from './StudioApprovedScreen';
 import StudioProfilePreviewModal from './StudioProfilePreviewModal';
 import { PHONE_MAX_DIGITS, phoneDigitCount } from '../common/CountryPhoneInput';
-import { CITY_NAME_ERROR, cityKey, isValidCityName, normalizeCityName } from '../../utils/cityName';
+import { CITY_NAME_ERROR, cityAreaFromCsvValue, cityKey, isValidCityName, normalizeCityName } from '../../utils/cityName';
 
 
 const PRELOAD_MIN = 1;
@@ -75,7 +75,7 @@ function analyzePreloadCsv(csv) {
     });
     return entry;
   }).filter((entry) => Object.values(entry).some(Boolean));
-  const splitCity = (value) => String(value || '').split(',')[0].trim();
+  const splitCity = cityAreaFromCsvValue;
   // One-city check is case-insensitive and ignores a state/country
   // suffix ("London, United Kingdom" / "london"), matching the backend.
   const cityByKey = new Map();
