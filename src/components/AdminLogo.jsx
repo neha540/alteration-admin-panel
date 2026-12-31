@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function AdminLogo({ className = "h-9" }) {
+export default function AdminLogo({ className = "h-9", light = false }) {
   const [imageError, setImageError] = useState(false);
 
   if (imageError) {
@@ -23,7 +23,7 @@ export default function AdminLogo({ className = "h-9" }) {
 
   return (
     <img 
-      src="/assets/icons/logo.png" 
+      src={light ? "/assets/icons/logo-light.png" : "/assets/icons/logo.png"} 
       alt="Alteration Connect" 
       onError={() => setImageError(true)}
       className={`${className} w-auto object-contain select-none`}

@@ -14,30 +14,30 @@ export default function AdminAuthLayout({
       {/* ==================== LEFT DARK FOREST GREEN PANEL (ADMIN EXCLUSIVE) ==================== */}
       <aside 
         style={{ backgroundColor: '#0A2E35' }}
-        className="w-full lg:w-[440px] xl:w-[480px] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-14 select-none shrink-0 min-h-screen relative overflow-hidden border-r border-[#0A2E35]"
+        className="w-full lg:w-[440px] xl:w-[480px] text-white flex flex-col justify-between p-5 sm:p-10 lg:p-14 select-none shrink-0 lg:min-h-screen relative overflow-hidden border-r border-[#0A2E35]"
       >
         {/* Subtle decorative glow */}
         <div className="absolute top-0 left-0 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         
         {/* Top Brand Logo Container */}
         <div className="relative z-10">
-          <div className="bg-white rounded-xl px-4 py-2.5 shadow-xs inline-flex items-center gap-2">
-            <AdminLogo className="h-7" />
+          <div className="inline-flex items-center">
+            <AdminLogo light className="h-9" />
           </div>
         </div>
 
         {/* Center Headline & Content */}
-        <div className="my-8 lg:my-0 space-y-3.5 relative z-10">
-          <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-[1.14] whitespace-pre-line">
+        <div className="mt-4 sm:my-8 lg:my-0 space-y-2 sm:space-y-3.5 relative z-10">
+          <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-[1.14] whitespace-pre-line">
             One network.{"\n"}Clear oversight.
           </h1>
 
-          <p className="text-[13.5px] text-slate-300 font-normal leading-relaxed max-w-sm pt-1">
+          <p className="hidden sm:block text-[13.5px] text-slate-300 font-normal leading-relaxed max-w-sm pt-1">
             Manage studio access, approvals and customer support in one secure workspace.
           </p>
 
           {/* 3 Green Dashes Indicator */}
-          <div className="flex items-center gap-2 pt-4">
+          <div className="hidden sm:flex items-center gap-2 pt-4">
             <span className="w-6 h-1 rounded-full bg-[#1E6A56]" />
             <span className="w-6 h-1 rounded-full bg-[#1E6A56]" />
             <span className="w-6 h-1 rounded-full bg-[#1E6A56]" />
@@ -45,7 +45,7 @@ export default function AdminAuthLayout({
         </div>
 
         {/* Bottom Wordmark */}
-        <div className="relative z-10 hidden sm:block">
+        <div className="relative z-10 hidden lg:block">
           <span className="text-[10px] font-bold tracking-[0.22em] uppercase text-white/50 block">
             ALTERATION CONNECT
           </span>
@@ -53,7 +53,7 @@ export default function AdminAuthLayout({
       </aside>
 
       {/* ==================== RIGHT WHITE FORM AREA ==================== */}
-      <main className="flex-1 bg-white flex flex-col justify-between p-6 sm:p-10 lg:p-12 min-h-screen overflow-y-auto">
+      <main className="flex-1 bg-white flex flex-col justify-between p-5 sm:p-10 lg:p-12 lg:min-h-screen overflow-y-auto">
         {/* Top Header Bar */}
         <div className="flex items-center justify-between pb-4">
           {showBackButton && onBack ? (
@@ -75,7 +75,7 @@ export default function AdminAuthLayout({
         </div>
 
         {/* Center Content Slot */}
-        <div className="my-auto py-6 sm:py-8 flex items-center justify-center">
+        <div className="my-auto py-2 sm:py-8 flex items-center justify-center">
           {children}
         </div>
 
